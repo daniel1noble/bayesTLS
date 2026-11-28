@@ -38,14 +38,14 @@ MODEL_FITS <- c(
   "fit_leaf_recovery_4pl_cens", "fit_leaf_recovery_4pl_cens_run_array",
   "sim_4pl_direct", "zf_oxygen_normhyper", "zf_oxygen_tank", "zf_oxygen_tank_bothdays",
   # alternative dose-response curves (supplement curve-comparison section)
-  paste0(rep(c("zf_oxygen_normhyper", "aphid_species",
+  paste0(rep(c("zf_oxygen_tank", "aphid_species",
                "fit_dsuzukii_mortality_4pl_F", "fit_dsuzukii_mortality_4pl_M",
                "fit_leaf_recovery_4pl_cens_run_array"), each = 3),
          c("_lognormal", "_weibull1", "_weibull2")),
   # prior-sensitivity refits (supplement prior-sensitivity section)
-  paste0(rep(c("zf_oxygen_normhyper", "aphid_species"), each = 2), c("_prior_weak", "_prior_strong")),
+  paste0(rep(c("zf_oxygen_tank", "aphid_species"), each = 2), c("_prior_weak", "_prior_strong")),
   # 2PL refits with both asymptotes fixed at 0 and 1 (supplement 2PL comparison)
-  paste0(c("zf_oxygen_normhyper", "aphid_species", "fit_dsuzukii_mortality_4pl_F",
+  paste0(c("zf_oxygen_tank", "aphid_species", "fit_dsuzukii_mortality_4pl_F",
            "fit_dsuzukii_mortality_4pl_M"), "_fixed01"),
   # sublethal fly 4PLs behind manuscript Figure 6 (supplement Section 10)
   "fit_dsuzukii_coma_4pl_temp", "fit_dsuzukii_coma_4pl_tempsex",
