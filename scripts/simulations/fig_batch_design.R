@@ -1,7 +1,8 @@
 # Design figure for the non-independence simulation (sim_batch.R): the true time to 50% survival
 # against temperature. Each day shifts every cup it holds by the same amount. The shifts drawn are the
 # illustrative ones of the sequence figure (fig_batch_sequence.R), one per day.
-source(here::here("scripts", "simulations", "sim_functions.R"))
+# Legend (figure caption): supplement Section 13.8, chunk fig-sim-batch-shifts.
+source(here::here("scripts", "simulations", "sim_functions.R"), local = TRUE)   # into the sourcing env, not global
 suppressPackageStartupMessages({library(ggplot2); library(dplyr)})
 tr    <- sim_truth("baseline", u_0 = 0.999, ell_0 = 0.001)              # the truth of sim_batch.R
 temps <- design_spec("full")$temps
@@ -36,20 +37,10 @@ p <- ggplot(pts, aes(T, 10^mid)) +
                        labels = c("-0.1 died sooner", "0", "+0.1 lasted longer")) +
   scale_y_log10(breaks = c(5, 10, 20, 50, 100, 200, 500)) +
   scale_x_continuous(breaks = temps) +
-  labs(x = "Assay temperature (°C)", y = "True time to 50% survival (min, log scale)",
-       caption = paste(sprintf("Grey line = the straight TDT line every method aims at (z = %.1f °C, CTmax 1 h = %.1f °C).",
-                               tr$z_true, tr$CTmax_1hr_true),
-                       "Each day shifts every cup it holds by the same amount, drawn anew for each simulated dataset (SD 0.08 log10 min,",
-                       "x1.2 in time). The shifts shown are those of the sequence figure.",
-                       "b) A runs one temperature per day, so the shifts scatter the temperatures off the line and change the slope (z).",
-                       "c) B runs every temperature every day, so a day's shift moves its whole line. The slope stays the same and only the",
-                       "height of the line (CTmax) moves.",
-                       "d) C runs each temperature on two days, so each temperature has two independent shifts. Their difference shows the",
-                       "model how large day effects are, and their average sits closer to the line.", sep = "\n")) +
+  labs(x = "Assay temperature (°C)", y = "True time to 50% survival (min, log scale)") +
   theme_classic(base_size = 11) +
-  theme(strip.background = element_blank(), strip.text = element_text(face = "bold", hjust = 0),
-        plot.caption = element_text(hjust = 0, colour = "grey30"))
+  theme(strip.background = element_blank(), strip.text = element_text(face = "bold", hjust = 0))
 if (sys.nframe() == 0L) {   # save when run as a script; the supplement sources it for `p`
-  ggsave(here::here("output", "sim_batch", "design_figure.png"), p, width = 10, height = 8.6, dpi = 150, bg = "white")
+  ggsave(here::here("output", "sim_batch", "design_figure.png"), p, width = 9, height = 7, dpi = 150, bg = "white")
   cat("saved\n")
 }

@@ -1,14 +1,15 @@
-# Experimental sequence behind day (batch) effects: the same 150 cups (5 temperatures x 6 exposures x 5 cups)
+# Experimental sequence behind day (batch) effects: the same 150 vials (5 temperatures x 6 exposures x 5 vials)
 # run as A) one temperature per day, B) every temperature every day, or C) each temperature on two days.
-# A day's shift (fill) is shared by every cup it holds. Companion to fig_batch_design.R; the simulation
+# A day's shift (fill) is shared by every vial it holds. Companion to fig_batch_design.R; the simulation
 # is sim_batch.R.
+# Legend (figure caption): supplement Section 13.8, chunk fig-sim-batch-schedule.
 suppressPackageStartupMessages({library(ggplot2); library(dplyr); library(tidyr)})
 temps   <- c(30, 32, 34, 36, 38)
 shift_T <- c(0.06, -0.03, -0.10, 0.08, 0.02)      # illustrative day shifts (log10 min), days 1-5
 shift_2 <- c(-0.02, 0.05, 0.03, -0.06, 0.07)      # days 6-10 in C
-labA <- "A) One temperature per day (each day runs one temperature, 5 cups at each of 6 exposures)"
-labB <- "B) Every temperature every day (1 cup per exposure each day, so 5 days give 5 cups)"
-labC <- "C) Each temperature on two days (one temperature a day, its 5 cups per exposure split 3 + 2)"
+labA <- "A) One temperature per day (each day runs one temperature, 5 vials at each of 6 exposures)"
+labB <- "B) Every temperature every day (1 vial per exposure each day, so 5 days give 5 vials)"
+labC <- "C) Each temperature on two days (one temperature a day, its 5 vials per exposure split 3 + 2)"
 labs <- c(labA, labB, labC)
 runs <- bind_rows(
   tibble(design = labA, day = 1:5, temp = temps, shift = shift_T, cups = 5),
@@ -40,22 +41,10 @@ p <- ggplot() +
                        labels = c("-0.1 died sooner", "0", "+0.1 lasted longer")) +
   scale_x_continuous(breaks = 1:10, labels = paste("Day", 1:10), expand = c(0.02, 0.02)) +
   scale_y_continuous(breaks = 1:5, labels = paste0(temps, " °C"), expand = c(0.02, 0.02)) +
-  labs(x = NULL, y = "Bath temperature",
-       caption = paste("All three designs test the same 150 cups. Each tile is one run (one bath on one day) and each white dot is one cup.",
-                       "Across a tile are the 6 exposure times (1 to 405 min, labelled on the Day 1 tile in A and B), and down are replicate",
-                       "cups at the same exposure.",
-                       "A. Each temperature has its own day, so day and temperature are confounded. A day's shift hits every cup at that",
-                       "temperature, so temperatures scatter off the TDT line (design figure b). The model needs (1 | day), which here is the",
-                       "same grouping as temperature, and the day SD rests on how 5 temperatures scatter around a straight line.",
-                       "B. Every temperature runs every day, so a day's shift moves the whole line up or down. The model needs (1 | day).",
-                       "Because each day holds every temperature, day-wide effects (cohort, handler) can be told apart from temperature.",
-                       "C. Each temperature runs on two separate days (3 cups per exposure on the first, 2 on the second). The model needs",
-                       "(1 | day), which can now compare the two days at each temperature, so it measures day-to-day variation directly",
-                       "rather than from the line alone. Each temperature's average also mixes two days' shifts.", sep = "\n")) +
+  labs(x = NULL, y = "Bath temperature") +
   theme_minimal(base_size = 11) +
-  theme(panel.grid = element_blank(), strip.text = element_text(face = "bold", hjust = 0),
-        plot.caption = element_text(hjust = 0, colour = "grey30"), legend.position = "right")
+  theme(panel.grid = element_blank(), strip.text = element_text(face = "bold", hjust = 0), legend.position = "right")
 if (sys.nframe() == 0L) {   # save when run as a script; the supplement sources it for `p`
-  ggsave(here::here("output", "sim_batch", "sequence_figure.png"), p, width = 9.5, height = 11.5, dpi = 150, bg = "white")
+  ggsave(here::here("output", "sim_batch", "sequence_figure.png"), p, width = 9.5, height = 10, dpi = 150, bg = "white")
   cat("saved\n")
 }
