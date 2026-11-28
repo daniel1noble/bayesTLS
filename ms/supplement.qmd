@@ -241,7 +241,7 @@ small helper packages:
 remotes::install_github("daniel1noble/bayesTLS")
 
 # Install helper packages used in the tutorial.
-install.packages(c("here", "purrr", "tidyr"))
+install.packages(c("here", "purrr", "tidyr", "igraph"))
 ```
 
 Every fit below passes `file = file.path(models_dir, "...")`, so
@@ -1725,10 +1725,10 @@ We fit the empirical examples below with the Bayesian `bayesTLS` implementation 
 
 The manuscript examples use the following model specifications:
 
-- **Cereal aphids**: lethal survival counts were fit with a beta-binomial 4PL, placing species directly on $CT_{max_{1hr}}$ and $z$ (`ctmax = ~ 0 + species`, `z = ~ 0 + species`). No random effects were included. The fitted species-specific posterior was then projected under the unmodified Wuhan May-June 2016 air-temperature trace with `predict_heat_injury(by = "species")`.
-- **Zebrafish oxygen experiment**: lethal survival counts were fit with a beta-binomial 4PL, placing oxygen treatment directly on $CT_{max_{1hr}}$ and $z$ (`ctmax = ~ 0 + oxygen`, `z = ~ 0 + oxygen`). The lower asymptote was allowed to differ by oxygen treatment but not temperature (`low = ~ 0 + oxygen`), while the upper asymptote and steepness were shared (`up = ~ 1`, `k = ~ 1`). No random effects were included. Because the design lacks a benign-temperature control for the hyperoxia treatment, we report $z$ and $CT_{max}$ but not $T_{crit}$ (`lethal = FALSE`).
+- **Cereal aphids**: lethal survival counts were fit with a beta-binomial 4PL, placing species directly on $CT_{max_{1hr}}$ and $z$ (`ctmax = ~ 0 + species`, `z = ~ 0 + species`). No random effects were included. We did not know which vials were exposed together, so we assumed they were independent. The fitted species-specific posterior was then projected under the unmodified Wuhan May-June 2016 air-temperature trace with `predict_heat_injury(by = "species")`.
+- **Zebrafish oxygen experiment**: We fit lethal survival counts with a beta-binomial 4PL and placed oxygen treatment directly on $CT_{max_{1hr}}$ and $z$ (`ctmax = ~ 0 + oxygen + (1 | gr(tank, by = oxygen))`, `z = ~ 0 + oxygen`). Larvae from several clutches shared each exposure tank, so we added a random intercept for tank on $CT_{max}$. Normoxic tanks varied more than hyperoxic tanks, so each oxygen level has its own tank standard deviation. We identified tanks from each exposure's temperature, oxygen level, duration and measured tank conditions, and we removed duplicate rows in the published data. We let the lower asymptote differ by oxygen but not temperature (`low = ~ 0 + oxygen`) and shared the upper asymptote and steepness (`up = ~ 1`, `k = ~ 1`). Hyperoxia had no benign-temperature control, so we report $z$ and $CT_{max}$ but not $T_{crit}$ (`lethal = FALSE`).
 - **Snow gum PSII**: retained photosystem-II function was fit as a continuous proportion with a Beta likelihood, with zero readings left-censored at 0.1 (`detection_limit = 0.1`). Recovery treatment was placed directly on $CT_{max_{1hr}}$ and $z$, with random intercepts on $CT_{max}$ for plant, heat run and array, the unit to which recovery was applied (`ctmax = ~ 0 + recovery + (1 | plant) + (1 | run) + (1 | array)`, `z = ~ 0 + recovery`). Because this endpoint is sublethal, we report $z$ and $CT_{max}$ but not $T_{crit}$.
-- **Vinegar fly mortality**: mortality counts were fit with beta-binomial 4PLs. We fit separate sex-specific models for comparison with @orsted_suzukii_2024 and a joint midpoint model with sex and its temperature interaction on `mid` (`mid = ~ sex * temp_c`) to test sex differences. We also compare these with a direct parameterisation. The separate-fit comparison with @orsted_suzukii_2024 uses the absolute LT50 threshold and a 4-hour reference exposure; the joint-model sex contrasts reported in the manuscript use the same absolute threshold and 4-hour reference. The heat-injury forecasts use the relative threshold from the sex-specific lethal fits and the shaded Rennes microclimate trace from the @orsted_suzukii_2024 NicheMapR [@kearney2017] workflow.
+- **Vinegar fly mortality**: mortality counts were fit with beta-binomial 4PLs. We fit separate sex-specific models for comparison with @orsted_suzukii_2024 and a joint midpoint model with sex and its temperature interaction on `mid` (`mid = ~ sex * temp_c`) to test sex differences. We also compare these with a direct parameterisation. The separate-fit comparison with @orsted_suzukii_2024 uses the absolute LT50 threshold and a 4-hour reference exposure; the joint-model sex contrasts reported in the manuscript use the same absolute threshold and 4-hour reference. The heat-injury forecasts use the relative threshold from the sex-specific lethal fits and the shaded Rennes microclimate trace from the @orsted_suzukii_2024 NicheMapR [@kearney2017] workflow. No random effects for batches were included. We did not know which flies were exposed together, so we assumed they were independent.
 - **Vinegar fly sublethal endpoints**: heat coma (the proportion of flies still awake after each exposure) and fertility (the proportion of surviving flies that produced any offspring) were fit with beta-binomial 4PLs that place sex directly on the thermal limit and $z$ (`ctmax = ~ 0 + sex`, `z = ~ 0 + sex`), with temperature effects on the asymptotes and steepness (`low = ~ temp_c`, `up = ~ temp_c`, `k = ~ temp_c`). Each includes a random intercept for assay temperature on the limit, shared by the sexes for heat coma (`(1 | temp_f)`, because an offset at one assay temperature would affect both sexes; LOO could not separate it from per-sex deviations, @sec-dros-coma-temp) and separate for each temperature × sex group for fertility (`(1 | temp_sex)`, preferred by LOO, @sec-dros-fertility). Both limits are read at the absolute 50% threshold after a 4-hour exposure. @sec-sublethal-dros also fits a censored log-time regression to heat coma and a hurdle model to productivity.
 
 The exact formulas, sampler settings and diagnostics are shown in the code chunks for each case study. All case-study 4PL models use the default priors of `bayesTLS`, which we describe and test in @sec-prior-sensitivity. The censored log-time and hurdle models in @sec-sublethal-dros use the priors given in their code, or `brms` defaults where none are given. Note that we suppress the intercept in these models (`~ 0 + group`) because it makes the priors easier to set: this coding gives each group its own $CT_{max}$ and $z$, so we can apply the same weakly-informative prior to every group. The alternative (`~ 1 + group`) instead estimates one reference group's values plus the *differences* of the other groups from it, which would place a different prior on the reference group than on the rest. This is a parameterisation choice, not a requirement for identifiability — `tls()` recovers the same per-group quantities under either coding. The direct zebrafish and aphid examples use the package's default four-chain sampler settings; the snow gum, vinegar-fly and sublethal-extension models use the longer or more conservative settings annotated beside each fit.
@@ -1961,7 +1961,7 @@ top / pc + plot_layout(heights = c(1.1, 1))
 
 # **Case Study 1: Zebrafish heat tolerance across an oxygen gradient** {#sec-zebrafish-o2}
 
-@saruhashi2026 tested the oxygen- and capacity-limited thermal tolerance (OCLTT) hypothesis — that oxygen availability sets the upper thermal limit — by scoring survival of zebrafish (*Danio rerio*) larvae across assay temperatures (26 °C controls plus 38–40 °C) and exposure durations (3.8–240 min) under different oxygen treatments. We take the diploid larvae and compare **normoxia** with **hyperoxia**, letting both the critical temperature ($CT_{max}$) and the thermal sensitivity ($z$) depend on oxygen inside one joint 4PL. The 26 °C control rows are retained for normoxia, but hyperoxia was only assayed at stressful temperatures (38–40 °C), so prediction plots below show only observed treatment-temperature combinations. While this is a **sparse** experimental design, we show that the 4PL can still be used to recover tolerance and sensitivity where it would be challenging with a classical two-stage analysis. 
+@saruhashi2026 tested the oxygen- and capacity-limited thermal tolerance (OCLTT) hypothesis — that oxygen availability sets the upper thermal limit — by scoring survival of zebrafish (*Danio rerio*) larvae across assay temperatures (26 °C controls plus 38–40 °C) and exposure durations (3.8–240 min) under different oxygen treatments. We take the diploid larvae and compare **normoxia** with **hyperoxia**, letting both the critical temperature ($CT_{max}$) and the thermal sensitivity ($z$) depend on oxygen inside one joint 4PL. The 26 °C control rows are retained for normoxia, but hyperoxia was only assayed at stressful temperatures (38–40 °C), so prediction plots below show only observed treatment-temperature combinations. Each tank held larvae from several clutches (a clutch is the eggs of one female) at one temperature, oxygen level and duration, and the authors scored survival for each clutch in the tank. Larvae in the same tank shared its conditions, so they are not independent replicates. We therefore include a random intercept for tank (@sec-zf-o2-tanks).
 
 ## Data and standardisation {#sec-zf-o2-data}
 
@@ -1970,23 +1970,30 @@ top / pc + plot_layout(heights = c(1.1, 1))
 #| echo: true
 #| code-fold: show
 
-# Bundled Saruhashi et al. (2026) survival data; diploid larvae, normoxia vs
-# hyperoxia (we drop hypoxia, whose z is weakly identified by these durations).
+# Bundled Saruhashi et al. (2026) survival data; diploid larvae, normoxia versus
+# hyperoxia (contrast- does extra oxygen raises heat tolerance?).
 data(zebrafish_o2)
 zf_raw <- zebrafish_o2 |>
   dplyr::filter(ploidy == "diploid", oxygen %in% c("normoxia", "hyperoxia")) |>
-  dplyr::mutate(oxygen = droplevels(oxygen))
+  dplyr::mutate(oxygen = droplevels(oxygen)) |>
+  dplyr::distinct()                      # the published data contain exact duplicate rows
 
 # Counts -> the bayesTLS modelling schema. `oxygen` is carried through as the moderator.
 zf_std <- standardize_data(zf_raw, temp = "temp", duration = "duration_min",
                            n_total = "n_total", n_surv = "n_surv",
                            duration_unit = "minutes")
+
+# Larvae from several clutches shared each exposure tank (one temperature, oxygen level and
+# duration). Each row records its tank's measured temperature and oxygen, so rows that share
+# all five we belive belong to the same tank.
+zf_std$tank <- interaction(zf_std$temp, zf_std$oxygen, zf_std$duration_min,
+                           zf_std$temp_measured, zf_std$o2_measured, drop = TRUE)
 str(zf_std)
 ```
 
 ## Joint 4PL with oxygen on $CT_{max}$ and $z$ {#sec-zf-o2-fit}
 
-We fit $CT_{max}$ and $z$ directly as functions of `oxygen` using cell-means coding (`~ 0 + oxygen`), so each treatment gets its own coefficient. Because hyperoxia lacks a 26 °C control and the lower asymptote was otherwise weakly identified, we simplify the shape model: `low` differs by oxygen treatment but has no temperature slope, while `up` and $k$ are shared. This keeps the dose-response floor from drifting with temperature in a biologically implausible way.
+We fit $CT_{max}$ and $z$ directly as functions of `oxygen` using cell-means coding (`~ 0 + oxygen`), so each treatment gets its own coefficient. Because hyperoxia lacks a 26 °C control and the lower asymptote was otherwise weakly identified, we simplify the shape model: `low` differs by oxygen treatment but has no temperature slope, while `up` and $k$ are shared. This keeps the dose-response floor from drifting with temperature in a biologically implausible way. Larvae from several clutches shared each exposure tank, so we add a random intercept for tank on $CT_{max}$, with a separate standard deviation for each oxygen level (`(1 | gr(tank, by = oxygen))`; @sec-zf-o2-tanks).
 
 ```{r zfo2-fit}
 #| label: zfo2-fit
@@ -1995,7 +2002,7 @@ We fit $CT_{max}$ and $z$ directly as functions of `oxygen` using cell-means cod
 #| code-fold: show
 
 wf_zf <- fit_4pl(zf_std,
-                  ctmax = ~ 0 + oxygen,
+                  ctmax = ~ 0 + oxygen + (1 | gr(tank, by = oxygen)),
                       z = ~ 0 + oxygen,
                     low = ~ 0 + oxygen,
                      up = ~ 1,
@@ -2003,7 +2010,7 @@ wf_zf <- fit_4pl(zf_std,
                  t_ref = 60,
                  control    = list(adapt_delta = 0.95),
                  file_refit = "on_change",
-                 file       = file.path(models_dir, "zf_oxygen_normhyper"))
+                 file       = file.path(models_dir, "zf_oxygen_tank"))
 summary(wf_zf)
 ```
 
@@ -2020,7 +2027,7 @@ zf_diag
 
 ```{r}
 #| label: fig-zf-ppc
-#| fig-cap: "Posterior predictive check for the zebrafish model, comparing the proportion of larvae surviving in each replicate (dark line) with the same proportion in 100 datasets simulated from the posterior (light lines)."
+#| fig-cap: "Posterior predictive check for the zebrafish model, comparing the proportion of larvae surviving in each clutch within a tank (dark line) with the same proportion in 100 datasets simulated from the posterior (light lines)."
 #| fig-width: 6
 #| fig-height: 3.2
 #| cache: false
@@ -2034,7 +2041,89 @@ bayesplot::ppc_dens_overlay(zf_fit$data$n_surv / zf_fit$data$n_total,
   ggplot2::labs(x = "Proportion surviving")
 ```
 
-The chains converged. `r diag_txt(zf_diag)`. The proportions surviving in the simulated datasets match the observed ones, including the many replicates in which all or no larvae survived (@fig-zf-ppc).
+The chains converged. `r diag_txt(zf_diag)`. The proportions surviving in the simulated datasets match the observed ones, including the many clutches in which all or no larvae survived (@fig-zf-ppc). Clutches that shared a tank are not independent (see @sec-zf-o2-tanks).
+
+## Accounting for shared tanks {#sec-zf-o2-tanks}
+
+```{r zf-tanks}
+#| label: zf-tanks
+#| cache: false
+#| code-fold: show
+# The same 4PL without the tank term, for comparison
+wf_zf_notank <- fit_4pl(zf_std,
+                        ctmax = ~ 0 + oxygen, z = ~ 0 + oxygen,
+                        low = ~ 0 + oxygen, up = ~ 1, k = ~ 1,
+                        t_ref = 60, control = list(adapt_delta = 0.95),
+                        file_refit = "on_change",
+                        file = file.path(models_dir, "zf_oxygen_normhyper"))
+
+# Test days. Each clutch was tested once (5 days after fertilisation), so tanks that share a
+# clutch ran on the same day. Linking tanks through shared clutches (all ploidies and oxygen
+# levels) recovers the test days.
+zf_links <- unique(data.frame(
+  tank   = as.character(interaction(zebrafish_o2$temp, zebrafish_o2$oxygen, zebrafish_o2$duration_min,
+                                    zebrafish_o2$temp_measured, zebrafish_o2$o2_measured, drop = TRUE)),
+  clutch = zebrafish_o2$cohort))
+zf_day_of  <- igraph::components(igraph::graph_from_data_frame(zf_links, directed = FALSE))$membership
+zf_std$day <- zf_day_of[as.character(zf_std$tank)]
+
+# The tank model again, on only the days that tested both oxygen levels
+zf_heat      <- subset(zf_std, temp != 26)
+zf_both_days <- names(which(tapply(zf_heat$oxygen, zf_heat$day, function(v) length(unique(v))) == 2))
+wf_zf_both <- fit_4pl(subset(zf_std, day %in% zf_both_days),
+                      ctmax = ~ 0 + oxygen + (1 | gr(tank, by = oxygen)), z = ~ 0 + oxygen,
+                      low = ~ 0 + oxygen, up = ~ 1, k = ~ 1,
+                      t_ref = 60, control = list(adapt_delta = 0.95),
+                      file_refit = "on_change",
+                      file = file.path(models_dir, "zf_oxygen_tank_bothdays"))
+```
+
+```{r zf-tank-facts}
+#| echo: false
+#| cache: false
+# One day's tanks on the same protocol (38 C, normoxia, 89 min): the day whose tanks differ most
+.tk <- aggregate(cbind(n_surv, n_total) ~ tank + day,
+                 subset(zf_heat, oxygen == "normoxia" & temp == 38 & round(duration_min) == 89), sum)
+.tk_day    <- names(which.max(tapply(.tk$n_surv / .tk$n_total, .tk$day, function(p) diff(range(p)))))
+zf_tank_eg <- with(.tk[.tk$day == .tk_day, ], paste(n_surv, n_total, sep = "/"))
+# Tank standard deviations (C on the CTmax scale) by oxygen level
+.zf_sd      <- posterior::summarise_draws(posterior::subset_draws(
+  posterior::as_draws_df(get_brmsfit(wf_zf)), variable = "^sd_tank__", regex = TRUE), "median")
+zf_sd_norm  <- .zf_sd$median[grepl("normoxia", .zf_sd$variable)]
+zf_sd_hyper <- .zf_sd$median[grepl("hyperoxia", .zf_sd$variable)]
+# Normoxic larvae at 38 C, and how many were tested on days without hyperoxia
+.n38 <- subset(zf_heat, temp == 38 & oxygen == "normoxia")
+zf_n38 <- sum(.n38$n_total); zf_n38_alone <- sum(.n38$n_total[!.n38$day %in% zf_both_days])
+```
+
+Larvae in the same tank tended to share their fate. For example, on one day three tanks run on the same protocol had `r knitr::combine_words(zf_tank_eg)` survivors. We therefore added a random effect for tank. Normoxic tanks varied about `r round(zf_sd_norm / zf_sd_hyper)` times more than hyperoxic tanks (SD `r sprintf("%.1f", zf_sd_norm)` against `r sprintf("%.1f", zf_sd_hyper)` °C), so we let tank variation differ between oxygen levels. With tanks in the model, oxygen had no clear effect on $z$ or $CT_{max}$ (@tbl-zf-tanks). Oxygen was also partly confounded with test day, because the authors tested most normoxic larvae at 38 °C (`r zf_n38_alone` of `r zf_n38`) on days without hyperoxia. We found the same result when we used only the days that tested both oxygen levels.
+
+```{r tbl-zf-tanks}
+#| label: tbl-zf-tanks
+#| tbl-cap: "Zebrafish oxygen contrasts (hyperoxia − normoxia, posterior median [95% credible interval]) from the model without a tank effect, the model with tank effects (a separate tank standard deviation for each oxygen level), and the tank model fitted only to the test days that ran both oxygen levels."
+#| cache: false
+zf_tank_tls <- lapply(list(`No tank effect` = wf_zf_notank, `Tank effect` = wf_zf,
+                           `Tank effect, days with both oxygen levels` = wf_zf_both),
+                      tls, by = "oxygen", lethal = FALSE)
+# Hyperoxia minus normoxia per posterior draw: median, 2.5% and 97.5% quantiles, pMCMC
+zf_tank_diff <- lapply(zf_tank_tls, function(t) sapply(c("z", "CTmax"), function(q) {
+  w <- tidyr::pivot_wider(dplyr::select(dplyr::filter(t$draws, quantity == q), .draw, oxygen, value),
+                          names_from = oxygen, values_from = value)
+  d <- w$hyperoxia - w$normoxia; d <- d[is.finite(d)]
+  c(med = median(d), lo = quantile(d, 0.025, names = FALSE), hi = quantile(d, 0.975, names = FALSE),
+    p = 2 * min(mean(d > 0), mean(d < 0)))
+}))
+zf_tank_tab <- data.frame(
+  Model = names(zf_tank_diff),
+  dz    = sapply(zf_tank_diff, function(m) sprintf("%.1f [%.1f, %.1f]", m["med", "z"], m["lo", "z"], m["hi", "z"])),
+  dct   = sapply(zf_tank_diff, function(m) sprintf("%.2f [%.2f, %.2f]", m["med", "CTmax"], m["lo", "CTmax"], m["hi", "CTmax"])))
+names(zf_tank_tab)[2:3] <- c("$\\Delta z$ (°C)", "$\\Delta CT_{max_{1hr}}$ (°C)")
+# The no-tank contrast in z, worded as in the results text below
+zf_dz_notank_txt <- with(as.list(zf_tank_diff[["No tank effect"]][, "z"]), sprintf(
+  "%.1f [%.1f, %.1f] °C, pMCMC %s", med, lo, hi,
+  if (p < 0.001) "< .001" else paste("=", sub("^0", "", sprintf("%.2f", p)))))
+tinytable::tt(zf_tank_tab)
+```
 
 ## Per-treatment thermal limits and OCLTT check {#sec-zf-o2-extract}
 
@@ -2068,7 +2157,7 @@ zf_ctmax_norm  <- .zg("normoxia",  "CTmax");  zf_ctmax_hyper <- .zg("hyperoxia",
 zf_dct_txt <- .zf_diff("CTmax"); zf_dz_txt <- .zf_diff("z")
 ```
 
-Hyperoxia lowers $z$ (hyperoxia − normoxia: `r zf_dz_txt`): tolerance time falls faster with warming under hyperoxia. $CT_{max_{1hr}}$ is higher under hyperoxia (`r round(zf_ctmax_hyper, 1)` vs `r round(zf_ctmax_norm, 1)` °C), as @saruhashi2026 found, but the difference is not resolved (`r zf_dct_txt`). The normoxic $z$ is imprecise because survival plateaus across much of the tested duration range.
+With tanks modelled, $z$ (hyperoxia − normoxia: `r zf_dz_txt`) and $CT_{max_{1hr}}$ (`r zf_dct_txt`) were not affected by oxygen. Without a tank term, hyperoxia appears to lower $z$ sharply (`r zf_dz_notank_txt`), but that model treats larvae in the same tank as independent which is not a well supported assumption (@sec-zf-o2-tanks). Normoxic $z$ stays uncertain, partly because the authors tested most normoxic larvae at 38 °C on days without hyperoxia.
 
 ```{r zfo2-survival}
 #| label: fig-zfo2-survival
@@ -2091,7 +2180,7 @@ We can also look at the whole thermal tolerance landscape — the posterior surv
 
 ```{r zfo2-landscape}
 #| label: fig-zfo2-landscape
-#| fig-cap: "Zebrafish thermal tolerance landscape. Posterior-median survival probability across the temperature × exposure-duration plane for normoxia and hyperoxia. White contours mark the 25%, 50% and 75% survival isoclines, and observed cell proportions are overlaid (points). The rightward shift of the contours under hyperoxia is the higher $CT_{max_{1hr}}$ seen in the survival curves. Both panels use a common 36–40 °C window (the lethal transition); normoxia was additionally assayed at a benign 26 °C where all larvae survive, omitted here for comparability."
+#| fig-cap: "Zebrafish thermal tolerance landscape. Posterior-median survival probability across the temperature × exposure-duration plane for normoxia and hyperoxia. White contours mark the 25%, 50% and 75% survival isoclines, and observed cell proportions are overlaid (points). Both panels use a common 36–40 °C window (the lethal transition); normoxia was additionally assayed at a benign 26 °C where all larvae survive, omitted here for comparability."
 #| echo: true
 #| code-fold: show
 
@@ -3864,41 +3953,41 @@ curve_gap <- function(loos) {
 ```{r zf-curve-fits}
 #| cache: false
 #| code-fold: show
-# Fit 4PL
+# Fit 4PL (the main zebrafish model, with tank effects; @sec-zf-o2-fit)
 wf_zf_ll <- fit_4pl(zf_std,
-                    ctmax = ~ 0 + oxygen, z = ~ 0 + oxygen,
+                    ctmax = ~ 0 + oxygen + (1 | gr(tank, by = oxygen)), z = ~ 0 + oxygen,
                     low = ~ 0 + oxygen, up = ~ 1, k = ~ 1,
                     t_ref = 60, control = list(adapt_delta = 0.95),
                     file_refit = "on_change",
-                    file = file.path(models_dir, "zf_oxygen_normhyper"))
+                    file = file.path(models_dir, "zf_oxygen_tank"))
 
 # Fit Weibull 1 & 2
 wf_zf_w1 <- fit_weibull(zf_std, type = 1,
-                        ctmax = ~ 0 + oxygen, z = ~ 0 + oxygen,
+                        ctmax = ~ 0 + oxygen + (1 | gr(tank, by = oxygen)), z = ~ 0 + oxygen,
                         low = ~ 0 + oxygen, up = ~ 1, k = ~ 1,
                         t_ref = 60, control = list(adapt_delta = 0.95),
                         file_refit = "on_change",
-                        file = file.path(models_dir, "zf_oxygen_normhyper_weibull1"))
+                        file = file.path(models_dir, "zf_oxygen_tank_weibull1"))
 
 wf_zf_w2 <- fit_weibull(zf_std, type = 2,
-                        ctmax = ~ 0 + oxygen, z = ~ 0 + oxygen,
+                        ctmax = ~ 0 + oxygen + (1 | gr(tank, by = oxygen)), z = ~ 0 + oxygen,
                         low = ~ 0 + oxygen, up = ~ 1, k = ~ 1,
                         t_ref = 60, control = list(adapt_delta = 0.95),
                         file_refit = "on_change",
-                        file = file.path(models_dir, "zf_oxygen_normhyper_weibull2"))
+                        file = file.path(models_dir, "zf_oxygen_tank_weibull2"))
 
 # Fit lognormal
 wf_zf_ln <- fit_lognormal(zf_std,
-                          ctmax = ~ 0 + oxygen, z = ~ 0 + oxygen,
+                          ctmax = ~ 0 + oxygen + (1 | gr(tank, by = oxygen)), z = ~ 0 + oxygen,
                           low = ~ 0 + oxygen, up = ~ 1, k = ~ 1,
                           t_ref = 60, control = list(adapt_delta = 0.95),
                           file_refit = "on_change",
-                          file = file.path(models_dir, "zf_oxygen_normhyper_lognormal"))
+                          file = file.path(models_dir, "zf_oxygen_tank_lognormal"))
 ```
 
 ```{r tbl-zf-curves}
 #| label: tbl-zf-curves
-#| cache.extra: !expr tools::md5sum(file.path(models_dir, paste0("zf_oxygen_normhyper", c("", "_lognormal", "_weibull1", "_weibull2"), ".rds")))
+#| cache.extra: !expr tools::md5sum(file.path(models_dir, paste0("zf_oxygen_tank", c("", "_lognormal", "_weibull1", "_weibull2"), ".rds")))
 #| tbl-cap: "Zebrafish. Difference in expected log predictive density (ELPD) from the best-supported curve, by LOO and WAIC (0 = best). Pareto k > 0.7 counts observations for which LOO is unreliable."
 # Model comparison table, LOO and WAIC
 zf_fits <- list("Log-logistic" = wf_zf_ll, "Log-normal" = wf_zf_ln,
@@ -4128,11 +4217,11 @@ Our log-logistic model has more parameters than log-logistic models that, for ex
 #| code-fold: show
 # Each case-study model with both asymptotes fixed at 0 and 1 (2PL)
 wf_zf_2pl <- fit_4pl(zf_std,
-                     ctmax = ~ 0 + oxygen, z = ~ 0 + oxygen, k = ~ 1,
+                     ctmax = ~ 0 + oxygen + (1 | gr(tank, by = oxygen)), z = ~ 0 + oxygen, k = ~ 1,
                      fix_asymptotes = TRUE,
                      t_ref = 60, control = list(adapt_delta = 0.95),
                      file_refit = "on_change",
-                     file = file.path(models_dir, "zf_oxygen_normhyper_fixed01"))
+                     file = file.path(models_dir, "zf_oxygen_tank_fixed01"))
 
 wf_aphid_2pl <- fit_4pl(aphid_std,
                         ctmax = ~ 0 + species, z = ~ 0 + species, k = ~ temp_c,
@@ -4204,7 +4293,7 @@ leaf_up <- if (leaf_up[1] == leaf_up[2]) paste(leaf_up[1], "in both recovery tre
   paste(leaf_up[1], "to", leaf_up[2], "in the two recovery treatments")
 ```
 
-Fixing the asymptotes lowered the expected log predictive density in all four comparisons (@tbl-asym-compare), by 1) `r asym_gap[["Zebrafish"]]` for the zebrafish, 2) `r asym_gap[["Cereal aphids"]]` for the cereal aphids, and 3) `r asym_gap[["Vinegar fly, females"]]` and `r asym_gap[["Vinegar fly, males"]]` for female and male vinegar flies. Estimating the asymptotes is clearly better supported for the zebrafish and both fly sexes. It is also favoured for the cereal aphids, but by less than twice its SE, so not clearly. For the zebrafish, `r asym_k` observations have Pareto k > 0.7 under the 2PL, but `r if (asym_k_ctrl == asym_k) "all" else asym_k_ctrl` of them are `r zf_temps[1]` °C controls in which every larva survived. Their likelihood is almost the same in every posterior draw, so these high k values do not make the comparison unreliable, and WAIC gives the same difference. The 2PL predicts the `r zf_temps[2]`–`r max(zf_temps)` °C exposures less well, especially under normoxia, where it cannot capture the lower asymptote of `r sprintf("%.2f", zf_low)`. We did not refit the snow gum model, which took `r fit_time(wf_leaf)` to fit, because its data already place the upper asymptote below 1. At the coolest assay temperature (`r min(snowgum_psii$Temp)` °C), mean retained PSII function (post- relative to pre-exposure $F_v/F_m$) was only `r sprintf("%.2f", mean(snowgum_psii$fvfm_prop[snowgum_psii$Temp == min(snowgum_psii$Temp)], na.rm = TRUE))`, and the fitted upper asymptote at the mean assay temperature was `r leaf_up`.
+Fixing the asymptotes lowered the expected log predictive density in all four comparisons (@tbl-asym-compare), by 1) `r asym_gap[["Zebrafish"]]` for the zebrafish, 2) `r asym_gap[["Cereal aphids"]]` for the cereal aphids, and 3) `r asym_gap[["Vinegar fly, females"]]` and `r asym_gap[["Vinegar fly, males"]]` for female and male vinegar flies. Estimating the asymptotes is clearly better supported for the zebrafish and both fly sexes. It is also favoured for the cereal aphids, but by less than twice its SE, so not clearly. For the zebrafish, `r asym_k` observations have Pareto k > 0.7 under the 2PL, but `r if (asym_k_ctrl == asym_k) "all" else asym_k_ctrl` of them are `r zf_temps[1]` °C controls in which every larva survived. The 2PL predicts the `r zf_temps[2]`–`r max(zf_temps)` °C exposures less well, especially under normoxia, where it cannot capture the lower asymptote of `r sprintf("%.2f", zf_low)`. We did not refit the snow gum model, which took `r fit_time(wf_leaf)` to fit, because its data already place the upper asymptote below 1. At the coolest assay temperature (`r min(snowgum_psii$Temp)` °C), mean retained PSII function (post- relative to pre-exposure $F_v/F_m$) was only `r sprintf("%.2f", mean(snowgum_psii$fvfm_prop[snowgum_psii$Temp == min(snowgum_psii$Temp)], na.rm = TRUE))`, and the fitted upper asymptote at the mean assay temperature was `r leaf_up`.
 
 # **Prior sensitivity** {#sec-prior-sensitivity}
 
@@ -4273,7 +4362,7 @@ patchwork::wrap_plots(
 #| code-fold: show
 # Zebrafish: default priors (what fit_4pl() uses unless told otherwise)
 zf_prior_default <- make_tdt_priors(zf_std,
-                                    ctmax = ~ 0 + oxygen, z = ~ 0 + oxygen,
+                                    ctmax = ~ 0 + oxygen + (1 | gr(tank, by = oxygen)), z = ~ 0 + oxygen,
                                     low = ~ 0 + oxygen, up = ~ 1, k = ~ 1,
                                     prior_phi = "gamma(2, 0.1)")
 zf_prior_default
@@ -4290,7 +4379,8 @@ zf_prior_weak <- c(
   brms::prior(normal(0, 20),         class = b, nlpar = CTmaxdev, coef = oxygenhyperoxia),
   brms::prior(normal(1.098612, 1.4), class = b, nlpar = logz,     coef = oxygennormoxia),
   brms::prior(normal(1.098612, 1.4), class = b, nlpar = logz,     coef = oxygenhyperoxia),
-  brms::prior(gamma(2, 0.1),         class = phi))
+  brms::prior(gamma(2, 0.1),         class = phi),
+  brms::prior(exponential(2),        class = sd, group = tank, nlpar = CTmaxdev))
 
 # Stronger priors: every SD halved
 zf_prior_strong <- c(
@@ -4304,25 +4394,27 @@ zf_prior_strong <- c(
   brms::prior(normal(0, 5),            class = b, nlpar = CTmaxdev, coef = oxygenhyperoxia),
   brms::prior(normal(1.098612, 0.35),  class = b, nlpar = logz,     coef = oxygennormoxia),
   brms::prior(normal(1.098612, 0.35),  class = b, nlpar = logz,     coef = oxygenhyperoxia),
-  brms::prior(gamma(2, 0.1),           class = phi))
+  brms::prior(gamma(2, 0.1),           class = phi),
+  brms::prior(exponential(2),          class = sd, group = tank, nlpar = CTmaxdev))
 
-# Fits: the default-prior model is wf_zf from the zebrafish case study
+# Fits: the default-prior model is wf_zf from the zebrafish case study. The tank SD prior
+# keeps its default (exponential(2)) in all three, because only the normal priors are rescaled.
 zf_fits <- list(
   default = wf_zf,
   weak    = fit_4pl(zf_std,
-                    ctmax = ~ 0 + oxygen, z = ~ 0 + oxygen,
+                    ctmax = ~ 0 + oxygen + (1 | gr(tank, by = oxygen)), z = ~ 0 + oxygen,
                     low = ~ 0 + oxygen, up = ~ 1, k = ~ 1,
                     prior = zf_prior_weak,
                     t_ref = 60, control = list(adapt_delta = 0.95),
                     file_refit = "on_change",
-                    file = file.path(models_dir, "zf_oxygen_normhyper_prior_weak")),
+                    file = file.path(models_dir, "zf_oxygen_tank_prior_weak")),
   strong  = fit_4pl(zf_std,
-                    ctmax = ~ 0 + oxygen, z = ~ 0 + oxygen,
+                    ctmax = ~ 0 + oxygen + (1 | gr(tank, by = oxygen)), z = ~ 0 + oxygen,
                     low = ~ 0 + oxygen, up = ~ 1, k = ~ 1,
                     prior = zf_prior_strong,
                     t_ref = 60, control = list(adapt_delta = 0.95),
                     file_refit = "on_change",
-                    file = file.path(models_dir, "zf_oxygen_normhyper_prior_strong")))
+                    file = file.path(models_dir, "zf_oxygen_tank_prior_strong")))
 
 # Cereal aphids: default priors
 aphid_prior_default <- make_tdt_priors(aphid_std,
@@ -4425,7 +4517,7 @@ names(.ps_wide) <- c("Case study", "Group", "Quantity", "Default priors",
 tinytable::tt(.ps_wide, escape = TRUE)
 ```
 
-Doubling the prior SDs moved the posterior medians of $z$ by at most `r ps_weak_z` °C and of $CT_{max_{1hr}}$ by at most `r ps_weak_ct` °C (@tbl-prior-sens). Halving them changed the aphid estimates by at most `r ps_strong_aphid` °C, but pulled the zebrafish normoxia $z$ towards the prior median of 3 °C (from `r ps_zf_norm[1]` to `r ps_zf_norm[2]` °C), where the sparser data carry less information. The oxygen effect on $z$ (hyperoxia − normoxia, median [95% CrI]) was `r ps_dz[["default"]]` °C with the default priors, `r ps_dz[["weak"]]` °C with the weaker priors and `r ps_dz[["strong"]]` °C with the stronger priors, clearly negative under all three. The default priors are fairly good.  Weakening them changes little, and only stronger priors shift the estimates where data are sparse.
+Doubling the prior SDs moved the posterior medians of $z$ by at most `r ps_weak_z` °C and of $CT_{max_{1hr}}$ by at most `r ps_weak_ct` °C (@tbl-prior-sens). Halving them changed the aphid estimates by at most `r ps_strong_aphid` °C, but pulled the zebrafish normoxia $z$ towards the prior median of 3 °C (from `r ps_zf_norm[1]` to `r ps_zf_norm[2]` °C), where the sparser data carry less information. The oxygen effect on $z$ (hyperoxia − normoxia, median [95% CrI]) was `r ps_dz[["default"]]` °C with the default priors, `r ps_dz[["weak"]]` °C with the weaker priors and `r ps_dz[["strong"]]` °C with the stronger priors, clearly negative under all three in this model without tank effects. With tank effects the oxygen effect on $z$ is not resolved (@sec-zf-o2-tanks), so this check concerns the priors only. The default priors are fairly good.  Weakening them changes little, and only stronger priors shift the estimates where data are sparse.
 
 # **Extended Simulation Results** {#sec-extendsims}
 
@@ -5770,6 +5862,9 @@ case_contrasts <- list(
   # Zebrafish x oxygen: limit (CTmax) vs sensitivity (z)
   zf_ct = .tlsdiff(zf_tls$draws, "oxygen", "CTmax", "hyperoxia", "normoxia"),
   zf_z  = .tlsdiff(zf_tls$draws, "oxygen", "z",     "hyperoxia", "normoxia"),
+  # ... and on only the test days that ran both oxygen levels (Section 6.3)
+  zf_z_both = .tlsdiff(zf_tank_tls[["Tank effect, days with both oxygen levels"]]$draws,
+                       "oxygen", "z", "hyperoxia", "normoxia"),
   # Snow gum: light vs dark recovery, limit and sensitivity
   sg_ct = .tlsdiff(leaf_tls$draws, "recovery", "CTmax", "Light", "Dark"),
   sg_z  = .tlsdiff(leaf_tls$draws, "recovery", "z",     "Light", "Dark")
