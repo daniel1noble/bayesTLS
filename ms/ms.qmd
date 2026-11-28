@@ -171,12 +171,6 @@ set.seed(123)
 # the supplement first to (re)generate it.
 fig4_summary <- readRDS(here::here("output", "data", "fig4_summary.rds"))
 
-# Zebrafish oxygen contrast (OCLTT): CTmax_1hr under normoxia vs hyperoxia.
-.zf_ct <- fig4_summary[fig4_summary$case_study == "Zebrafish (oxygen)" &
-                       fig4_summary$quantity == "CTmax_1hr", ]
-zf_ctmax_norm  <- round(.zf_ct$median[.zf_ct$group == "normoxia"], 1)
-zf_ctmax_hyper <- round(.zf_ct$median[.zf_ct$group == "hyperoxia"], 1)
-
 # Per-group medians underlying the case-study contrasts highlighted in the text
 # (all from the same fig4_summary build; produced by code, not typed). f1()
 # formats to one decimal so paired values read consistently (e.g. 44.0 not 44).
@@ -200,11 +194,9 @@ aphid_ct_rp <- f1(g4("Cereal aphids", "R_padi",     "CTmax_1hr"))
 fly_z_f   <- f1(g4("Vinegar fly (mortality)", "Female", "z"))
 fly_z_m   <- f1(g4("Vinegar fly (mortality)", "Male",   "z"))
 fly_ct_4h <- f1(g4("Vinegar fly (mortality)", "Female", "CTmax_4hr"))
-# Per-group z / CTmax with 95% CrI (median [lo, hi]) to emphasise uncertainty inline.
-fly_z_f_ci     <- g4ci("Vinegar fly (mortality)", "Female", "z")
-fly_z_m_ci     <- g4ci("Vinegar fly (mortality)", "Male",   "z")
-zf_ct_norm_ci  <- g4ci("Zebrafish (oxygen)", "normoxia",  "CTmax_1hr")
-zf_ct_hyper_ci <- g4ci("Zebrafish (oxygen)", "hyperoxia", "CTmax_1hr")
+# Vinegar-fly z with 95% CrI (median [lo, hi]) to emphasise uncertainty inline.
+fly_z_f_ci <- g4ci("Vinegar fly (mortality)", "Female", "z")
+fly_z_m_ci <- g4ci("Vinegar fly (mortality)", "Male",   "z")
 
 # Calibrated case-study CONTRASTS + the repair effect, produced by the
 # `case-study-contrasts` chunk in ms/supplement.qmd (on the same posterior draws
@@ -214,6 +206,10 @@ zf_ct_hyper_ci <- g4ci("Zebrafish (oxygen)", "hyperoxia", "CTmax_1hr")
 # first, or fetch output/data with `make data`. None of these is available under
 # the two-stage pipeline.
 cc <- readRDS(here::here("output", "data", "case_study_contrasts.rds"))
+# The contrasts must come from the zebrafish fit on disk (a stale file printed a clear
+# oxygen effect from the old model without tank effects)
+stopifnot("case_study_contrasts.rds is older than the zebrafish fit: render ms/supplement.qmd first" =
+  identical(cc$zf_fit_md5, unname(tools::md5sum(here::here("output", "models", "zf_oxygen_tank.rds")))))
 # Display helpers: signed "x [lo, hi]", positive-magnitude version, pMCMC string, repair %.
 ci1  <- function(v) sprintf("%.1f [%.1f, %.1f]", v["med"], v["lo"], v["hi"])
 ci1a <- function(v) sprintf("%.1f [%.1f, %.1f]", abs(v["med"]), min(abs(v[c("lo", "hi")])), max(abs(v[c("lo", "hi")])))
@@ -239,15 +235,21 @@ rep1 <- function(v, digits = 1) {
   f <- paste0("%.", digits, "f")
   sprintf(paste0(f, " [", f, ", ", f, "]"), v["med"], v["lo"], v["hi"])
 }
-# CmdStan version(s) the case-study fits were sampled with, as recorded in each
-# fit (the CmdStan installed at render time can differ).
-cmdstan_vers <- local({
+# Stan interface and version(s) the case-study fits were sampled with, as recorded in
+# each fit (the versions installed at render time can differ). Most fits used CmdStan;
+# the joint vinegar-fly sex model (Figure 4d) used rstan.
+stan_vers <- local({
   fits <- c("aphid_species", "zf_oxygen_tank", "fit_leaf_recovery_4pl_cens_run_array",
-            "fit_dsuzukii_mortality_4pl_F", "fit_dsuzukii_mortality_4pl_M")
-  v <- unique(vapply(fits, function(x)
-    format(readRDS(here::here("output", "models", paste0(x, ".rds")))$version$cmdstan),
-    character(1)))
-  paste(format(sort(numeric_version(v))), collapse = " and ")
+            "fit_dsuzukii_mortality_4pl_F", "fit_dsuzukii_mortality_4pl_M",
+            "fit_dsuzukii_mortality_sex_joint", "fit_dsuzukii_coma_4pl_temp",
+            "fit_dsuzukii_fertility_4pl_tempsex")
+  v <- unique(vapply(fits, function(x) {
+    f <- readRDS(here::here("output", "models", paste0(x, ".rds")))
+    if (identical(f$backend, "rstan")) paste("rstan", format(f$version$rstan))
+    else paste("CmdStan", format(f$version$cmdstan))
+  }, character(1)))
+  v <- split(sub(".* ", "v", v), sub(" .*", "", v))   # versions by interface
+  paste(names(v), vapply(v, function(x) paste(sort(x), collapse = " and "), ""), collapse = ", ")
 })
 ```
 
@@ -688,7 +690,7 @@ knitr::include_graphics(here::here("output","figs","fig_sim_design.png"))
 
 We applied the 4PL modelling framework to four case studies spanning lethal counts, continuous-proportion physiological data and sublethal responses using four case studies: 1) three cereal-aphid species [@li2023], 2) snow gum leaf PSII function [@arnold_psii_2026], 3) zebrafish larvae under varying oxygen levels [@saruhashi2026] and 4) vinegar fly mortality, heat coma and fertility [@orsted_suzukii_2024]. These examples show how the same fitted response surface can estimate $z$, $CT_{max}$ and, for lethal endpoints, $T_{crit}$, compare groups, and propagate uncertainty into heat-injury and survival predictions. The workflow is implemented in `bayesTLS`; the online supplement provides installation instructions, a tutorial and the full model specifications ([Supplement Sections 1–4](https://daniel1noble.github.io/bayesTLS/#sec-general-intro)).
 
-For the main grouped case studies, we used the direct parameterisation in @eq-empirical-direct, placing species, oxygen treatment or recovery condition directly on $CT_{max}$ and $z$. The vinegar-fly sex comparison was fit in the equivalent midpoint form, with `sex` and its temperature interaction on $\text{mid}$. The vinegar-fly sublethal endpoints used the direct form, with `sex` on $CT_{max}$ and $z$ and a random intercept for assay temperature on $CT_{max}$. Where the data recorded which animals or leaves were exposed together, we included these groups as random intercepts on $CT_{max}$, namely heat runs and arrays for the snow gum and exposure tanks for the zebrafish. We did not know which aphid and vinegar-fly exposures were run together, so we assumed they were independent. Count responses were fit with beta-binomial likelihoods, while proportions in the snow gum example were fit with a beta likelihood, with zero readings treated as left-censored at the instrument's resolution. We fitted all models using a Bayesian implementation, with `brms` (v`r as.character(packageVersion("brms"))`; @burkner_brms_2017) and Stan (CmdStan v`r cmdstan_vers`; @carpenter2017) via `bayesTLS` (v`r as.character(packageVersion("bayesTLS"))`). Equivalent frequentist models are available via `freqTLS`, and we demonstrate their equivalence in [Supplement Section 17](https://daniel1noble.github.io/bayesTLS/#sec-freqtls).
+For the main grouped case studies, we used the direct parameterisation in @eq-empirical-direct, placing species, oxygen treatment or recovery condition directly on $CT_{max}$ and $z$. The vinegar-fly sex comparison was fit in the equivalent midpoint form, with `sex` and its temperature interaction on $\text{mid}$. The vinegar-fly sublethal endpoints used the direct form, with `sex` on $CT_{max}$ and $z$ and a random intercept for assay temperature on $CT_{max}$. Where the data let us identify which animals or leaves were exposed together, we included these groups as random intercepts on $CT_{max}$, namely heat runs and arrays for the snow gum and exposure tanks for the zebrafish. We did not know which aphid and vinegar-fly exposures were run together, so we assumed they were independent. Count responses were fit with beta-binomial likelihoods, while proportions in the snow gum example were fit with a beta likelihood, with zero readings treated as left-censored at the instrument's resolution. We fitted all models using a Bayesian implementation, with `brms` (v`r as.character(packageVersion("brms"))`; @burkner_brms_2017) and Stan (`r stan_vers`; @carpenter2017) via `bayesTLS` (v`r as.character(packageVersion("bayesTLS"))`). Equivalent frequentist models are available via `freqTLS`, and we demonstrate their equivalence in [Supplement Section 17](https://daniel1noble.github.io/bayesTLS/#sec-freqtls).
 
 $$
 \begin{aligned}
@@ -760,7 +762,7 @@ Using field temperatures from the same site (Wuhan, China), we also show how the
 
 ## Vinegar fly (*Drosophila suzukii*)
 
-@orsted_suzukii_2024 found that heat coma and declines in productivity occur at temperatures below survival limits but follow traditional TDT relationships, implying that sublethal effects have large implications for population dynamics. Our re-analysis of their survival data recovers similar variation in thermal tolerance and sensitivity between sexes ($z$ = `r fly_z_f_ci` °C for females and `r fly_z_m_ci` °C for males; $CT_{max_{4hr}}$ ≈ `r fly_ct_4h` °C; [@fig-tls-comparison]d), but estimates the sex contrast directly in a unified model and finds no detectable difference. Males had a slightly higher $z$ than females (male − female $\Delta z$ = `r ci1(cc$fly_z)` °C, `r pmc(cc$fly_z)`) and an almost identical $CT_{max_{4hr}}$ ($\Delta CT_{max_{4hr}}$ = `r sprintf("%.2f [%.2f, %.2f]", cc$fly_ct["med"], cc$fly_ct["lo"], cc$fly_ct["hi"])` °C, `r pmc(cc$fly_ct)`). As with the aphids, retaining the raw-response variance gives more realistic fit summaries (Bayesian $R^2$ = `r sprintf("%.2f", cc$fly_r2["Female"])` for females and `r sprintf("%.2f", cc$fly_r2["Male"])` for males; [Supplement Table S19](https://daniel1noble.github.io/bayesTLS/#tbl-r2-dros)). 
+@orsted_suzukii_2024 found that heat coma and declines in productivity occur at temperatures below survival limits but follow traditional TDT relationships, implying that sublethal effects have large implications for population dynamics. Our re-analysis of their survival data recovers similar variation in thermal tolerance and sensitivity between sexes ($z$ = `r fly_z_f_ci` °C for females and `r fly_z_m_ci` °C for males; $CT_{max_{4hr}}$ ≈ `r fly_ct_4h` °C; [@fig-tls-comparison]d), but estimates the sex contrast directly in a unified model and finds no detectable difference. Males had a slightly higher $z$ than females (male − female $\Delta z$ = `r ci1(cc$fly_z)` °C, `r pmc(cc$fly_z)`) and an almost identical $CT_{max_{4hr}}$ ($\Delta CT_{max_{4hr}}$ = `r sprintf("%.2f [%.2f, %.2f]", cc$fly_ct["med"], cc$fly_ct["lo"], cc$fly_ct["hi"])` °C, `r pmc(cc$fly_ct)`). As with the aphids, retaining the raw-response variance gives more realistic fit summaries (Bayesian $R^2$ = `r sprintf("%.2f", cc$fly_r2["Female"])` for females and `r sprintf("%.2f", cc$fly_r2["Male"])` for males; [Supplement Table S20](https://daniel1noble.github.io/bayesTLS/#tbl-r2-dros)). 
 
 We also fitted 4PL models to heat coma (the proportion of flies still awake) and fertility (the proportion of survivors producing offspring), each with a random intercept for assay temperature ([@fig-fly-sublethal]; [Supplement Section 10](https://daniel1noble.github.io/bayesTLS/#sec-sublethal-dros)). From the fertility model, we estimated TFL~50~, the temperature at which half the survivors produce no offspring [@bretman2024]. Estimated $z$ was lower for heat coma than survival in both sexes ($z$ = `r g6ci("Heat coma", "Female", "z")` versus `r fly_z_f_ci` °C in females), consistent with @orsted_suzukii_2024. The female four-hour fertility limit (`r g6ci("Fertility", "Female", "limit_4hr")` °C) was close to the lethal limit (`r fly_ct_4h` °C). Females had a slightly higher heat-coma limit than males (male − female $\Delta CT_{max_{4hr}}$ = `r ci2(f6$contrast[["Heat coma_limit_4hr"]])` °C, `r pmc(f6$contrast[["Heat coma_limit_4hr"]])`), but this difference was not resolved when each sex had its own assay-temperature deviations ([Supplement Section 10.1.1](https://daniel1noble.github.io/bayesTLS/#sec-dros-coma-temp)). Fertility limits did not differ detectably between sexes (male − female $\Delta$TFL~50~ = `r ci2(f6$contrast[["Fertility_limit_4hr"]])` °C, `r pmc(f6$contrast[["Fertility_limit_4hr"]])`).
 
