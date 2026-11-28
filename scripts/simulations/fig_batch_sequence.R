@@ -55,5 +55,7 @@ p <- ggplot() +
   theme_minimal(base_size = 11) +
   theme(panel.grid = element_blank(), strip.text = element_text(face = "bold", hjust = 0),
         plot.caption = element_text(hjust = 0, colour = "grey30"), legend.position = "right")
-ggsave(here::here("output", "sim_batch", "sequence_figure.png"), p, width = 9.5, height = 11.5, dpi = 150, bg = "white")
-cat("saved\n")
+if (sys.nframe() == 0L) {   # save when run as a script; the supplement sources it for `p`
+  ggsave(here::here("output", "sim_batch", "sequence_figure.png"), p, width = 9.5, height = 11.5, dpi = 150, bg = "white")
+  cat("saved\n")
+}
