@@ -21,7 +21,7 @@ format:
 
 - [x] **Manuscript submitted** to *Ecology Letters* 2026-07-23 (in review);
   preprint on bioRxiv. All pre-submission items from the old version of this
-  file (abstract placeholders, shrimp skeleton section, discussion /
+  file (abstract placeholders, case-study skeleton section, discussion /
   conclusions / CRediT, stale setup chunks) were resolved before submission.
 - [x] **`bayesTLS` 1.0.0 on CRAN** (2026-07-21; all 13 flavours OK).
 - [x] **CI in place**: `.github/workflows/` runs R CMD check, rhub, and the

@@ -17,9 +17,8 @@ non-negotiables; this file is orientation, not rules.
 - Target journal: **Ecology Letters** (Methods article). (Earlier drafts aimed at
   Methods in Ecology and Evolution — that target is retired.)
 - Authors: Daniel W. A. Noble, Pieter A. Arnold, Patrice Pottier.
-- Empirical scope: three worked case studies — brown shrimp (lethal + sublethal),
-  zebrafish (lethal across life stages), and snowgum leaf PSII (continuous
-  proportion).
+- Empirical scope: worked case studies on zebrafish, cereal aphids, vinegar flies and
+  snow gum leaf PSII (continuous proportion).
 
 ### Scientific pitch
 
@@ -187,12 +186,10 @@ both via the relative/absolute threshold modes).
 Four datasets ship as `.rda` in `data/`, built from raw CSVs in `inst/extdata/` by
 `data-raw/make_datasets.R`, each documented in `man/`:
 
-- `shrimp_lethal`, `shrimp_sublethal`, `zebrafish_lethal`, `snowgum_psii`.
+- `zebrafish_o2`, `aphid_tdt`, `dsuzukii`, `snowgum_psii`.
 
-`Rdata/` holds older shrimp intermediate objects from the legacy notebook; not
-part of the current package-based workflow. Cached fits live in `output/models/`
-(`fit_shrimp_lethal_4pl.rds`, `fit_zf_joint_4pl.rds`, `fit_leaf_function_4pl.rds`,
-the `sim_4pl_*` tutorial fits, etc.).
+Cached fits live in `output/models/`; `scripts/model_fits.R` lists the ones the
+documents read (the `sim_4pl_*` tutorial fits are tracked by git).
 
 ## Documents
 
@@ -231,8 +228,7 @@ the `sim_4pl_*` tutorial fits, etc.).
 
 - The old prototype notebooks are now in `notes/legacy/`: `bayesian_4pl.R`
   (zebrafish/life-stage prototype, expects a zebrafish xlsx not in the tree),
-  `bayesian_TDT_shrimp.qmd` (broad shrimp notebook, several rough/session-
-  dependent chunks), `test_functions.qmd` (the former reusable scaffold — its
+  `test_functions.qmd` (the former reusable scaffold — its
   functions have been extracted, cleaned, and tested into `R/`). Use the package
   functions in `R/`, not these.
 - Any reference to a Quarto book, `_quarto.yml`, `_book/`, `index.qmd`,
@@ -247,7 +243,7 @@ the `sim_4pl_*` tutorial fits, etc.).
   assumptions (Sharpe-Schoolfield defaults), not fitted from the TDT data.
 - CTmax-like reference temperatures can be near-edge / extrapolated quantities;
   credible intervals expose the uncertainty but do not make extrapolation safe.
-- Durations in the shrimp data are recorded in particular units; `standardize_data`
+- Durations are recorded in particular units; `standardize_data`
   records the unit and `extract_tdt`/`derive_tdt_curve` convert via
   `time_multiplier` — keep `t_ref` and the time axis consistent.
 - Do not overwrite raw data; do not revert the user's modified/generated files

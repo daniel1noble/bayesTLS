@@ -63,7 +63,7 @@ test_that("tdt_resolve_time_multiplier derives from duration_unit, override hono
   # Minutes model -> output min: multiplier 1 (the leaf/seed case the bug hit).
   expect_equal(
     tdt_resolve_time_multiplier(NULL, list(duration_unit = "minutes"), "min"), 1)
-  # Hours model -> output min: multiplier 60 (shrimp/zebrafish).
+  # Hours model -> output min: multiplier 60.
   expect_equal(
     tdt_resolve_time_multiplier(NULL, list(duration_unit = "hours"), "min"), 60)
   # Explicit value overrides the derivation.

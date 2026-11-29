@@ -80,7 +80,7 @@ check-cran: document
 #   - qmd files using `../bib/...` YAML paths resolve to BUILDROOT/bib
 #   - `here::here("output", "models")` from chunks evaluated in BUILD_MS
 #     resolves to the project's `output/models/` (brms-cached fits)
-#   - `here::here("data", ...)` resolves to the project's `data/` (shrimp xlsx)
+#   - `here::here("data", ...)` resolves to the project's `data/`
 #   - `here::here("pics", ...)` resolves to the project's `pics/` (Figures 4 and
 #     6 species illustrations: aphids, snow gum, danio larvae, dros)
 #   - `here::here("inst", "extdata", ...)` resolves to the project's `inst/`

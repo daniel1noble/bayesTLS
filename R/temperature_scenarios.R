@@ -69,7 +69,7 @@
 #' @examples
 #' scens <- make_temperature_scenarios()
 #' lapply(scens, head)
-#' # Diurnal calibrated for a shrimp-like organism (T_crit ~ 25 °C):
+#' # Diurnal scenario for an organism with T_crit ~ 25 °C:
 #' make_temperature_scenarios(
 #'   baseline = 18,
 #'   diurnal_n_days = 7,

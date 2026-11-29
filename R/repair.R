@@ -35,7 +35,7 @@
 #'         same units as `r_ref`. Negative or non-finite values are coerced to
 #'         zero.
 #' @examples
-#' # Default shrimp-style parameters from the prototype: optimum ~17 °C
+#' # Example parameters: optimum ~17 °C
 #' repair_rate_schoolfield(
 #'   temp_celsius = seq(5, 30, by = 5),
 #'   TA  = 14065, TAL = 50000, TAH = 120000,

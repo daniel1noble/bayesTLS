@@ -178,3 +178,6 @@ scripts/letter_line_refs.R
 scripts/letter_line_refs.csv
 notes/case_studies/2026-06-13-dros-sublethal-knockdown-productivity.qmd
 notes/case_studies/2026-06-13-dros-sublethal-knockdown-productivity.qmd
+
+# Private material that must never be committed (e.g. unpublished data removed 2026-11-29)
+private/

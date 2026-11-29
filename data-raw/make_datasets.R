@@ -6,8 +6,8 @@
 # Run from the package root:  Rscript data-raw/make_datasets.R
 #
 # Datasets created: snowgum_psii, dsuzukii, zebrafish_o2, aphid_tdt.
-# Documented in R/data.R. (The unpublished brown-shrimp and life-stage
-# zebrafish case studies were removed from the distributed package.)
+# Documented in R/data.R. (Earlier unpublished case studies were removed from the
+# distributed package.)
 
 suppressPackageStartupMessages({
   library(dplyr)

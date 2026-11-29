@@ -53,7 +53,7 @@ temperatures below \code{TL} and above \code{TH} respectively (the low- and
 high-temperature inactivation arms).
 }
 \examples{
-# Default shrimp-style parameters from the prototype: optimum ~17 °C
+# Example parameters: optimum ~17 °C
 repair_rate_schoolfield(
   temp_celsius = seq(5, 30, by = 5),
   TA  = 14065, TAL = 50000, TAH = 120000,
