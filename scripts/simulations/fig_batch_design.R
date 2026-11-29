@@ -10,7 +10,7 @@ line  <- function(T) tr$m_beta0 + tr$m_beta1 * (T - tr$T_bar) +          # true 
   log((tr$u - 0.5) / (0.5 - tr$ell)) / tr$k                               # (midpoint + offset to 50%)
 shift <- c(0.06, -0.03, -0.10, 0.08, 0.02)                                 # one per day (log10 min)
 shift2 <- c(-0.02, 0.05, 0.03, -0.06, 0.07)                                # second day per temperature in C
-labs3 <- c("a) Truth: one straight TDT line", "b) A: one temperature per day", "c) B: every temperature every day",
+labs3 <- c("a) TDT line without day effects", "b) A: one temperature per day", "c) B: all temperatures each day",
            "d) C: each temperature on two days")
 pts <- bind_rows(
   tibble(panel = labs3[1], T = temps, mid = line(temps)),
@@ -33,11 +33,11 @@ p <- ggplot(pts, aes(T, 10^mid)) +
   scale_colour_gradient2(low = "#B2182B", mid = "grey80", high = "#2166AC", midpoint = 0,
                          limits = c(-0.12, 0.12), guide = "none") +
   scale_fill_gradient2(low = "#B2182B", mid = "white", high = "#2166AC", midpoint = 0, limits = c(-0.12, 0.12),
-                       name = "Day's shift\n(log10 min)", breaks = c(-0.1, 0, 0.1),
-                       labels = c("-0.1 died sooner", "0", "+0.1 lasted longer")) +
+                       name = "Day effect\n(log10 min)", breaks = c(-0.1, 0, 0.1),
+                       labels = c("-0.1: shorter survival", "0: no shift", "+0.1: longer survival")) +
   scale_y_log10(breaks = c(5, 10, 20, 50, 100, 200, 500)) +
   scale_x_continuous(breaks = temps) +
-  labs(x = "Assay temperature (°C)", y = "True time to 50% survival (min, log scale)") +
+  labs(x = "Assay temperature (°C)", y = "Time to 50% survival (min, log scale)") +
   theme_classic(base_size = 11) +
   theme(strip.background = element_blank(), strip.text = element_text(face = "bold", hjust = 0))
 if (sys.nframe() == 0L) {   # save when run as a script; the supplement sources it for `p`

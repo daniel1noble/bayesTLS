@@ -7,9 +7,9 @@ suppressPackageStartupMessages({library(ggplot2); library(dplyr); library(tidyr)
 temps   <- c(30, 32, 34, 36, 38)
 shift_T <- c(0.06, -0.03, -0.10, 0.08, 0.02)      # illustrative day shifts (log10 min), days 1-5
 shift_2 <- c(-0.02, 0.05, 0.03, -0.06, 0.07)      # days 6-10 in C
-labA <- "A) One temperature per day (each day runs one temperature, 5 vials at each of 6 exposures)"
-labB <- "B) Every temperature every day (1 vial per exposure each day, so 5 days give 5 vials)"
-labC <- "C) Each temperature on two days (one temperature a day, its 5 vials per exposure split 3 + 2)"
+labA <- "A) One temperature per day"
+labB <- "B) All temperatures each day"
+labC <- "C) Each temperature on two days"
 labs <- c(labA, labB, labC)
 runs <- bind_rows(
   tibble(design = labA, day = 1:5, temp = temps, shift = shift_T, cups = 5),
@@ -37,8 +37,8 @@ p <- ggplot() +
   geom_text(data = keys, aes(x, y, label = lab), size = 2, colour = "grey20") +
   facet_wrap(~ design, ncol = 1, scales = "free_x") +
   scale_fill_gradient2(low = "#B2182B", mid = "white", high = "#2166AC", midpoint = 0, limits = c(-0.12, 0.12),
-                       name = "Day's shift\n(log10 min)", breaks = c(-0.1, 0, 0.1),
-                       labels = c("-0.1 died sooner", "0", "+0.1 lasted longer")) +
+                       name = "Day effect\n(log10 min)", breaks = c(-0.1, 0, 0.1),
+                       labels = c("-0.1: shorter survival", "0: no shift", "+0.1: longer survival")) +
   scale_x_continuous(breaks = 1:10, labels = paste("Day", 1:10), expand = c(0.02, 0.02)) +
   scale_y_continuous(breaks = 1:5, labels = paste0(temps, " °C"), expand = c(0.02, 0.02)) +
   labs(x = NULL, y = "Bath temperature") +
