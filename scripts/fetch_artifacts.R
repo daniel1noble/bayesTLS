@@ -44,6 +44,7 @@ MODEL_FITS <- c(
          c("_lognormal", "_weibull1", "_weibull2")),
   # prior-sensitivity refits (supplement prior-sensitivity section)
   paste0(rep(c("zf_oxygen_tank", "aphid_species"), each = 2), c("_prior_weak", "_prior_strong")),
+  paste0("zf_oxygen_tank", c("_prior_sdweak", "_prior_sdstrong")),   # tank SD prior halved/doubled
   # 2PL refits with both asymptotes fixed at 0 and 1 (supplement 2PL comparison)
   paste0(c("zf_oxygen_tank", "aphid_species", "fit_dsuzukii_mortality_4pl_F",
            "fit_dsuzukii_mortality_4pl_M"), "_fixed01"),
