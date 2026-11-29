@@ -101,8 +101,8 @@ Feature requests we are actively tracking (see the linked issues/plans for detai
 
 Shipped:
 
-- **Alternative dose-response models and fixed asymptotes** (1.2.0, development version): `fit_lognormal()` and `fit_weibull(type = 1 | 2)` fit the same four-parameter model with a different curve, with relative and absolute thresholds, heat injury and every other downstream function working for each; `fit_4pl(fix_asymptotes = )` fits two- and three-parameter versions. Log-logistic results are unchanged from 1.1.0.
-- **Covariance-matrix random effects** ([#12](https://github.com/daniel1noble/bayesTLS/issues/12), shipped in 1.1.0 — development version; on CRAN from the next release): `ctmax = ~ 1 + (1 | gr(species, cov = A))` with `data2 = list(A = A)` fits phylogenetic models — and the same machinery serves **quantitative-genetic animal models** with a SNP relatedness matrix in place of the phylogenetic correlation (`gr(id, cov = A)`). When `by` names a grouping variable that enters only through such a random effect, `tls(by = )` includes its group effects automatically (override with `re_formula`). Design-feasibility simulations for the animal-model use (how many families, which assay designs can estimate genetic variance in CTmax and *z*) live in `notes/quantgen_sim/`.
+- **Alternative dose-response models and fixed asymptotes** (1.2.0): `fit_lognormal()` and `fit_weibull(type = 1 | 2)` fit the same four-parameter model with a different curve, with relative and absolute thresholds, heat injury and every other downstream function working for each; `fit_4pl(fix_asymptotes = )` fits two- and three-parameter versions. Log-logistic results are unchanged from 1.1.0.
+- **Covariance-matrix random effects** ([#12](https://github.com/daniel1noble/bayesTLS/issues/12), shipped in 1.1.0): `ctmax = ~ 1 + (1 | gr(species, cov = A))` with `data2 = list(A = A)` fits phylogenetic models — and the same machinery serves **quantitative-genetic animal models** with a SNP relatedness matrix in place of the phylogenetic correlation (`gr(id, cov = A)`). When `by` names a grouping variable that enters only through such a random effect, `tls(by = )` includes its group effects automatically (override with `re_formula`). Design-feasibility simulations for the animal-model use (how many families, which assay designs can estimate genetic variance in CTmax and *z*) live in `notes/quantgen_sim/`.
 
 ## Reproducing the associated paper
 
@@ -171,8 +171,8 @@ Use this map to find the files and outputs involved in reproduction:
    model fits), which are not stored in the repository:
 
    ```sh
-   make data        # results + model fits (~205 MB) -- enough to render the paper
-   make data-full   # ALSO the 2.6 GB raw/draws tier (only to re-aggregate sims)
+   make data        # results + model fits (~212 MB) -- enough to render the paper
+   make data-full   # ALSO the 2.7 GB raw/draws tier (only to re-aggregate sims)
    ```
 
    `make data` is safe to re-run: a tier already present locally is skipped. No
@@ -206,8 +206,8 @@ with `make data`:
 
 | Command | Downloads | Size | Use |
 |---|---|---|---|
-| `make data` | `results.zip` + `models.zip` | ~205 MB | render the paper (default) |
-| `make data-full` | the above **plus** `sim_full.zip` | +2.6 GB | re-aggregate the raw simulation |
+| `make data` | `results.zip` + `models.zip` | ~212 MB | render the paper (default) |
+| `make data-full` | the above **plus** `sim_full.zip` | +2.7 GB | re-aggregate the raw simulation |
 
 `make data` is idempotent — a tier already present under `output/` is skipped
 (pass `TIER=--force` to re-download), each download is md5-verified against

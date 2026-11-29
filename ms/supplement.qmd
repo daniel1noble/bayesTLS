@@ -226,7 +226,7 @@ All the data used throughout the manuscript and supplement are already preloaded
 The **`bayesTLS`** package is complemented by [**`freqTLS`**](https://github.com/itchyshin/freqTLS), which fits the same log-logistic models in a frequentist likelihood framework. `freqTLS` is faster and useful for large datasets, while `bayesTLS` is useful when posterior draws are needed for uncertainty propagation as it's much easier to propagate uncertainty into derived estimates. We show in @sec-freqtls that the two packages recover the same $z$ and $CT_{max_{1hr}}$ on one of the case studies.
 
 
-This tutorial focuses on **`bayesTLS`**. Install the development version from GitHub: the current CRAN release predates some features used here, such as `fit_lognormal()`, `fit_weibull()` and the `detection_limit` argument of `standardize_data()`. Installing `bayesTLS` pulls in its modelling dependencies (`brms`, `dplyr`, `ggplot2`,
+This tutorial focuses on **`bayesTLS`**, which is available on CRAN (`install.packages("bayesTLS")`). This supplement installs the development version from GitHub, so that it runs with the latest code. Installing `bayesTLS` pulls in its modelling dependencies (`brms`, `dplyr`, `ggplot2`,
 `posterior`, `tibble`, `patchwork`) automatically; the tutorial also uses a few
 small helper packages:
 
@@ -234,9 +234,8 @@ small helper packages:
 #| eval: false
 #| echo: true
 #| code-fold: show
-# Install the development version of bayesTLS from GitHub (used in this
-# supplement); the CRAN release predates fit_lognormal(), fit_weibull() and
-# standardize_data(detection_limit = ).
+# bayesTLS is on CRAN: install.packages("bayesTLS")
+# This supplement uses the development version from GitHub.
 # install.packages("remotes")   # if needed
 remotes::install_github("daniel1noble/bayesTLS")
 
@@ -1962,7 +1961,7 @@ top / pc + plot_layout(heights = c(1.1, 1))
 
 # **Case Study 1: Zebrafish heat tolerance across an oxygen gradient** {#sec-zebrafish-o2}
 
-@saruhashi2026 tested the oxygen- and capacity-limited thermal tolerance (OCLTT) hypothesis — that oxygen availability sets the upper thermal limit — by scoring survival of zebrafish (*Danio rerio*) larvae across assay temperatures (26 °C controls plus 38–40 °C) and exposure durations (3.8–240 min) under different oxygen treatments. We take the diploid larvae and compare **normoxia** with **hyperoxia**, letting both the critical temperature ($CT_{max}$) and the thermal sensitivity ($z$) depend on oxygen inside one joint 4PL. The 26 °C control rows are retained for normoxia, but hyperoxia was only assayed at stressful temperatures (38–40 °C), so prediction plots below show only observed treatment-temperature combinations. Each tank held larvae from several clutches (a clutch is the eggs of one female) at one temperature, oxygen level and duration, and the authors scored survival for each clutch in the tank. Larvae in the same tank shared its conditions, so they are not independent replicates. We therefore include a random intercept for tank (@sec-zf-o2-tanks).
+@saruhashi2026 tested the oxygen- and capacity-limited thermal tolerance (OCLTT) hypothesis — that oxygen availability sets the upper thermal limit — by scoring survival of zebrafish (*Danio rerio*) larvae across assay temperatures (26 °C controls plus 38–40 °C) and exposure durations of up to 240 min under different oxygen treatments. We take the diploid larvae and compare **normoxia** with **hyperoxia**, letting both the critical temperature ($CT_{max}$) and the thermal sensitivity ($z$) depend on oxygen inside one joint 4PL. The 26 °C control rows are retained for normoxia, but hyperoxia was only assayed at stressful temperatures (38–40 °C), so prediction plots below show only observed treatment-temperature combinations. Each tank held larvae from several clutches (a clutch is the eggs of one female) at one temperature, oxygen level and duration, and the authors scored survival for each clutch in the tank. Larvae in the same tank shared its conditions, so they are not independent replicates. We therefore include a random intercept for tank (@sec-zf-o2-tanks).
 
 ## Data and standardisation {#sec-zf-o2-data}
 
@@ -6404,8 +6403,9 @@ $$
 $$ {#eq-supp-corr-lt50}
 
 Thus $\log_{10}t_{50}$ is the midpoint at that temperature plus a correction
-that depends only on $(\text{low}, \text{up})$ and $k$, not on $T$. This is Eq.
-(4) of the manuscript.
+that depends only on $(\text{low}, \text{up})$ and $k$. When these three do
+not change with temperature, neither does the correction. This is Eq. (4) of
+the manuscript.
 
 **Step 8 — substitute the temperature-dependent midpoint** from Eq. (3) of the
 manuscript:
@@ -6449,21 +6449,29 @@ Replacing $p = 0.5$ with $p = x/100$ gives
 $$
 \log_{10}t_x(T) \;=\; \text{mid}(T) \;+\; \frac{1}{k}\ln\!\left(\frac{\text{up} - x/100}{x/100 - \text{low}}\right),
 $$ {#eq-supp-corr-ltx}
-which reduces to @eq-supp-corr-lt50 when $x = 50$. The correction is still
-added to $\text{mid}(T)$; its sign is set by the ratio inside the log. For
-$x < 50$ (e.g. LT10), the correction is positive and LT$_x$ occurs later than
-the midpoint. For $x > 50$ (e.g. LT90), it is negative and LT$_x$ occurs
-earlier. The corresponding $CT_{max,x}(t_{\text{ref}})$ follows by substituting
-this LT$_x$ correction into @eq-supp-corr-ctmax.
+which reduces to @eq-supp-corr-lt50 when $x = 50$. Here $x$ is the percentage
+of animals still alive, so it corresponds to a mortality of $m = 100 - x$ in
+Eq. (6) of the manuscript. The correction is still added to $\text{mid}(T)$,
+and its sign is set by the ratio inside the log. It is positive when $x/100$
+lies below the curve's midpoint survival, $(\text{low}+\text{up})/2$, so that
+survival level is reached later than the midpoint (for example 10% survival,
+which is the time to 90% mortality). It is negative when $x/100$ lies above the
+midpoint survival, and that level is reached earlier (for example 90% survival,
+the time to 10% mortality). The corresponding $CT_{max,x}(t_{\text{ref}})$
+follows by substituting this correction into @eq-supp-corr-ctmax.
 
 ## The slope (and hence $z$) is robust to the correction {#sec-supp-corr-z-robust}
 
-Because the correction in @eq-supp-corr-lt50 does not depend on $T$, it shifts
-$\log_{10}t_{50}(T)$ vertically without changing the slope:
+When $\text{low}$, $\text{up}$ and $k$ do not change with temperature, the
+correction in @eq-supp-corr-lt50 does not depend on $T$. It then shifts
+$\log_{10}t_{50}(T)$ vertically without changing the slope, so
 $$
 z \;=\; -\frac{1}{\beta_1}
 $$
-holds provided the 4PL is correctly specified. This is why the joint Bayesian
+holds provided the 4PL is correctly specified. When $\text{low}$, $\text{up}$
+or $k$ change with temperature, the correction changes with temperature too.
+The absolute $\log_{10}t_{50}$ line then bends, and the absolute $z$ can differ
+from $-1/\beta_1$ (@eq-lt50-tvarying). This is why the joint Bayesian
 4PL and the classical two-stage pipeline can recover the same $z$ even when
 their $CT_{max}$ estimates differ. $CT_{max}$ has no analogous protection: the
 same asymmetry term enters @eq-supp-corr-ctmax divided by $\beta_1$, so errors
