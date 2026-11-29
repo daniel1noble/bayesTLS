@@ -3,7 +3,7 @@
 # them under output/, so a fresh clone can render the paper / reproduce results
 # without re-fitting models or re-running the simulation.
 #
-#   Rscript scripts/fetch_artifacts.R           # default tiers: results + models (~212 MB)
+#   Rscript scripts/fetch_artifacts.R           # default tiers: results + models (~230 MB)
 #   Rscript scripts/fetch_artifacts.R full      # only the 2.7 GB raw/draws re-derivation tier
 #                                               # (make data-full fetches all three tiers)
 #   Rscript scripts/fetch_artifacts.R results   # one named tier

@@ -171,7 +171,7 @@ Use this map to find the files and outputs involved in reproduction:
    model fits), which are not stored in the repository:
 
    ```sh
-   make data        # results + model fits (~212 MB) -- enough to render the paper
+   make data        # results + model fits (~230 MB) -- enough to render the paper
    make data-full   # ALSO the 2.7 GB raw/draws tier (only to re-aggregate sims)
    ```
 
@@ -206,7 +206,7 @@ with `make data`:
 
 | Command | Downloads | Size | Use |
 |---|---|---|---|
-| `make data` | `results.zip` + `models.zip` | ~212 MB | render the paper (default) |
+| `make data` | `results.zip` + `models.zip` | ~230 MB | render the paper (default) |
 | `make data-full` | the above **plus** `sim_full.zip` | +2.7 GB | re-aggregate the raw simulation |
 
 `make data` is idempotent — a tier already present under `output/` is skipped
