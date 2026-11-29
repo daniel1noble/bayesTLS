@@ -39,9 +39,37 @@ two runs.
   by more than 1e-3, at most 13.9). Cells that were not re-run are the June
   files unchanged.
 
+## The batch scenario (scenario 10, 7 cells), November 2026
+
+- What: day-to-day batch effects under three run designs, each dataset fitted
+  with the joint 4PL with and without a random intercept for day and with the
+  two-stage approach (Supplement Section 13.8). 7 cells of 1,000 datasets.
+- Code: `scripts/simulations/sim_batch.R`, with the simulation functions
+  frozen at launch in `output/sim_batch/sim_functions_frozen.R` (md5
+  7401d9fd90bffdfad6998b1472edf29b, stored in the `harness` column of every
+  row of `results.rds`).
+- Run: 22:58 on 28 Nov to 14:39 on 29 Nov 2026 (15.7 h), 6,993 datasets, 0
+  failed. The other 7 (`sim_00001.rds` in each cell) came from the smoke run a
+  few minutes earlier with the same functions and package. A refit of one of
+  them with the full-run driver reproduced it exactly.
+- Software: R 4.6.2; CmdStan 2.40.0 (the machine's default, neither pinned nor
+  logged, but it reproduced a smoke-run dataset exactly); brms 2.23.0;
+  cmdstanr 0.9.0; bayesTLS 1.2.0.9000 (GitHub 6713e7e, whose simulation code
+  paths are unchanged in release 1.3.0).
+- Sampler: 3 chains of 3,000 iterations (1,500 warm-up), adapt_delta 0.99,
+  max_treedepth 16. Dataset seed = 30,000,000 + 1,000 x cell index + sim_id
+  (30,001,001 to 30,008,000), also passed to Stan.
+- Outputs: `output/sim_batch/raw/` (one file per dataset; OSF `full` tier),
+  `output/sim_batch/results.rds` (OSF `results` tier) and
+  `output/sim_batch/full_run.log` (in git). The log is the only record of the
+  CTmax_1hr draws `tls()` left out at the absolute threshold (10 fits, 27
+  draws), which Section 13.8 reports.
+
 ## Reproducing
 
 - Joint fits: CmdStan 2.38.0 (`run_simulations.R` pins it).
+- Batch scenario: `sim_batch.R` with CmdStan 2.40.0 and the frozen functions
+  (above).
 - Two-stage rows: the June glmmTMB version (1.1.14 on R 4.5, above);
   other versions change some beta-binomial fits.
 - Re-run cells: `rerun_abs_truncation.R` documents its library, CmdStan and

@@ -34,7 +34,7 @@ TIERS <- list(
   results = list(zip = "results.zip",  marker = c("sim_twostage/per_sim_*.rds", "sim_batch/results.rds")),
   models  = list(zip = "models.zip",
                  marker = file.path("models", paste0(MODEL_FITS, ".rds"))),
-  full    = list(zip = "sim_full.zip", marker = "sim_twostage/draws_*.rds")
+  full    = list(zip = "sim_full.zip", marker = c("sim_twostage/draws_*.rds", "sim_batch/raw/*/sim_*.rds"))
 )
 DEFAULT <- c("results", "models")
 

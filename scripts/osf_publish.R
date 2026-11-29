@@ -5,7 +5,15 @@
 #   OSF_PAT=<token> Rscript scripts/osf_publish.R                # changed tiers
 #   OSF_PAT=<token> Rscript scripts/osf_publish.R results models # named tiers
 #   OSF_PAT=<token> Rscript scripts/osf_publish.R --force        # all, ignore cache
+#   OSF_PAT=<token> Rscript scripts/osf_publish.R --replace models # drop old versions
 #   Rscript scripts/osf_publish.R --status                       # dry run, no token
+#
+# Uploading over an existing zip adds a new version on OSF, and every earlier
+# version stays downloadable. OSF cannot delete single versions, so --replace
+# deletes the whole file (all its versions) and uploads the new zip as a fresh
+# file. Use it when an old version holds material that should no longer be
+# public (e.g. models.zip before 2026-11-29 held unpublished data fits).
+# --replace implies --force for the named tiers.
 #
 # Idempotent: a tier is re-zipped + uploaded only when its SOURCE files changed
 # since the last publish. "Changed" is a cheap signature over the sorted set of
@@ -43,15 +51,19 @@ TIERS <- list(
     "sim_batch/results.rds")),
   # Only the fits the documents read (scripts/model_fits.R), not every file in output/models
   models  = list(zip = "models.zip", globs = file.path("models", paste0(MODEL_FITS, ".rds"))),
+  # Per-dataset raw files of every simulation: scenarios 1-9 (sim_twostage) and the
+  # batch scenario 10 (sim_batch, scripts/simulations/sim_batch.R)
   full    = list(zip = "sim_full.zip", globs = c(
-    "sim_twostage/raw", "sim_twostage/draws_*.rds", "sim_twostage/meta_*.rds"))
+    "sim_twostage/raw", "sim_twostage/draws_*.rds", "sim_twostage/meta_*.rds",
+    "sim_batch/raw"))
 )
 
 # ---- args ------------------------------------------------------------------
-argv   <- commandArgs(trailingOnly = TRUE)
-force  <- "--force"  %in% argv
-status <- "--status" %in% argv
-tiers  <- setdiff(argv, c("--force", "--status"))
+argv    <- commandArgs(trailingOnly = TRUE)
+replace <- "--replace" %in% argv
+force   <- "--force"  %in% argv || replace
+status  <- "--status" %in% argv
+tiers   <- setdiff(argv, c("--force", "--status", "--replace"))
 if (!length(tiers)) tiers <- names(TIERS)
 bad <- setdiff(tiers, names(TIERS))
 if (length(bad)) stop("unknown tier(s): ", paste(bad, collapse = ", "),
@@ -99,10 +111,20 @@ osf_find_file <- function(name, token = NULL) {
   NULL
 }
 
-# Create (new file) or update (new version of existing file) on osfstorage.
-osf_upload <- function(path, token) {
+# Create (new file) or update (new version of existing file) on osfstorage. With
+# replace = TRUE an existing file is first deleted with all its versions, so the
+# upload creates a fresh file with a single version.
+osf_upload <- function(path, token, replace = FALSE) {
   name <- basename(path)
   existing <- osf_find_file(name, token)
+  deleted  <- FALSE
+  if (!is.null(existing) && replace) {
+    r <- DELETE(existing$links$delete, add_headers(Authorization = paste("Bearer", token)))
+    stop_for_status(r)
+    message(sprintf("  deleted %s on OSF (all versions)", name))
+    existing <- NULL
+    deleted  <- TRUE
+  }
   url <- if (is.null(existing))
     sprintf("https://files.osf.io/v1/resources/%s/providers/osfstorage/?kind=file&name=%s",
             NODE, utils::URLencode(name, reserved = TRUE))
@@ -112,7 +134,7 @@ osf_upload <- function(path, token) {
   stop_for_status(r)
   body <- fromJSON(content(r, as = "text", encoding = "UTF-8"),
                    simplifyVector = FALSE)
-  list(action = if (is.null(existing)) "created" else "updated",
+  list(action = if (deleted) "replaced" else if (is.null(existing)) "created" else "updated",
        md5 = body$data$attributes$extra$hashes$md5)
 }
 
@@ -151,13 +173,26 @@ for (t in tiers) {
   if (file.exists(zip_path)) unlink(zip_path)
   message(sprintf("[%s] zipping %d files (%.1f MB)...", t, length(files), total / 1e6))
   rel <- sub(paste0("^", OUT, "/"), "", files)
+  # zip reads the file list from stdin (-@): the full tier has ~36,000 files, too
+  # many to pass as command-line arguments (macOS ARG_MAX is 1 MB). -X: no extra attrs.
+  list_file <- tempfile(fileext = ".txt")
+  writeLines(rel, list_file)
   old_wd <- setwd(OUT); on.exit(setwd(old_wd), add = TRUE)         # internal paths
-  utils::zip(zip_path, rel, flags = "-rqX")                        # -X: no extra attrs
+  zip_status <- system2("zip", c("-qX", shQuote(zip_path), "-@"), stdin = list_file)
   setwd(old_wd); on.exit()
+  if (!identical(as.integer(zip_status), 0L) || !file.exists(zip_path))
+    stop(sprintf("[%s] zip failed (exit status %s)", t, zip_status), call. = FALSE)
+  n_zipped <- nrow(utils::unzip(zip_path, list = TRUE))
+  if (n_zipped != length(files))
+    stop(sprintf("[%s] zip holds %d files, expected %d", t, n_zipped, length(files)), call. = FALSE)
 
-  message(sprintf("[%s] uploading %s to OSF %s...", t, spec$zip, NODE))
-  res <- osf_upload(zip_path, token)
-  message(sprintf("[%s] %s (osf md5 %s)", t, res$action, res$md5))
+  message(sprintf("[%s] uploading %s (%.1f MB) to OSF %s...", t, spec$zip,
+                  file.size(zip_path) / 1e6, NODE))
+  res <- osf_upload(zip_path, token, replace = replace)
+  local_md5 <- unname(md5sum(zip_path))
+  if (!identical(res$md5, local_md5))
+    stop(sprintf("[%s] OSF md5 %s differs from the local zip's %s", t, res$md5, local_md5), call. = FALSE)
+  message(sprintf("[%s] %s (osf md5 %s, matches the local zip)", t, res$action, res$md5))
 
   man$node <- NODE
   man$tiers[[t]] <- list(zip = spec$zip, globs = as.list(spec$globs),
