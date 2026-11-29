@@ -1772,15 +1772,13 @@ We use the four-parameter log-logistic curve (4PL; Equation 2 of the manuscript)
 
 While the log-logistic makes the clearest connection to the TDT literature, and is most often used, it is important to recognise that the same approach extends to other S-shaped dose-response curves. @tbl-alt-kernels shows four standard families [@ritz_ecotox_2010]: log-logistic, log-normal, Weibull type 1 (Gompertz-shaped on the log-time axis) and Weibull type 2. Each has a lower asymptote ($\text{low}$), an upper asymptote ($\text{up}$), a steepness parameter ($k$) and a location on the $\log_{10}$-time axis, but their shapes differ.
 
-To connect these curves to the TLS framework, we must distinguish their standard location from their midpoint. In column 2, $\theta$ marks the inflection point, where the curve is steepest on the $\log_{10}$-time axis. We define $\text{mid}$ as the $\log_{10}$-time at which survival lies halfway between the asymptotes (column 3). These points coincide for log-logistic and log-normal curves. For Weibull curves, the inflection occurs after approximately 63% (type 1) or 37% (type 2) of the drop from $\text{up}$ to $\text{low}$, placing $\theta$ about $0.367/k$ above or below $\text{mid}$, respectively. Switching the outer exponential from base $e$ to base 2 and shifting the location accordingly gives the midpoint forms without changing the curves (@fig-alt-kernels a).
+To connect these curves to the TLS framework, we must distinguish their standard location from their midpoint. In column 2, $\theta$ marks the inflection point, where the curve is steepest on the $\log_{10}$-time axis. We define $\text{mid}$ as the $\log_{10}$-time at which survival lies halfway between the asymptotes (column 3). These points coincide for log-logistic and log-normal curves. For Weibull curves, the inflection occurs after approximately 63% (type 1) or 37% (type 2) of the drop from $\text{up}$ to $\text{low}$, placing $\theta$ about $0.367/k$ above or below $\text{mid}$, respectively. Switching the outer exponential from base $e$ to base 2 and shifting the location accordingly gives the midpoint forms without changing the curves (@fig-alt-kernels a). `bayesTLS` fits the midpoint forms, so $\text{mid}(T)$ is the relative $\log_{10}t_{50}$ for every curve and needs no further adjustment.
 
 Column 4 expresses $\text{mid}(T)$ as the TDT line, allowing us to estimate relative $CT_{max}$ and $z$ directly (Equation 7 of the manuscript). Using the standard Weibull location instead shifts the line by approximately $0.367/k$, changing $CT_{max}$. If $k$ also varies with temperature, the offset varies too, so a straight-line fit can give a different $z$ (@fig-alt-kernels c). Log-logistic and log-normal curves need no location adjustment.
 
 Columns 5 and 6 give relative and absolute $\log_{10}t_{50}$, respectively. The relative value is $\text{mid}(T)$; the absolute value adds a correction obtained by solving $p = 0.5$, provided $\text{low} < 0.5 < \text{up}$. For every curve, the correction vanishes when $\text{low} + \text{up} = 1$. A correction that stays constant across temperatures leaves $z$ unchanged and shifts $CT_{max}$ by $z$ times the correction (Equation 5 of the manuscript). Otherwise, we solve the fitted curve for the target survival probability at each temperature. `tls(target_surv = "absolute")` performs this calculation for all four curves, using the fitted curve's correction in column 6. For the log-logistic, this is the correction in Equation 4 of the manuscript (derived in @sec-ms-derive). Replacing 0.5 with another survival probability gives other thresholds (Equation 6 of the manuscript).
 
-**Hazards and survival models (column 7).** With $\text{low} = 0$ and $\text{up} = 1$, the four curves describe log-logistic, log-normal, Weibull and Fréchet (inverse-Weibull) distributions of individual death times. The log-logistic case matches the survival model of @bullard2026, whose shape parameter is $k/\ln 10$ in our notation. When $k$ stays constant across temperatures, all four are accelerated failure time (AFT) models: increasing temperature by $z$ °C divides the time to any fixed survival probability by 10. Here, temperature rescales time, while $k$ controls the spread of death times.
-
-Column 7 gives the hazard, the instantaneous death rate among individuals still alive at time $t$ (@fig-alt-kernels b); the cumulative hazard is $-\ln p$. With constant $k$, only the Weibull type 1 model also has proportional hazards. In that model, changing temperature multiplies the hazard by a factor that stays constant over time. @bullard2026 rejected this assumption for *Drosophila* knockdown times. We also show that temperature dependence in $k$ and the asymptotes can affect absolute estimates of $CT_{max}$ and $z$ (@sec-joint-extend).
+Column 7 gives the hazard of each curve, the death rate among the animals still alive at time $t$, when $\text{low} = 0$ and $\text{up} = 1$ (@fig-alt-kernels b). @sec-alt-hazards writes these hazards with $CT_{max}$ and $z$ and explains how they relate to the dose-response functions.
 
 `bayesTLS` fits all four curves: `fit_4pl()` fits the log-logistic, `fit_lognormal()` the log-normal and `fit_weibull()` either Weibull curve (`type = 1` or `type = 2`). `freqTLS` fits only the log-logistic. The same $k$ does not imply the same steepness across families: the midpoint slope against $\log_{10}t$ is $-k(\text{up} - \text{low})$ multiplied by approximately 0.25, 0.40, 0.35 and 0.35, respectively. Priors on $k$ therefore need to reflect the chosen curve.
 
@@ -1966,6 +1964,56 @@ top / pc + plot_layout(heights = c(1.1, 1))
 \end{landscape}
 \restoregeometry
 ```
+
+## Hazards written with $CT_{max}$ and $z$ {#sec-alt-hazards}
+
+A dose-response curve and a hazard are two views of the same model. The curve gives the proportion of animals still alive after an exposure of length $t$. The hazard, $h(t) = -\mathrm{d}\ln p/\mathrm{d}t$, gives the death rate at time $t$ among the animals still alive. Each can be calculated from the other, because the cumulative hazard is $-\ln p$. Fitting one of the four curves therefore also fits a hazard model. With $\text{low} = 0$ and $\text{up} = 1$, the curves are the survival functions of log-logistic, log-normal, Weibull and Fréchet (inverse-Weibull) distributions of individual death times. The log-logistic case matches the survival model of @bullard2026, whose shape parameter is $k/\ln 10$ in our notation.
+
+Column 7 of @tbl-alt-kernels writes each hazard through $p$. Written out in full, each hazard uses the same term as its dose-response function, $k(\log_{10} t - \text{mid}(T))$, and depends on temperature only through the midpoint. In the TDT form (Equation 7 of the manuscript), the midpoint is
+
+$$
+\text{mid}(T) \;=\; \log_{10} t_\text{ref} + \frac{CT_{max}(t_\text{ref}) - T}{z},
+$$
+
+so $CT_{max}$ and $z$ are parameters of the hazard in the same way that they are parameters of the dose-response function. For the log-logistic curve, survival and hazard are
+
+$$
+p \;=\; \frac{1}{1 + \exp\bigl(k(\log_{10} t - \text{mid}(T))\bigr)}, \qquad
+h(t \mid T) \;=\; \frac{k}{t \ln 10} \cdot \frac{\exp\bigl(k(\log_{10} t - \text{mid}(T))\bigr)}{1 + \exp\bigl(k(\log_{10} t - \text{mid}(T))\bigr)}.
+$$
+
+For the log-normal curve,
+
+$$
+p \;=\; \Phi\bigl(-k(\log_{10} t - \text{mid}(T))\bigr), \qquad
+h(t \mid T) \;=\; \frac{k}{t \ln 10} \cdot \frac{\phi\bigl(k(\log_{10} t - \text{mid}(T))\bigr)}{\Phi\bigl(-k(\log_{10} t - \text{mid}(T))\bigr)}.
+$$
+
+For the Weibull type 1 curve,
+
+$$
+p \;=\; 2^{-\exp\left(k(\log_{10} t - \text{mid}(T))\right)}, \qquad
+h(t \mid T) \;=\; \frac{k \ln 2}{t \ln 10}\,\exp\bigl(k(\log_{10} t - \text{mid}(T))\bigr).
+$$
+
+For the Weibull type 2 curve,
+
+$$
+p \;=\; 1 - 2^{-\exp\left(-k(\log_{10} t - \text{mid}(T))\right)}, \qquad
+h(t \mid T) \;=\; \frac{k \ln 2}{t \ln 10} \cdot \frac{\exp\bigl(-k(\log_{10} t - \text{mid}(T))\bigr)\; 2^{-\exp\left(-k(\log_{10} t - \text{mid}(T))\right)}}{1 - 2^{-\exp\left(-k(\log_{10} t - \text{mid}(T))\right)}}.
+$$
+
+These are the hazards drawn in @fig-alt-kernels b. For asymptotes other than 0 and 1, the caption of @tbl-alt-kernels gives the adjustment. Five points follow from these equations.
+
+**What $CT_{max}$ and $z$ do to the hazard.** Raising the temperature by $z$ °C lowers $\text{mid}(T)$ by one $\log_{10}$ unit. The same survival is then reached in a tenth of the time, and the hazard curve moves ten times earlier and stands ten times higher, $h(t \mid T + z) = 10\,h(10\,t \mid T)$. At $T = CT_{max}(t_\text{ref})$, half the animals have died by $t_\text{ref}$.
+
+**Rescaling time is not the same as proportional hazards.** When $k$ is the same at every temperature, all four curves are accelerated failure time models. Temperature rescales time, and $k$ sets the spread of death times. A proportional-hazards model instead multiplies the hazard by the same factor at every time. Only the Weibull type 1 curve has both properties. In that curve, each degree multiplies the hazard by $\exp(k/z)$, so a log hazard ratio of $\gamma$ per degree corresponds to $z = k/\gamma$. @bullard2026 rejected proportional hazards for *Drosophila* knockdown times.
+
+**When the shape changes with temperature.** If $k$ or the asymptotes change with temperature, temperature no longer only rescales time. Relative $CT_{max}$ and $z$ still come from $\text{mid}(T)$, but absolute estimates need the correction in column 6 at each temperature (@sec-joint-extend).
+
+**Hazards and dose-response functions give the same predictions.** To predict survival under changing temperatures, we integrate the dose-response function through time in small steps (Equations 9 and 10 of the manuscript). Each step must start from the exposure already accumulated, not from an unexposed animal. The risk in each such step is the hazard, so this is the same calculation as integrating a hazard, and a hazard model predicts nothing that the dose-response function does not. `predict_heat_injury()` does this calculation, and by default it assumes that only the midpoint changes with temperature.
+
+**Counts or event times.** Our case studies count survivors once after each exposure, so we fit the dose-response function to counts. Where individual event times are recorded, the same curves can be fitted as time-to-event models and still carry $CT_{max}$ and $z$, as in the censored regression of time to heat coma (@sec-dros-coma).
 
 # **Case Study 1: Zebrafish heat tolerance across an oxygen gradient** {#sec-zebrafish-o2}
 
