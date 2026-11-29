@@ -25,35 +25,13 @@ MANIFEST <- here::here("data-raw", "osf_manifest.json")
 
 # Tier -> zip name + marker globs (output-relative). A tier counts as already
 # present only if EVERY marker matches a local file. The models markers are the
-# fits ms/ms.qmd and ms/supplement.qmd read that only models.zip provides: git
-# tracks a few small .rds files in output/models/, so the old "models/*.rds"
-# marker matched on a fresh clone and the fits were never downloaded. Add a fit
-# here when a document starts reading it. Keep tiers in sync with osf_publish.R.
-MODEL_FITS <- c(
-  "aphid_species", "aphid_species_age",
-  "fit_dsuzukii_coma_4pl", "fit_dsuzukii_coma_linear",
-  "fit_dsuzukii_mortality_4pl_F", "fit_dsuzukii_mortality_4pl_M",
-  "fit_dsuzukii_mortality_sex_direct", "fit_dsuzukii_mortality_sex_joint",
-  "fit_dsuzukii_prod_hurdle_gamma", "fit_dsuzukii_prod_hurdle_lognormal",
-  "fit_leaf_recovery_4pl_cens", "fit_leaf_recovery_4pl_cens_run_array",
-  "sim_4pl_direct", "zf_oxygen_normhyper", "zf_oxygen_tank", "zf_oxygen_tank_bothdays",
-  # alternative dose-response curves (supplement curve-comparison section)
-  paste0(rep(c("zf_oxygen_tank", "aphid_species",
-               "fit_dsuzukii_mortality_4pl_F", "fit_dsuzukii_mortality_4pl_M",
-               "fit_leaf_recovery_4pl_cens_run_array"), each = 3),
-         c("_lognormal", "_weibull1", "_weibull2")),
-  # prior-sensitivity refits (supplement prior-sensitivity section)
-  paste0(rep(c("zf_oxygen_tank", "aphid_species"), each = 2), c("_prior_weak", "_prior_strong")),
-  paste0("zf_oxygen_tank", c("_prior_sdweak", "_prior_sdstrong")),   # tank SD prior halved/doubled
-  # 2PL refits with both asymptotes fixed at 0 and 1 (supplement 2PL comparison)
-  paste0(c("zf_oxygen_tank", "aphid_species", "fit_dsuzukii_mortality_4pl_F",
-           "fit_dsuzukii_mortality_4pl_M"), "_fixed01"),
-  # sublethal fly 4PLs behind manuscript Figure 6 (supplement Section 10)
-  "fit_dsuzukii_coma_4pl_temp", "fit_dsuzukii_coma_4pl_tempsex",
-  "fit_dsuzukii_fertility_4pl", "fit_dsuzukii_fertility_4pl_temp", "fit_dsuzukii_fertility_4pl_tempsex"
-)
+# fits the documents read that only models.zip provides (scripts/model_fits.R;
+# git tracks a few small .rds files in output/models/, so a "models/*.rds"
+# marker would match on a fresh clone and the fits would never be downloaded).
+# Keep tiers in sync with osf_publish.R.
+source(here::here("scripts", "model_fits.R"))   # MODEL_FITS
 TIERS <- list(
-  results = list(zip = "results.zip",  marker = "sim_twostage/per_sim_*.rds"),
+  results = list(zip = "results.zip",  marker = c("sim_twostage/per_sim_*.rds", "sim_batch/results.rds")),
   models  = list(zip = "models.zip",
                  marker = file.path("models", paste0(MODEL_FITS, ".rds"))),
   full    = list(zip = "sim_full.zip", marker = "sim_twostage/draws_*.rds")
@@ -114,7 +92,7 @@ for (t in tiers) {
     message(sprintf("[%s] no manifest md5 recorded - skipping integrity check", t))
   }
   dir.create(OUT, showWarnings = FALSE, recursive = TRUE)
-  utils::unzip(tmp, exdir = OUT)
+  utils::unzip(tmp, exdir = OUT, overwrite = force)   # never replace local files unless --force
   unlink(tmp)
   message(sprintf("[%s] unpacked into %s", t, OUT))
 }

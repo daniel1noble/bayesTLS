@@ -23,6 +23,8 @@ suppressPackageStartupMessages({
   library(httr); library(jsonlite); library(tools)
 })
 
+source(here::here("scripts", "model_fits.R"))   # MODEL_FITS
+
 NODE     <- "c6dxy"
 OUT      <- here::here("output")
 STAGE    <- file.path(tempdir(), "osf_stage")
@@ -37,8 +39,10 @@ dir.create(STAGE, showWarnings = FALSE, recursive = TRUE)
 TIERS <- list(
   results = list(zip = "results.zip", globs = c(
     "sim_twostage/per_sim_*.rds", "sim_twostage/summary_*.rds",
-    "sim_twostage/diffs_*.rds",   "sim_twostage/diag_*.rds", "data/*.rds")),
-  models  = list(zip = "models.zip", globs = "models/*.rds"),
+    "sim_twostage/diffs_*.rds",   "sim_twostage/diag_*.rds", "data/*.rds",
+    "sim_batch/results.rds")),
+  # Only the fits the documents read (scripts/model_fits.R), not every file in output/models
+  models  = list(zip = "models.zip", globs = file.path("models", paste0(MODEL_FITS, ".rds"))),
   full    = list(zip = "sim_full.zip", globs = c(
     "sim_twostage/raw", "sim_twostage/draws_*.rds", "sim_twostage/meta_*.rds"))
 )
@@ -123,6 +127,10 @@ if (!status && !nzchar(token))
 for (t in tiers) {
   spec  <- TIERS[[t]]
   files <- tier_files(spec$globs)
+  if (t == "models") {                         # every listed fit must exist before zipping
+    miss <- MODEL_FITS[!file.exists(file.path(OUT, "models", paste0(MODEL_FITS, ".rds")))]
+    if (length(miss)) stop("model fits missing from output/models: ", paste(miss, collapse = ", "), call. = FALSE)
+  }
   if (!length(files)) { message(sprintf("[%s] no source files found - skip", t)); next }
   sig   <- tier_signature(files)
   prev  <- man$tiers[[t]]
