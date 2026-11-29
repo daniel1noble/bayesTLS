@@ -1,0 +1,582 @@
+scen10_A_none     z 6.67  CTmax_1hr 32.15 |  5 days, up to 1 temperatures a day | y hash 4fae2f800f
+scen10_A_batch    z 6.67  CTmax_1hr 32.15 |  5 days, up to 1 temperatures a day | y hash 501601dfaf
+scen10_B_none     z 6.67  CTmax_1hr 32.15 |  5 days, up to 5 temperatures a day | y hash 4fae2f800f
+scen10_B_batch    z 6.67  CTmax_1hr 32.15 |  5 days, up to 5 temperatures a day | y hash 0ae3727478
+scen10_C_none     z 6.67  CTmax_1hr 32.15 | 10 days, up to 1 temperatures a day | y hash 4fae2f800f
+scen10_C_batch    z 6.67  CTmax_1hr 32.15 | 10 days, up to 1 temperatures a day | y hash 732eab5ae4
+scen10_A_batch16  z 6.67  CTmax_1hr 32.15 |  5 days, up to 1 temperatures a day | y hash 679da34db3
+6993 datasets to run
+Loading required namespace: rstan
+Loading required namespace: rstan
+Loading required namespace: rstan
+Loading required namespace: rstan
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 3 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 6 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 2 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 8 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 2 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 8 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 4 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 3 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 8 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 2 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 3 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 5 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 6 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 2 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 2 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 2 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 2 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 2 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 2 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 7 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 3 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 4 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 5 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 4 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 3 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 3 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 2 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 3 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 3 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning: 1 of 4500 (0.0%) transitions ended with a divergence.
+See https://mc-stan.org/misc/warnings for details.
+
+Warning messages:
+1: tls(): some draws have no single crossing of their target exposure within the temperatures searched, so they are NA and left out of the summary, which can then under-represent the extremes. all: CTmax 1 of 4500 draws (t_ref = 60 min); searched 22 to 46. A draw has none when its curve stays on one side of the target over the search (the crossing lies further out, or the target is outside the fitted asymptotes there) or crosses it more than once. The search covers temp_grid extended beyond each end by the data's temperature range or the grid's own width, whichever is larger; a wider temp_grid (centred scale) helps only when the crossing lies further out. 
+2: tls(): some draws have no single crossing of their target exposure within the temperatures searched, so they are NA and left out of the summary, which can then under-represent the extremes. all: CTmax 1 of 4500 draws (t_ref = 60 min); searched 22 to 46. A draw has none when its curve stays on one side of the target over the search (the crossing lies further out, or the target is outside the fitted asymptotes there) or crosses it more than once. The search covers temp_grid extended beyond each end by the data's temperature range or the grid's own width, whichever is larger; a wider temp_grid (centred scale) helps only when the crossing lies further out. 
+3: tls(): some draws have no single crossing of their target exposure within the temperatures searched, so they are NA and left out of the summary, which can then under-represent the extremes. all: CTmax 1 of 4500 draws (t_ref = 60 min); searched 22 to 46. A draw has none when its curve stays on one side of the target over the search (the crossing lies further out, or the target is outside the fitted asymptotes there) or crosses it more than once. The search covers temp_grid extended beyond each end by the data's temperature range or the grid's own width, whichever is larger; a wider temp_grid (centred scale) helps only when the crossing lies further out. 
+4: tls(): some draws have no single crossing of their target exposure within the temperatures searched, so they are NA and left out of the summary, which can then under-represent the extremes. all: CTmax 1 of 4500 draws (t_ref = 60 min); searched 22 to 46. A draw has none when its curve stays on one side of the target over the search (the crossing lies further out, or the target is outside the fitted asymptotes there) or crosses it more than once. The search covers temp_grid extended beyond each end by the data's temperature range or the grid's own width, whichever is larger; a wider temp_grid (centred scale) helps only when the crossing lies further out. 
+Warning messages:
+1: tls(): some draws have no single crossing of their target exposure within the temperatures searched, so they are NA and left out of the summary, which can then under-represent the extremes. all: CTmax 1 of 4500 draws (t_ref = 60 min); searched 22 to 46. A draw has none when its curve stays on one side of the target over the search (the crossing lies further out, or the target is outside the fitted asymptotes there) or crosses it more than once. The search covers temp_grid extended beyond each end by the data's temperature range or the grid's own width, whichever is larger; a wider temp_grid (centred scale) helps only when the crossing lies further out. 
+2: tls(): some draws have no single crossing of their target exposure within the temperatures searched, so they are NA and left out of the summary, which can then under-represent the extremes. all: CTmax 11 of 4500 draws (t_ref = 60 min); searched 22 to 46. A draw has none when its curve stays on one side of the target over the search (the crossing lies further out, or the target is outside the fitted asymptotes there) or crosses it more than once. The search covers temp_grid extended beyond each end by the data's temperature range or the grid's own width, whichever is larger; a wider temp_grid (centred scale) helps only when the crossing lies further out. 
+3: tls(): some draws have no single crossing of their target exposure within the temperatures searched, so they are NA and left out of the summary, which can then under-represent the extremes. all: CTmax 5 of 4500 draws (t_ref = 60 min); searched 22 to 46. A draw has none when its curve stays on one side of the target over the search (the crossing lies further out, or the target is outside the fitted asymptotes there) or crosses it more than once. The search covers temp_grid extended beyond each end by the data's temperature range or the grid's own width, whichever is larger; a wider temp_grid (centred scale) helps only when the crossing lies further out. 
+4: tls(): some draws have no single crossing of their target exposure within the temperatures searched, so they are NA and left out of the summary, which can then under-represent the extremes. all: CTmax 1 of 4500 draws (t_ref = 60 min); searched 22 to 46. A draw has none when its curve stays on one side of the target over the search (the crossing lies further out, or the target is outside the fitted asymptotes there) or crosses it more than once. The search covers temp_grid extended beyond each end by the data's temperature range or the grid's own width, whichever is larger; a wider temp_grid (centred scale) helps only when the crossing lies further out. 
+Warning messages:
+1: tls(): some draws have no single crossing of their target exposure within the temperatures searched, so they are NA and left out of the summary, which can then under-represent the extremes. all: CTmax 4 of 4500 draws (t_ref = 60 min); searched 22 to 46. A draw has none when its curve stays on one side of the target over the search (the crossing lies further out, or the target is outside the fitted asymptotes there) or crosses it more than once. The search covers temp_grid extended beyond each end by the data's temperature range or the grid's own width, whichever is larger; a wider temp_grid (centred scale) helps only when the crossing lies further out. 
+2: tls(): some draws have no single crossing of their target exposure within the temperatures searched, so they are NA and left out of the summary, which can then under-represent the extremes. all: CTmax 1 of 4500 draws (t_ref = 60 min); searched 22 to 46. A draw has none when its curve stays on one side of the target over the search (the crossing lies further out, or the target is outside the fitted asymptotes there) or crosses it more than once. The search covers temp_grid extended beyond each end by the data's temperature range or the grid's own width, whichever is larger; a wider temp_grid (centred scale) helps only when the crossing lies further out. 
+finished in 15.7 h
+failed datasets: 0 
+           scenario    method quantity    n mean_bias mcse_bias   rmse
+1    scen10_A_batch     joint    CTmax 1000   -0.0451    0.0109 0.3489
+2    scen10_A_batch     joint        z 1000    0.1121    0.0230 0.7364
+3    scen10_A_batch joint_day    CTmax 1000   -0.0344    0.0107 0.3387
+4    scen10_A_batch joint_day   sd_day 1000   -0.0892    0.0075 0.2544
+5    scen10_A_batch joint_day        z 1000    0.0815    0.0219 0.6971
+6    scen10_A_batch two_stage    CTmax 1000   -0.0274    0.0112 0.3565
+7    scen10_A_batch two_stage        z 1000    0.0875    0.0235 0.7478
+8  scen10_A_batch16     joint    CTmax 1000   -0.1200    0.0207 0.6644
+9  scen10_A_batch16     joint        z 1000    0.2699    0.0462 1.4845
+10 scen10_A_batch16 joint_day    CTmax 1000   -0.0336    0.0189 0.5996
+11 scen10_A_batch16 joint_day   sd_day 1000   -0.2538    0.0116 0.4461
+12 scen10_A_batch16 joint_day        z 1000    0.0139    0.0388 1.2252
+13 scen10_A_batch16 two_stage    CTmax 1000   -0.0984    0.0216 0.6899
+14 scen10_A_batch16 two_stage        z 1000    0.2724    0.0488 1.5671
+15    scen10_A_none     joint    CTmax 1000   -0.0123    0.0053 0.1679
+16    scen10_A_none     joint        z 1000    0.0220    0.0114 0.3603
+17    scen10_A_none joint_day    CTmax 1000   -0.0161    0.0053 0.1685
+18    scen10_A_none joint_day   sd_day 1000    0.2036    0.0024 0.2177
+19    scen10_A_none joint_day        z 1000    0.0363    0.0114 0.3620
+20    scen10_A_none two_stage    CTmax 1000   -0.0009    0.0058 0.1820
+21    scen10_A_none two_stage        z 1000    0.0060    0.0126 0.3988
+22   scen10_B_batch     joint    CTmax 1000   -0.0154    0.0093 0.2940
+23   scen10_B_batch     joint        z 1000    0.0266    0.0113 0.3595
+24   scen10_B_batch joint_day    CTmax 1000   -0.0141    0.0093 0.2938
+25   scen10_B_batch joint_day   sd_day 1000   -0.0803    0.0071 0.2380
+26   scen10_B_batch joint_day        z 1000    0.0228    0.0112 0.3544
+27   scen10_B_batch two_stage    CTmax 1000    0.0031    0.0095 0.3017
+28   scen10_B_batch two_stage        z 1000   -0.0085    0.0122 0.3858
+29    scen10_B_none     joint    CTmax 1000   -0.0156    0.0053 0.1679
+30    scen10_B_none     joint        z 1000    0.0038    0.0112 0.3526
+31    scen10_B_none joint_day    CTmax 1000   -0.0187    0.0053 0.1691
+32    scen10_B_none joint_day   sd_day 1000    0.1878    0.0027 0.2061
+33    scen10_B_none joint_day        z 1000    0.0150    0.0112 0.3545
+34    scen10_B_none two_stage    CTmax 1000   -0.0032    0.0059 0.1857
+35    scen10_B_none two_stage        z 1000   -0.0177    0.0123 0.3885
+36   scen10_C_batch     joint    CTmax 1000   -0.0372    0.0086 0.2751
+37   scen10_C_batch     joint        z 1000    0.0616    0.0173 0.5489
+38   scen10_C_batch joint_day    CTmax 1000   -0.0346    0.0085 0.2716
+39   scen10_C_batch joint_day   sd_day 1000   -0.1066    0.0062 0.2244
+40   scen10_C_batch joint_day        z 1000    0.0586    0.0170 0.5394
+41   scen10_C_batch two_stage    CTmax 1000   -0.0226    0.0091 0.2884
+42   scen10_C_batch two_stage        z 1000    0.0438    0.0183 0.5800
+43    scen10_C_none     joint    CTmax 1000   -0.0204    0.0056 0.1771
+44    scen10_C_none     joint        z 1000    0.0240    0.0111 0.3515
+45    scen10_C_none joint_day    CTmax 1000   -0.0244    0.0056 0.1788
+46    scen10_C_none joint_day   sd_day 1000    0.1996    0.0026 0.2157
+47    scen10_C_none joint_day        z 1000    0.0374    0.0111 0.3533
+48    scen10_C_none two_stage    CTmax 1000   -0.0018    0.0062 0.1960
+49    scen10_C_none two_stage        z 1000   -0.0023    0.0122 0.3855
+   mcse_rmse coverage mcse_cov med_width  median_bias share_divergent
+1     0.0093    0.750   0.0137    0.7689 -0.020048437           0.002
+2     0.0187    0.711   0.0143    1.5552  0.034464370           0.002
+3     0.0088    0.946   0.0071    1.4123 -0.013361132           0.032
+4     0.0041    0.985   0.0038    1.1762 -0.142403788           0.032
+5     0.0173    0.941   0.0075    2.7514  0.009387948           0.032
+6     0.0094    0.961   0.0061    1.9918 -0.017144156              NA
+7     0.0196    0.950   0.0069    3.9001 -0.019745038              NA
+8     0.0231    0.551   0.0157    0.9326 -0.067161030           0.007
+9     0.0688    0.540   0.0158    1.8525  0.007113190           0.007
+10    0.0181    0.902   0.0094    2.1806  0.007565480           0.008
+11    0.0082    0.901   0.0094    1.4705 -0.247158554           0.008
+12    0.0510    0.903   0.0094    3.9817 -0.175458520           0.008
+13    0.0356    0.943   0.0073    3.4754 -0.036511671              NA
+14    0.0943    0.942   0.0074    6.6987 -0.009319032              NA
+15    0.0039    0.949   0.0070    0.6907 -0.007919296           0.000
+16    0.0094    0.940   0.0075    1.3997 -0.011083166           0.000
+17    0.0039    0.995   0.0022    0.9924 -0.010933114           0.058
+18    0.0032      NaN      NaN    0.8045  0.178229390           0.058
+19    0.0095    0.993   0.0026    1.9873  0.005572857           0.058
+20    0.0042    0.964   0.0059    1.0994  0.008464424              NA
+21    0.0098    0.961   0.0061    2.1548 -0.021314831              NA
+22    0.0066    0.815   0.0123    0.7819 -0.014631009           0.000
+23    0.0085    0.967   0.0056    1.5696 -0.004067329           0.000
+24    0.0066    0.947   0.0071    1.2365 -0.016270307           0.010
+25    0.0038    0.982   0.0042    1.0812 -0.108914231           0.010
+26    0.0084    0.941   0.0075    1.4171 -0.003310631           0.010
+27    0.0069    0.872   0.0106    1.1209  0.003307257              NA
+28    0.0095    0.954   0.0066    2.1793 -0.043355634              NA
+29    0.0039    0.953   0.0067    0.6940 -0.007154860           0.000
+30    0.0079    0.943   0.0073    1.3969 -0.024192949           0.000
+31    0.0040    0.988   0.0034    0.8702 -0.008890388           0.016
+32    0.0039      NaN      NaN    0.6723  0.160988385           0.016
+33    0.0080    0.940   0.0075    1.3936 -0.012880294           0.016
+34    0.0045    0.966   0.0057    1.1174  0.005609876              NA
+35    0.0094    0.958   0.0063    2.1783 -0.037410523              NA
+36    0.0060    0.835   0.0117    0.7876 -0.037171463           0.000
+37    0.0125    0.840   0.0116    1.5796  0.018766342           0.000
+38    0.0059    0.944   0.0073    1.0760 -0.036343506           0.001
+39    0.0034    0.979   0.0045    0.9664 -0.135219586           0.001
+40    0.0126    0.940   0.0075    2.1338  0.019168133           0.001
+41    0.0063    0.943   0.0073    1.5825 -0.017047616              NA
+42    0.0133    0.942   0.0074    3.0869 -0.007444174              NA
+43    0.0041    0.944   0.0073    0.7027 -0.008246761           0.000
+44    0.0080    0.950   0.0069    1.4273  0.010531404           0.000
+45    0.0042    0.977   0.0047    0.8338 -0.014140877           0.002
+46    0.0033      NaN      NaN    0.6353  0.174603960           0.002
+47    0.0081    0.975   0.0049    1.6703  0.027408454           0.002
+48    0.0046    0.944   0.0073    1.0829  0.011374697              NA
+49    0.0087    0.944   0.0073    2.1218 -0.019107031              NA
+   cor_realised
+1            NA
+2            NA
+3            NA
+4     0.6423512
+5            NA
+6            NA
+7            NA
+8            NA
+9            NA
+10           NA
+11    0.7599028
+12           NA
+13           NA
+14           NA
+15           NA
+16           NA
+17           NA
+18           NA
+19           NA
+20           NA
+21           NA
+22           NA
+23           NA
+24           NA
+25    0.7260555
+26           NA
+27           NA
+28           NA
+29           NA
+30           NA
+31           NA
+32           NA
+33           NA
+34           NA
+35           NA
+36           NA
+37           NA
+38           NA
+39    0.4853911
+40           NA
+41           NA
+42           NA
+43           NA
+44           NA
+45           NA
+46           NA
+47           NA
+48           NA
+49           NA
