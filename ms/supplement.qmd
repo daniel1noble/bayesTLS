@@ -1725,13 +1725,13 @@ We fit the empirical examples below with the Bayesian `bayesTLS` implementation 
 
 The manuscript examples use the following model specifications:
 
-- **Cereal aphids**: lethal survival counts were fit with a beta-binomial 4PL, placing species directly on $CT_{max_{1hr}}$ and $z$ (`ctmax = ~ 0 + species`, `z = ~ 0 + species`). No random effects were included. We did not know which vials were exposed together, so we assumed they were independent. The fitted species-specific posterior was then projected under the unmodified Wuhan May-June 2016 air-temperature trace with `predict_heat_injury(by = "species")`.
+- **Cereal aphids**: lethal survival counts were fit with a beta-binomial 4PL, placing species directly on $CT_{max_{1hr}}$ and $z$ (`ctmax = ~ 0 + species`, `z = ~ 0 + species`), with a temperature slope on the steepness and shared asymptotes (`k = ~ temp_c`, `up = ~ 1`, `low = ~ 1`). No random effects were included. We did not know which vials were exposed together, so we assumed they were independent. The fitted species-specific posterior was then projected under the unmodified Wuhan May-June 2016 air-temperature trace with `predict_heat_injury(by = "species")`.
 - **Zebrafish oxygen experiment**: We fit lethal survival counts with a beta-binomial 4PL and placed oxygen treatment directly on $CT_{max_{1hr}}$ and $z$ (`ctmax = ~ 0 + oxygen + (1 | gr(tank, by = oxygen))`, `z = ~ 0 + oxygen`). Larvae from several clutches shared each exposure tank, so we added a random intercept for tank on $CT_{max}$. Normoxic tanks varied more than hyperoxic tanks, so each oxygen level has its own tank standard deviation. We identified tanks from each exposure's temperature, oxygen level, duration and measured tank conditions, and we removed duplicate rows in the published data. We let the lower asymptote differ by oxygen but not temperature (`low = ~ 0 + oxygen`) and shared the upper asymptote and steepness (`up = ~ 1`, `k = ~ 1`). Hyperoxia had no benign-temperature control, so we report $z$ and $CT_{max}$ but not $T_{crit}$ (`lethal = FALSE`).
 - **Snow gum PSII**: retained photosystem-II function was fit as a continuous proportion with a Beta likelihood, with zero readings left-censored at 0.1 (`detection_limit = 0.1`). Recovery treatment was placed directly on $CT_{max_{1hr}}$ and $z$, with random intercepts on $CT_{max}$ for plant, heat run and array, the unit to which recovery was applied (`ctmax = ~ 0 + recovery + (1 | plant) + (1 | run) + (1 | array)`, `z = ~ 0 + recovery`). Because this endpoint is sublethal, we report $z$ and $CT_{max}$ but not $T_{crit}$.
 - **Vinegar fly mortality**: mortality counts were fit with beta-binomial 4PLs. We fit separate sex-specific models for comparison with @orsted_suzukii_2024 and a joint midpoint model with sex and its temperature interaction on `mid` (`mid = ~ sex * temp_c`) to test sex differences. We also compare these with a direct parameterisation. The separate-fit comparison with @orsted_suzukii_2024 uses the absolute LT50 threshold and a 4-hour reference exposure; the joint-model sex contrasts reported in the manuscript use the same absolute threshold and 4-hour reference. The heat-injury forecasts use the relative threshold from the sex-specific lethal fits and the shaded Rennes microclimate trace from the @orsted_suzukii_2024 NicheMapR [@kearney2017] workflow. No random effects for batches were included. We did not know which temperature-by-duration groups were run together, so we assumed they were independent.
 - **Vinegar fly sublethal endpoints**: heat coma (the proportion of flies still awake after each exposure) and fertility (the proportion of surviving flies that produced any offspring) were fit with beta-binomial 4PLs that place sex directly on the thermal limit and $z$ (`ctmax = ~ 0 + sex`, `z = ~ 0 + sex`), with temperature effects on the asymptotes and steepness (`low = ~ temp_c`, `up = ~ temp_c`, `k = ~ temp_c`). Each includes a random intercept for assay temperature on the limit, shared by the sexes for heat coma (`(1 | temp_f)`, because an offset at one assay temperature would affect both sexes; LOO could not separate it from per-sex deviations, @sec-dros-coma-temp) and separate for each temperature × sex group for fertility (`(1 | temp_sex)`, preferred by LOO, @sec-dros-fertility). Both limits are read at the absolute 50% threshold after a 4-hour exposure. @sec-sublethal-dros also fits a censored log-time regression to heat coma and a hurdle model to productivity.
 
-The exact formulas, sampler settings and diagnostics are shown in the code chunks for each case study. All case-study 4PL models use the default priors of `bayesTLS`, which we describe and test in @sec-prior-sensitivity. The censored log-time and hurdle models in @sec-sublethal-dros use the priors given in their code, or `brms` defaults where none are given. Note that we suppress the intercept in these models (`~ 0 + group`) because it makes the priors easier to set: this coding gives each group its own $CT_{max}$ and $z$, so we can apply the same weakly-informative prior to every group. The alternative (`~ 1 + group`) instead estimates one reference group's values plus the *differences* of the other groups from it, which would place a different prior on the reference group than on the rest. This is a parameterisation choice, not a requirement for identifiability — `tls()` recovers the same per-group quantities under either coding. The direct zebrafish and aphid examples use the package's default four-chain sampler settings; the snow gum, vinegar-fly and sublethal-extension models use the longer or more conservative settings annotated beside each fit.
+The exact formulas, sampler settings and diagnostics are shown in the code chunks for each case study. All case-study 4PL models use the default priors of `bayesTLS`. @sec-prior-sensitivity describes and tests those of the direct form, which the zebrafish, aphid and snow gum models use. The vinegar-fly mortality models use the midpoint form, whose default priors sit on the midpoint and its temperature slope instead of on $\log z$ and $CT_{max}$ (printed with each fit). The censored log-time and hurdle models in @sec-sublethal-dros use the priors given in their code, or `brms` defaults where none are given. Note that we suppress the intercept in these models (`~ 0 + group`) because it makes the priors easier to set. This coding gives each group its own $CT_{max}$ and $z$, so we can apply the same weakly-informative prior to every group. The alternative (`~ 1 + group`) instead estimates one reference group's values plus the *differences* of the other groups from it, which would place a different prior on the reference group than on the rest. This is a parameterisation choice, not a requirement for identifiability — `tls()` recovers the same per-group quantities under either coding. The aphid example uses the package's default four-chain sampler settings, and the zebrafish example the same except for brms's default maximum tree depth of 10. The snow gum, vinegar-fly and sublethal-extension models use the longer or more conservative settings annotated beside each fit.
 
 All case-study models were fitted on a laptop with an Apple M1 Max processor (10 cores, 32 GB RAM), running four chains in parallel. Each case study gives its fitting time: the warm-up plus sampling time of the slowest chain, excluding model compilation. Each case study also reports sampling diagnostics from `diagnose_tdt_fit()`, for which healthy values are R-hat below 1.01, bulk and tail effective sample sizes above 400 and no divergent transitions, and a posterior predictive check, which compares the observed data with 100 datasets simulated from the posterior [@gabry_viz_2019].
 
@@ -2217,6 +2217,8 @@ aphid_std <- standardize_data(aphid_raw, temp = "temp", duration = "duration_min
                               duration_unit = "minutes")   # keeps `species`
 str(aphid_std)
 ```
+
+`standardize_data()` keeps only exposures with a positive duration, because the model works on log time. It therefore leaves out the `r sum(aphid_raw$duration_min == 0)` zero-minute control vials, in which `r sum(aphid_raw$n_surv[aphid_raw$duration_min == 0])` of `r sum(aphid_raw$n_total[aphid_raw$duration_min == 0])` aphids survived.
 
 ## Joint 4PL with species on $CT_{max}$ and $z$ {#sec-aphid-fit}
 
@@ -2727,6 +2729,7 @@ Now that we have the data set up we'll fit the 4PL model. Just to showcase how w
 #| echo: true
 #| code-fold: show
 #| warning: false
+#| cache.extra: !expr tools::md5sum(file.path(models_dir, paste0("fit_dsuzukii_mortality_4pl_", c("F", "M"), ".rds")))
 
 # Fit separate mortality 4PL models for female and male Drosophila.
 # Split mortality counts by sex.
@@ -3955,12 +3958,7 @@ curve_gap <- function(loos) {
 #| cache: false
 #| code-fold: show
 # Fit 4PL (the main zebrafish model, with tank effects; @sec-zf-o2-fit)
-wf_zf_ll <- fit_4pl(zf_std,
-                    ctmax = ~ 0 + oxygen + (1 | gr(tank, by = oxygen)), z = ~ 0 + oxygen,
-                    low = ~ 0 + oxygen, up = ~ 1, k = ~ 1,
-                    t_ref = 60, control = list(adapt_delta = 0.95),
-                    file_refit = "on_change",
-                    file = file.path(models_dir, "zf_oxygen_tank"))
+wf_zf_ll <- wf_zf   # the case-study fit itself (@sec-zf-o2-fit)
 
 # Fit Weibull 1 & 2
 wf_zf_w1 <- fit_weibull(zf_std, type = 1,
@@ -4006,14 +4004,7 @@ As we can see from @tbl-zf-curves, the log-logistic, log-normal and Weibull type
 #| cache: false
 #| code-fold: show
 # Fit 4PL
-wf_leaf_ll <- fit_4pl(leaf_std,
-                      ctmax  = ~ 0 + recovery + (1 | plant) + (1 | run) + (1 | array),
-                      z      = ~ 0 + recovery,
-                      family = brms::Beta(link = "identity"),
-                      t_ref  = 60, iter = 10000, warmup = 5000, seed = 123,
-                      control = list(adapt_delta = 0.999, max_treedepth = 15),
-                      file_refit = "on_change",
-                      file = file.path(models_dir, "fit_leaf_recovery_4pl_cens_run_array"))
+wf_leaf_ll <- wf_leaf   # the case-study fit itself
 
 # Fit Weibull 1 & 2
 wf_leaf_w1 <- fit_weibull(leaf_std, type = 1,
@@ -4078,7 +4069,7 @@ leaf_min <- sapply(leaf_fits, function(x)
   max(rowSums(rstan::get_elapsed_time(get_brmsfit(x)$fit)))) / 60
 ```
 
-For the snow gum, the log-logistic is `r sprintf("%.1f (SE %.1f)", -leaf_ll$elpd_diff, leaf_ll$se_diff)` behind the best-supported curve, `r leaf_cmp$model[1]` (@tbl-leaf-curves), but this comparison is less reliable than the others. Every fit has `r min(leaf_k07)` to `r max(leaf_k07)` observations with Pareto k > 0.7, for which PSIS-LOO is unreliable (`r min(leaf_k1)` to `r max(leaf_k1)` of them above 1), and WAIC is unreliable for up to `r max(leaf_pw)` of the `r leaf_n` readings (p_waic > 0.4). The two Weibull fits also did not sample cleanly. The Weibull type 2 fit has `r leaf_diag[["Weibull type 2"]]$divergences` divergent transitions, and the Weibull type 1 fit a maximum R-hat of `r sprintf("%.3f", leaf_diag[["Weibull type 1"]]$rhat_max)`. Readings on one array also share temperature, duration, recovery treatment and array effect, so standard errors that treat readings as independent may be too small, and we did not refit the high-k observations, because each snow gum fit took `r sprintf("%.0f to %.0f", min(leaf_min), max(leaf_min))` minutes. The `r knitr::combine_words(sub("^Log", "log", leaf_far))` curves fall more than 4 units and more than twice their SE behind the best, but given these problems we would not read much into the ranking.
+For the snow gum, the log-logistic is `r sprintf("%.1f (SE %.1f)", -leaf_ll$elpd_diff, leaf_ll$se_diff)` behind the best-supported curve, `r leaf_cmp$model[1]` (@tbl-leaf-curves), but this comparison is less reliable than the others. Every fit has `r min(leaf_k07)` to `r max(leaf_k07)` observations with Pareto k > 0.7, for which PSIS-LOO is unreliable (`r min(leaf_k1)` to `r max(leaf_k1)` of them above 1), and WAIC is unreliable for up to `r max(leaf_pw)` of the `r leaf_n` readings (p_waic > 0.4). The two Weibull fits also did not sample cleanly. The Weibull type 2 fit has `r leaf_diag[["Weibull type 2"]]$divergences` divergent transitions, and the Weibull type 1 fit a maximum R-hat of `r sprintf("%.3f", leaf_diag[["Weibull type 1"]]$rhat_max)` and smallest bulk and tail effective sample sizes of `r format(leaf_diag[["Weibull type 1"]]$ess_bulk_min, big.mark = ",")` and `r format(leaf_diag[["Weibull type 1"]]$ess_tail_min, big.mark = ",")`. Readings on one array also share temperature, duration, recovery treatment and array effect, so standard errors that treat readings as independent may be too small, and we did not refit the high-k observations, because each snow gum fit took `r sprintf("%.0f to %.0f", min(leaf_min), max(leaf_min))` minutes. The `r knitr::combine_words(sub("^Log", "log", leaf_far))` curves fall more than 4 units and more than twice their SE behind the best, but given these problems we would not read much into the ranking.
 
 
 ## Aphid model comparisons
@@ -4087,12 +4078,7 @@ For the snow gum, the log-logistic is `r sprintf("%.1f (SE %.1f)", -leaf_ll$elpd
 #| cache: false
 #| code-fold: show
 # Fit 4PL
-wf_aphid_ll <- fit_4pl(aphid_std,
-                       ctmax = ~ 0 + species, z = ~ 0 + species,
-                       k = ~ temp_c, up = ~ 1, low = ~ 1,
-                       t_ref = 60, silent = 2, refresh = 0,
-                       file_refit = "on_change",
-                       file = file.path(models_dir, "aphid_species"))
+wf_aphid_ll <- wf_aphid   # the case-study fit itself (@sec-aphid-fit)
 
 # Fit Weibull 1 & 2
 wf_aphid_w1 <- fit_weibull(aphid_std, type = 1,
@@ -4138,14 +4124,8 @@ For the cereal aphids, no curve is clearly better supported (@tbl-aphid-curves).
 #| cache: false
 #| code-fold: show
 # Fit 4PL (females, males)
-wf_dros_F_ll <- fit_4pl(std_mort_F,
-                        chains = 4, iter = 8000, warmup = 4000, cores = 4, seed = 123,
-                        control = list(adapt_delta = 0.99, max_treedepth = 12),
-                        file = file.path(models_dir, "fit_dsuzukii_mortality_4pl_F"))
-wf_dros_M_ll <- fit_4pl(std_mort_M,
-                        chains = 4, iter = 8000, warmup = 4000, cores = 4, seed = 123,
-                        control = list(adapt_delta = 0.99, max_treedepth = 12),
-                        file = file.path(models_dir, "fit_dsuzukii_mortality_4pl_M"))
+wf_dros_F_ll <- wf_dros_mort_F   # the case-study fits themselves (@sec-lethal-dros)
+wf_dros_M_ll <- wf_dros_mort_M
 
 # Fit Weibull 1 & 2
 wf_dros_F_w1 <- fit_weibull(std_mort_F, type = 1,
@@ -4206,11 +4186,11 @@ dros_M_waic <- lapply(dros_M_fits, function(x) brms::waic(get_brmsfit(x)))
 curve_table(dros_M_loo, dros_M_waic)
 ```
 
-There is also little difference among the dose-response models for vinegar fly mortality. The largest LOO difference is `r curve_gap(dros_F_loo)` for females (@tbl-dros-curves-f) and `r curve_gap(dros_M_loo)` for males (@tbl-dros-curves-m). With fewer than 100 observations per sex, small differences would be hard to detect.
+There is also little difference among the dose-response models for vinegar fly mortality. The largest LOO difference is `r curve_gap(dros_F_loo)` for females (@tbl-dros-curves-f) and `r curve_gap(dros_M_loo)` for males (@tbl-dros-curves-m). With fewer than 100 observations per sex, small differences would be hard to detect. For demonstration purposes, these comparisons use the per-sex models of @sec-lethal-dros, not the joint sex model behind the sex contrasts. We recommend joint models when possible.
 
 ## Comparing 4PL fits to simplified models (2PL) {#sec-2pl-compare}
 
-Our log-logistic model has more parameters than log-logistic models that, for example, fix the upper and lower asymptotes (the two-parameter log-logistic, 2PL). We prefer the 4PL because it should estimate absolute thresholds more accurately, but at times its extra parameters may not be supported. `bayesTLS` makes it easy to simplify the model, because `fix_asymptotes = TRUE` fixes both asymptotes at 0 and 1. We therefore refitted the zebrafish, cereal aphid and vinegar-fly mortality models as 2PLs, keeping their data, other formulas and sampler settings, and compared each 2PL with its 4PL by LOO and WAIC.
+Our log-logistic model has more parameters than log-logistic models that, for example, fix the upper and lower asymptotes (the two-parameter log-logistic, 2PL). We prefer the 4PL because it should estimate absolute thresholds more accurately, but at times its extra parameters may not be supported. `bayesTLS` makes it easy to simplify the model, because `fix_asymptotes = TRUE` fixes both asymptotes at 0 and 1 (in practice at 0.001 and 0.999, the edges of the package's range). We therefore refitted the zebrafish, cereal aphid and vinegar-fly mortality models as 2PLs, keeping their data, other formulas and sampler settings, and compared each 2PL with its 4PL by LOO and WAIC. Fixing the asymptotes also drops any terms on them, including the oxygen-specific lower asymptote of the zebrafish model and the temperature slopes on both asymptotes of the fly models. For demonstration purposes, we used the separate-sex models for the vinegar fly case study (@sec-lethal-dros), as in @sec-curve-comparison, not the joint sex model behind the sex contrasts.
 
 ```{r}
 #| label: asym-fits
@@ -4286,6 +4266,8 @@ asym_k      <- sum(zf_hk)
 asym_k_ctrl <- sum(zf_hk & zf_2pl_dat$temp_c == min(zf_2pl_dat$temp_c) &
                      zf_2pl_dat$n_surv == zf_2pl_dat$n_total)
 zf_temps    <- sort(unique(zf_raw$temp))
+# 4PL observations with Pareto k > 0.7, per comparison
+asym_k4 <- sapply(asym_loo, function(l) sum(l[["4PL"]]$diagnostics$pareto_k > 0.7))
 zf_pars <- tdt_parameter_table(wf_zf, by = "oxygen")
 zf_low  <- zf_pars$median[zf_pars$oxygen == "normoxia" & grepl("^low", zf_pars$parameter)]
 zf_up   <- zf_pars$median[grepl("^up", zf_pars$parameter)][1]
@@ -4293,19 +4275,21 @@ zf_up   <- zf_pars$median[grepl("^up", zf_pars$parameter)][1]
 zf_asym_loo  <- with(asym_cmp[["Zebrafish"]], sprintf("%.1f (SE %.1f)", -elpd_diff[model == "4PL"], se_diff[model == "4PL"]))
 zf_asym_waic <- with(curve_compare(asym_waic[["Zebrafish"]]),
                      sprintf("%.1f (SE %.1f)", -elpd_diff[model == "4PL"], se_diff[model == "4PL"]))
+# The text says the 2PL is ahead for the zebrafish but by less than about 4 LOO units
+stopifnot(with(asym_cmp[["Zebrafish"]], model[1] == "2PL" && -elpd_diff[model == "4PL"] < 4))
 leaf_up <- tdt_parameter_table(wf_leaf, by = "recovery")
 leaf_up <- sprintf("%.2f", range(leaf_up$median[grepl("^up", leaf_up$parameter)]))
 leaf_up <- if (leaf_up[1] == leaf_up[2]) paste(leaf_up[1], "in both recovery treatments") else
   paste(leaf_up[1], "to", leaf_up[2], "in the two recovery treatments")
 ```
 
-Fixing the asymptotes lowered the expected log predictive density for the cereal aphids, by `r asym_gap[["Cereal aphids"]]`, and for female and male vinegar flies, by `r asym_gap[["Vinegar fly, females"]]` and `r asym_gap[["Vinegar fly, males"]]` (@tbl-asym-compare). Estimating the asymptotes is clearly better supported for both fly sexes. It is also favoured for the cereal aphids, but by less than twice its SE, so not clearly. For the zebrafish, the 2PL fits slightly better, and the 4PL is behind by `r zf_asym_loo` by LOO and `r zf_asym_waic` by WAIC. With tank effects in the model, the fitted asymptotes are close to 0 and 1 (lower asymptote `r sprintf("%.2f", zf_low)` under normoxia, upper asymptote `r sprintf("%.2f", zf_up)`), so fixing them costs nothing. Under the 2PL, `r asym_k` zebrafish observations have Pareto k > 0.7. Of these, `r asym_k_ctrl` are `r zf_temps[1]` °C controls in which every larva survived, whose likelihood barely changes across posterior draws, so they do not make the comparison unreliable. The other `r asym_k - asym_k_ctrl` are exposures at higher temperatures, and both LOO and WAIC favour the 2PL. We did not refit the snow gum model, which took `r fit_time(wf_leaf)` to fit, because its data already place the upper asymptote below 1. At the coolest assay temperature (`r min(snowgum_psii$Temp)` °C), mean retained PSII function (post- relative to pre-exposure $F_v/F_m$) was only `r sprintf("%.2f", mean(snowgum_psii$fvfm_prop[snowgum_psii$Temp == min(snowgum_psii$Temp)], na.rm = TRUE))`, and the fitted upper asymptote at the mean assay temperature was `r leaf_up`.
+Fixing the asymptotes lowered the expected log predictive density for the cereal aphids, by `r asym_gap[["Cereal aphids"]]`, and for female and male vinegar flies, by `r asym_gap[["Vinegar fly, females"]]` and `r asym_gap[["Vinegar fly, males"]]` (@tbl-asym-compare). Estimating the asymptotes is clearly better supported for both fly sexes. It is also favoured for the cereal aphids, but by less than twice its SE, so not clearly. For the zebrafish, the two models predict about equally well (@sec-curve-comparison). With tank effects in the model, the fitted asymptotes are close to 0 and 1 (lower asymptote `r sprintf("%.2f", zf_low)` under normoxia, upper asymptote `r sprintf("%.2f", zf_up)`), so fixing them costs nothing. Under the 2PL, `r asym_k` zebrafish observations have Pareto k > 0.7. Of these, `r asym_k_ctrl` are `r zf_temps[1]` °C controls in which every larva survived, whose likelihood barely changes across posterior draws, so they do not make the comparison unreliable. The other `r asym_k - asym_k_ctrl` are exposures at higher temperatures. Under the 4PL, `r asym_k4[["Zebrafish"]]` zebrafish observations and `r asym_k4[["Vinegar fly, males"]]` male vinegar-fly observation`r if (asym_k4[["Vinegar fly, males"]] != 1) "s" else ""` have Pareto k > 0.7`r if (sum(asym_k4[setdiff(names(asym_k4), c("Zebrafish", "Vinegar fly, males"))]) == 0) ", and the other 4PLs have none" else ""`. We did not refit the snow gum model, which took `r fit_time(wf_leaf)` to fit, because its data already place the upper asymptote below 1. At the coolest assay temperature (`r min(snowgum_psii$Temp)` °C), mean retained PSII function (post- relative to pre-exposure $F_v/F_m$) was only `r sprintf("%.2f", mean(snowgum_psii$fvfm_prop[snowgum_psii$Temp == min(snowgum_psii$Temp)], na.rm = TRUE))`, and the fitted upper asymptote at the mean assay temperature was `r leaf_up`.
 
 # **Prior sensitivity** {#sec-prior-sensitivity}
 
-All case-study models use the default priors of `bayesTLS`, which are weakly informative and centred on values typical of thermal-death-time data (@fig-default-priors). The lower and upper asymptotes are centred near 0.02 and 0.98 (normal priors with SD 1 on their logit scales), the steepness near $k = 2$ ($\log k \sim N(\log 2, 1)$), $z$ near 3 °C ($\log z \sim N(\log 3, 0.7)$), and $CT_{max}$ on the mean assay temperature with an SD of 10 °C. Temperature slopes and group contrasts have zero-centred normal priors, the beta-binomial precision a gamma(2, 0.1) prior, and random-effect SDs exponential(2) priors. 
+All case-study models use the default priors of `bayesTLS`, which are weakly informative and centred on values typical of thermal-death-time data (@fig-default-priors). The lower and upper asymptotes are centred near 0.02 and 0.98 (normal priors with SD 1 on their logit scales), the steepness near $k = 2$ ($\log k \sim N(\log 2, 1)$), $z$ near 3 °C ($\log z \sim N(\log 3, 0.7)$), and $CT_{max}$ on the mean assay temperature with an SD of 10 °C. Temperature slopes and group contrasts have zero-centred normal priors, the precision of the beta-binomial and Beta likelihoods a gamma(2, 0.1) prior, and random-effect SDs exponential(2) priors. 
 
-To test how much these choices affect $z$ and $CT_{max}$, we refitted the zebrafish and cereal aphid models with every normal prior's SD doubled (weaker priors) or halved (stronger priors), leaving the other priors unchanged. We chose these as these models fit quickly. It's a good idea to check sensitivity to priors, but one can also refit models with `freqTLS` and compare results. `freqTLS` is prior free (see @sec-freqtls).
+To test how much these choices affect $z$ and $CT_{max}$, we refitted the zebrafish and cereal aphid models with every normal prior's SD doubled (weaker priors) or halved (stronger priors), leaving the other priors unchanged. We chose these two because they use the direct form, whose default priors we describe here, and each fits in under two minutes. It's a good idea to check sensitivity to priors, but one can also refit models with `freqTLS` and compare results. `freqTLS` is prior free (see @sec-freqtls).
 
 ```{r fig-default-priors}
 #| label: fig-default-priors
@@ -4403,8 +4387,16 @@ zf_prior_strong <- c(
   brms::prior(gamma(2, 0.1),           class = phi),
   brms::prior(exponential(2),          class = sd, group = tank, nlpar = CTmaxdev))
 
-# Fits: the default-prior model is wf_zf from the zebrafish case study. The tank SD prior
-# keeps its default (exponential(2)) in all three, because only the normal priors are rescaled.
+# Tank SD prior: its mean halved (exponential(4), mean 0.25 °C) or doubled (exponential(1),
+# mean 1 °C), with every other prior at its default. Tank variation drives the uncertainty in
+# normoxic z (Section 6.3), so this prior is varied on its own.
+zf_prior_sdstrong <- zf_prior_default
+zf_prior_sdstrong$prior[zf_prior_sdstrong$class == "sd"] <- "exponential(4)"
+zf_prior_sdweak <- zf_prior_default
+zf_prior_sdweak$prior[zf_prior_sdweak$class == "sd"] <- "exponential(1)"
+
+# Fits: the default-prior model is wf_zf from the zebrafish case study. The weaker and stronger
+# sets rescale only the normal priors, so they keep the default tank SD prior (exponential(2)).
 zf_fits <- list(
   default = wf_zf,
   weak    = fit_4pl(zf_std,
@@ -4420,7 +4412,21 @@ zf_fits <- list(
                     prior = zf_prior_strong,
                     t_ref = 60, control = list(adapt_delta = 0.95),
                     file_refit = "on_change",
-                    file = file.path(models_dir, "zf_oxygen_tank_prior_strong")))
+                    file = file.path(models_dir, "zf_oxygen_tank_prior_strong")),
+  sdweak  = fit_4pl(zf_std,
+                    ctmax = ~ 0 + oxygen + (1 | gr(tank, by = oxygen)), z = ~ 0 + oxygen,
+                    low = ~ 0 + oxygen, up = ~ 1, k = ~ 1,
+                    prior = zf_prior_sdweak,
+                    t_ref = 60, control = list(adapt_delta = 0.95),
+                    file_refit = "on_change",
+                    file = file.path(models_dir, "zf_oxygen_tank_prior_sdweak")),
+  sdstrong = fit_4pl(zf_std,
+                    ctmax = ~ 0 + oxygen + (1 | gr(tank, by = oxygen)), z = ~ 0 + oxygen,
+                    low = ~ 0 + oxygen, up = ~ 1, k = ~ 1,
+                    prior = zf_prior_sdstrong,
+                    t_ref = 60, control = list(adapt_delta = 0.95),
+                    file_refit = "on_change",
+                    file = file.path(models_dir, "zf_oxygen_tank_prior_sdstrong")))
 
 # Cereal aphids: default priors
 aphid_prior_default <- make_tdt_priors(aphid_std,
@@ -4505,16 +4511,31 @@ ps_weak_z  <- sprintf("%.2f", max(.ps_w$shift[.ps_w$quantity == "z (°C)"]))
 ps_weak_ct <- sprintf("%.2f", max(.ps_w$shift[.ps_w$quantity != "z (°C)"]))
 .ps_s <- .ps_shift("strong", function(x) x$case == "Cereal aphids")
 ps_strong_aphid <- sprintf("%.2f", max(.ps_s$shift))
-ps_zf_norm <- sprintf("%.1f", .ps$median[.ps$case == "Zebrafish" & .ps$group == "normoxia" &
-                                           .ps$quantity == "z (°C)"][c(1, 3)])
+# Zebrafish normoxic z: default interval and the shift under stronger priors
+.zfz <- function(set) .ps[.ps$case == "Zebrafish" & .ps$group == "normoxia" & .ps$quantity == "z (°C)" &
+                          .ps$prior == set, ]
+ps_zf_norm_ci <- with(.zfz("default"), sprintf("%.1f [%.1f, %.1f]", median, lower, upper))
+ps_zf_strong  <- sprintf("%.2f", abs(.zfz("strong")$median - .zfz("default")$median))
+# Largest shift in any median, under any prior set, as a share of its default 95% interval width
+.ps_all <- merge(.ps[.ps$prior != "default", ], .ps_def, by = c("case", "group", "quantity"))
+ps_ratio <- round(100 * max(abs(.ps_all$median.x - .ps_all$median.y) / (.ps_all$upper.y - .ps_all$lower.y)))
+# Normoxic tank SD (median) under the default and the halved and doubled tank-SD prior means
+ps_tank_sd <- sapply(zf_fits[c("default", "sdstrong", "sdweak")], function(wf) {
+  d <- posterior::subset_draws(posterior::as_draws_df(get_brmsfit(wf)), variable = "^sd_tank__", regex = TRUE)
+  sprintf("%.2f", stats::median(d[[grep("normoxia", names(d), value = TRUE)]]))
+})
 # Oxygen effect on z (hyperoxia - normoxia) under each prior set
-ps_dz <- sapply(zf_fits, function(wf) {
+.ps_dz <- sapply(zf_fits, function(wf) {
   d <- tls(wf, by = "oxygen", params = "z", t_ref = 60)$draws
   dz <- d$value[d$oxygen == "hyperoxia"][order(d$.draw[d$oxygen == "hyperoxia"])] -
         d$value[d$oxygen == "normoxia"][order(d$.draw[d$oxygen == "normoxia"])]
-  sprintf("%.1f [%.1f, %.1f]", median(dz), quantile(dz, 0.025), quantile(dz, 0.975))
+  c(med = stats::median(dz), stats::quantile(dz, c(0.025, 0.975), names = FALSE))
 })
+ps_dz     <- apply(.ps_dz, 2, function(v) sprintf("%.1f [%.1f, %.1f]", v[1], v[2], v[3]))
+ps_dz_in0 <- all(.ps_dz[2, ] < 0 & .ps_dz[3, ] > 0)
 
+# The table shows the default, weaker and stronger sets; the tank-SD variants are in the text
+.ps <- .ps[.ps$prior %in% c("default", "weak", "strong"), ]
 .ps$val <- sprintf("%.2f [%.2f, %.2f]", .ps$median, .ps$lower, .ps$upper)
 .ps_wide <- reshape(.ps[, c("case", "group", "quantity", "prior", "val")],
                     idvar = c("case", "group", "quantity"), timevar = "prior", direction = "wide")
@@ -4523,7 +4544,7 @@ names(.ps_wide) <- c("Case study", "Group", "Quantity", "Default priors",
 tinytable::tt(.ps_wide, escape = TRUE)
 ```
 
-Doubling the prior SDs moved the posterior medians of $z$ by at most `r ps_weak_z` °C and of $CT_{max_{1hr}}$ by at most `r ps_weak_ct` °C (@tbl-prior-sens). Halving them changed the aphid estimates by at most `r ps_strong_aphid` °C, but moved the zebrafish normoxia $z$ from `r ps_zf_norm[1]` to `r ps_zf_norm[2]` °C, where the sparser data carry less information. The oxygen effect on $z$ (hyperoxia − normoxia, median [95% CrI]) was `r ps_dz[["default"]]` °C with the default priors, `r ps_dz[["weak"]]` °C with the weaker priors and `r ps_dz[["strong"]]` °C with the stronger priors, so it did show some sensitivity to prior choice, likely given the sparse dataset. The default priors are fairly good.  Weakening them changes little, and only stronger priors shift the estimates where data are sparse.
+Doubling the prior SDs moved the posterior medians of $z$ by at most `r ps_weak_z` °C and of $CT_{max_{1hr}}$ by at most `r ps_weak_ct` °C (@tbl-prior-sens). Halving them moved the aphid estimates by at most `r ps_strong_aphid` °C and the zebrafish normoxic $z$ by `r ps_zf_strong` °C, which is small next to its 95% credible interval (`r ps_zf_norm_ci` °C with the default priors). The oxygen effect on $z$ (hyperoxia − normoxia, median [95% CrI]) was `r ps_dz[["default"]]` °C with the default priors, `r ps_dz[["weak"]]` °C with the weaker priors and `r ps_dz[["strong"]]` °C with the stronger priors. Tank variation drives the uncertainty in normoxic $z$ (@sec-zf-o2-tanks), so we also halved and doubled the mean of the prior on the tank SDs, using exponential(4) and exponential(1) priors instead of exponential(2) and keeping every other prior at its default. The normoxic tank SD moved from `r ps_tank_sd[["default"]]` °C to `r ps_tank_sd[["sdstrong"]]` and `r ps_tank_sd[["sdweak"]]` °C, and the oxygen effect on $z$ was `r ps_dz[["sdstrong"]]` and `r ps_dz[["sdweak"]]` °C.`r if (ps_dz_in0) " Its interval included zero under all five prior sets." else ""` Across all prior sets, the posterior medians of $z$ and $CT_{max_{1hr}}$ moved by at most `r ps_ratio`% of the width of their default 95% credible intervals. The default priors are fairly good, and these changes to them had little effect.
 
 # **Extended Simulation Results** {#sec-extendsims}
 
@@ -5350,6 +5371,178 @@ local({
 ```
 
 <!-- These section IDs keep their submission-era names (sec-ms-fig5 holds manuscript Figure 4, sec-ms-fig6 holds Figure 5) so that existing links stay valid. -->
+
+## *Batches and non-independence* {#sec-sim-batch}
+
+```{r}
+#| label: sim-batch-facts
+#| echo: false
+#| cache: false
+# Scenario 10 (batches), written by scripts/simulations/sim_batch.R
+.sb_file <- here::here("output", "sim_batch", "results.rds")
+if (!file.exists(.sb_file))
+  stop("output/sim_batch/results.rds is missing: run scripts/simulations/sim_batch.R or fetch it with `make data`")
+.sb <- readRDS(.sb_file)
+# Each cell's day SD (°C of CTmax) is stored as the truth of its day-SD rows
+sb <- .sb$summary |>
+  dplyr::left_join(dplyr::distinct(dplyr::filter(.sb$per_sim, quantity == "sd_day"), scenario, day_sd = truth),
+                   by = "scenario") |>
+  dplyr::mutate(schedule = sub("^scen10_([ABC])_.*", "\\1", scenario))
+sb_cells <- list(none = unique(sb$scenario[sb$day_sd == 0]),
+                 batch = unique(sb$scenario[sb$day_sd > 0]),
+                 sd1 = unique(sb$scenario[sb$day_sd > 0 & sb$day_sd < max(sb$day_sd)]),
+                 sd2 = unique(sb$scenario[sb$day_sd == max(sb$day_sd)]),
+                 one_temp = unique(sb$scenario[sb$day_sd > 0 & sb$schedule %in% c("A", "C")]),
+                 B = unique(sb$scenario[sb$day_sd > 0 & sb$schedule == "B"]))
+# Value(s) of one summary column for a method, quantity and set of cells; range for the text
+.sbv <- function(m, q, cells, col = "coverage")
+  sb[[col]][sb$method == m & sb$quantity %in% q & sb$scenario %in% cells]
+.rng <- function(x, d = 2) {
+  r <- sprintf(paste0("%.", d, "f"), range(x))
+  if (r[1] == r[2]) r[1] else paste(r, collapse = "–")
+}
+sb_sd    <- sprintf("%.2f", sort(unique(sb$day_sd[sb$day_sd > 0])))       # the simulated day SDs
+sb_sd_lg <- sprintf("%.2f", min(sb$day_sd[sb$day_sd > 0]) /
+                      unique(.sb$per_sim$truth[.sb$per_sim$quantity == "z"]))  # the same on the log10 time axis
+sb_n     <- format(dplyr::n_distinct(.sb$per_sim$sim_id), big.mark = ",")
+sb_truth <- sapply(c(z = "z", CTmax = "CTmax"), function(q) unique(.sb$per_sim$truth[.sb$per_sim$quantity == q]))
+sb_bz    <- dplyr::filter(sb, quantity %in% c("z", "CTmax"))
+# Day-term fits with divergent transitions, and the change in coverage when only datasets whose
+# joint fits all converged are kept
+sb_div   <- 100 * max(sb$share_divergent[sb$method == "joint_day"], na.rm = TRUE)
+.sbc     <- dplyr::inner_join(dplyr::select(sb_bz, scenario, method, quantity, coverage),
+                              dplyr::select(.sb$summary_converged, scenario, method, quantity, cov_conv = coverage),
+                              by = c("scenario", "method", "quantity"))
+sb_conv_n <- range(dplyr::filter(.sb$summary_converged, method == "joint", quantity == "z")$n)
+sb_conv_d <- max(abs(.sbc$coverage - .sbc$cov_conv))
+# Two-stage coverage had normal quantiles been used. The stored t-intervals are symmetric, with three
+# residual df (five temperatures), so each interval's SE is its width / (2 * qt(0.975, 3)).
+sb_ts_norm <- dplyr::filter(.sb$per_sim, success, method == "two_stage", quantity %in% c("z", "CTmax")) |>
+  dplyr::group_by(scenario, quantity) |>
+  dplyr::summarise(cov_norm = mean(abs(estimate - truth) <= qnorm(0.975) * width / (2 * qt(0.975, 3))),
+                   .groups = "drop")
+# The text's verbal claims (below 0.93 = too narrow, at least 0.93 = close to nominal); a failure
+# here means the results changed and the text needs rewriting. Call .sbv() once per method, since a
+# vector of methods recycles against sb$method and can return nothing, and all(logical(0)) is TRUE.
+stopifnot(
+  "joint CTmax too narrow with batches" = all(.sbv("joint", "CTmax", sb_cells$batch) < 0.93),
+  "joint z too narrow, one temperature a day" = all(.sbv("joint", "z", sb_cells$one_temp) < 0.93),
+  "joint z fine in B" = all(.sbv("joint", "z", sb_cells$B) >= 0.93),
+  # Thin margin on interim data. Two-stage CTmax coverage in A at twice the SD and in C sat within about
+  # one MCSE of 0.93. If this fails, reword the first two-stage sentence here and the matching sentences
+  # in the manuscript and the letter, rather than move the threshold.
+  "two-stage fine, one temperature a day" = all(.sbv("two_stage", c("z", "CTmax"), sb_cells$one_temp) >= 0.93),
+  "two-stage CTmax too narrow in B" = all(.sbv("two_stage", "CTmax", sb_cells$B) < 0.93),
+  "day term narrower than two-stage, one temperature a day" = all(sapply(c("z", "CTmax"), function(q)
+    .sbv("joint_day", q, sb_cells$one_temp, "med_width") < .sbv("two_stage", q, sb_cells$one_temp, "med_width"))),
+  # Added with the rewritten two-stage paragraphs (29 Nov)
+  "two-stage z fine in B" = all(.sbv("two_stage", "z", sb_cells$B) >= 0.93),
+  "two-stage widths in B unchanged by day effects" =
+    all(abs(.sbv("two_stage", c("z", "CTmax"), sb_cells$B, "med_width") /
+              .sbv("two_stage", c("z", "CTmax"), "scen10_B_none", "med_width") - 1) < 0.1),
+  "two-stage below nominal with normal quantiles, one temperature a day" =
+    all(sb_ts_norm$cov_norm[sb_ts_norm$scenario %in% sb_cells$one_temp] < 0.93),
+  "day SD underestimated at twice the SD" = all(.sbv("joint_day", "sd_day", sb_cells$sd2, "median_bias") < 0),
+  "day term covers less often than two-stage at twice the SD" = all(sapply(c("z", "CTmax"), function(q)
+    .sbv("joint_day", q, sb_cells$sd2) < .sbv("two_stage", q, sb_cells$sd2))),
+  "day SD imprecise (95% interval wider than the true SD)" =
+    all(.sbv("joint_day", "sd_day", sb_cells$sd1, "med_width") > min(sb$day_sd[sb$day_sd > 0])),
+  # Claims the manuscript and the response letter make in words
+  "day term close to nominal at the smaller SD" = all(.sbv("joint_day", c("z", "CTmax"), sb_cells$sd1) >= 0.93),
+  "joint and two-stage close to nominal without batch effects" =
+    all(.sbv("joint", c("z", "CTmax"), sb_cells$none) >= 0.93) &&
+      all(.sbv("two_stage", c("z", "CTmax"), sb_cells$none) >= 0.93))
+```
+
+Thermal assays are often run in batches. Animals tested on the same day, in the same bath or from the same cohort share conditions, so their responses are not independent [@hurlbert_1984]. In this scenario, we simulated day-to-day batch effects to see how they affect each method and whether a random intercept for day corrects them. It also shows how the joint model can include such sources of non-independence with a single random-effect term.
+
+We used the full grid of the previous scenarios (five temperatures by six exposure durations), with five replicate vials per temperature and duration, each holding 10–20 animals. The asymptotes sat close to 0 and 1 ($\text{low}$ = 0.001 and $\text{up}$ = 0.999). Each day shifted $CT_{max}$ for every vial it held by the same amount (i.e., a day effect), drawn from a normal distribution with an SD of `r sb_sd[1]` °C (`r sb_sd_lg` on the log~10~ time axis), anew for each dataset. We ran the same vials on three different experimental designs (@fig-sim-batch-schedule). In design A, each temperature had its own day, so day and temperature are confounded. In design B, every temperature ran on every day, with one vial per exposure each day. In design C, each temperature ran on two days, with three vials per exposure on the first and two on the second. A day's effect in design A moves a whole temperature off the TDT line, which changes both $z$ and $CT_{max}$. In design B, it moves the whole line, which changes only $CT_{max}$ (@fig-sim-batch-shifts). We also ran design A with twice the SD (`r sb_sd[2]` °C) and each design without batch effects, giving `r xfun::numbers_to_words(length(unique(sb$scenario)))` cells of `r sb_n` datasets.
+
+We analysed each dataset in three ways. The first was the joint log-logistic model of the other scenarios, with no batch term. The second added a random intercept for day on $CT_{max}$ (`ctmax = ~ 1 + (1 | day)`), with the package's default exponential prior on its SD (mean 0.5 °C). In design A, this term gives each temperature its own effect, and its SD rests on how the five temperatures scatter around a straight line. The third was the two-stage approach with *t*-intervals. As in the other scenarios, $z$ and $CT_{max_{1hr}}$ were read at the absolute 50% threshold and compared with the true TDT line.
+
+```{r}
+#| label: fig-sim-batch-schedule
+#| echo: false
+#| warning: false
+#| fig-width: 9.5
+#| fig-height: 10
+#| fig-cap: "The three designs of the batch scenario. All three test the same 150 vials (5 temperatures × 6 exposure durations × 5 replicate vials). Each tile is one run, a bath on one day, and each white dot is one vial. Across a tile are the six exposure durations (1 to 405 min, labelled on the Day 1 tile in A and B), and down a tile are replicate vials at the same duration. The tile colour is that day's shift, one example of the shifts drawn anew for each simulated dataset. A) Each temperature has its own day, so day and temperature are confounded. A day's shift hits every vial at that temperature, so temperatures scatter off the TDT line (@fig-sim-batch-shifts). The day term, `(1 | day)`, here groups the vials as temperature does, and its SD rests on how the five temperatures scatter around a straight line. B) Every temperature runs every day, so a day's shift moves the whole line up or down. Because each day holds every temperature, the day term can tell day-wide effects, such as cohort or handler, apart from temperature. C) Each temperature runs on two separate days, with three vials per duration on the first and two on the second. The day term can then compare the two days at each temperature, so it measures day-to-day variation directly rather than from the line alone. Each temperature's average also mixes two days' shifts."
+# Plot from scripts/simulations/fig_batch_sequence.R
+.e <- new.env()
+sys.source(here::here("scripts", "simulations", "fig_batch_sequence.R"), envir = .e)
+.e$p
+```
+
+```{r}
+#| label: fig-sim-batch-shifts
+#| echo: false
+#| warning: false
+#| fig-width: 9
+#| fig-height: 7
+#| fig-cap: !expr sprintf("How day shifts move the TDT line in each design. a) The truth, one straight TDT line (grey) that every method aims at ($z$ = %.1f °C, $CT_{max_{1hr}}$ = %.1f °C). Each day shifts every vial it holds by the same amount, drawn anew for each simulated dataset (SD %s log~10~ min, a factor of %.1f in time). The shifts shown are the examples of @fig-sim-batch-schedule. b) Design A runs one temperature per day, so the shifts scatter the temperatures off the line and change the slope ($z$). c) Design B runs every temperature every day, so a day's shift moves its whole line. The slope stays the same, and only the height of the line ($CT_{max}$) moves. d) Design C runs each temperature on two days, so each temperature has two independent shifts (drawn slightly apart for visibility). Their difference shows the model how large day effects are, and their average sits closer to the line.", sb_truth[["z"]], sb_truth[["CTmax"]], sb_sd_lg, 10^as.numeric(sb_sd_lg))
+# Plot from scripts/simulations/fig_batch_design.R
+.e <- new.env()
+sys.source(here::here("scripts", "simulations", "fig_batch_design.R"), envir = .e)
+.e$p
+```
+
+Bias was small relative to the interval widths for every method. Mean bias was at most `r sprintf("%.2f", max(abs(sb_bz$mean_bias)))` °C and median bias at most `r sprintf("%.2f", max(abs(sb_bz$median_bias)))` °C, against median interval widths of `r .rng(sb_bz$med_width, 1)` °C (@tbl-sim-batch). Without batch effects, the joint 4PL and two-stage intervals were close to nominal (coverage `r .rng(c(.sbv("joint", "z", sb_cells$none), .sbv("joint", "CTmax", sb_cells$none), .sbv("two_stage", "z", sb_cells$none), .sbv("two_stage", "CTmax", sb_cells$none)))`). The day term then made intervals wider than needed (coverage up to `r sprintf("%.3f", max(.sbv("joint_day", "z", sb_cells$none), .sbv("joint_day", "CTmax", sb_cells$none)))`), because its SD was estimated above zero (median `r .rng(.sbv("joint_day", "sd_day", sb_cells$none, "median_bias"))` °C).
+
+Without a day term, the joint 4PL's intervals for $CT_{max_{1hr}}$ were too narrow in every cell with batch effects (coverage `r .rng(.sbv("joint", "CTmax", sb_cells$batch))`; @fig-sim-batch-coverage). Its intervals for $z$ were too narrow where each day held a single temperature (designs A and C, coverage `r .rng(.sbv("joint", "z", sb_cells$one_temp))`). In design B, a day's shift moves the whole line and leaves its slope unchanged, so $z$ kept its coverage (`r .rng(.sbv("joint", "z", sb_cells$B))`). Adding the day term brought coverage to `r .rng(c(.sbv("joint_day", "z", sb_cells$sd1), .sbv("joint_day", "CTmax", sb_cells$sd1)))` at an SD of `r sb_sd[1]` °C. With twice the SD in design A, coverage was `r .rng(c(.sbv("joint_day", "z", sb_cells$sd2), .sbv("joint_day", "CTmax", sb_cells$sd2)))`. Five days carry little information about the SD, and the estimate was low (median bias `r sprintf("%.2f", .sbv("joint_day", "sd_day", sb_cells$sd2, "median_bias"))` °C).
+
+Where each day held a single temperature (designs A and C), two-stage *t*-intervals stayed close to nominal (coverage `r .rng(c(.sbv("two_stage", "z", sb_cells$one_temp), .sbv("two_stage", "CTmax", sb_cells$one_temp)))`), because the second stage absorbed the day shifts. The second stage fits a straight line to the five $t_{50}$ estimates and takes its uncertainty from their scatter around that line. A shift that moves a single temperature off the line adds to this scatter, so the intervals widen. This coverage relies on *t*-quantiles with three residual degrees of freedom. With normal quantiles instead, the same standard errors would have given coverage of `r .rng(sb_ts_norm$cov_norm[sb_ts_norm$scenario %in% sb_cells$one_temp])`. In design B, every temperature's $t_{50}$ averages the same five day shifts, so the five estimates are not independent, although the second stage treats them as if they were. Their shared shift moves the whole line without adding scatter, so the second stage cannot see it. Two-stage intervals in design B were therefore about as wide as without day effects (median width for $CT_{max_{1hr}}$ `r .rng(.sbv("two_stage", "CTmax", sb_cells$B, "med_width"))` against `r .rng(.sbv("two_stage", "CTmax", "scen10_B_none", "med_width"))` °C), and their coverage of $CT_{max_{1hr}}$ fell to `r .rng(.sbv("two_stage", "CTmax", sb_cells$B))`. Coverage of $z$, which depends only on the slope, stayed close to nominal (`r .rng(.sbv("two_stage", "z", sb_cells$B))`).
+
+With the day term, the joint 4PL's intervals were narrower than the two-stage ones in designs A and C (for example, median widths for $z$ of `r .rng(.sbv("joint_day", "z", "scen10_A_batch", "med_width"))` against `r .rng(.sbv("two_stage", "z", "scen10_A_batch", "med_width"))` °C in design A at an SD of `r sb_sd[1]` °C). In design A at twice the SD, the day-term intervals were still narrower, but with the day SD underestimated they covered the true values less often than the two-stage intervals (coverage `r .rng(c(.sbv("joint_day", "z", sb_cells$sd2), .sbv("joint_day", "CTmax", sb_cells$sd2)))` against `r .rng(c(.sbv("two_stage", "z", sb_cells$sd2), .sbv("two_stage", "CTmax", sb_cells$sd2)))`).
+
+Day-term fits had divergent transitions in at most `r sprintf("%.1f", sb_div)`% of datasets per cell. Keeping only datasets in which both joint fits had no divergent transitions and $\hat{R}$ < 1.01 (`r .rng(sb_conv_n, 0)` per cell) changed coverage by `r if (sb_conv_d < 0.005) "less than 0.01" else paste("at most", sprintf("%.2f", sb_conv_d))`. These results are for one temperature–duration grid and for batch effects that shift $CT_{max}$ only. The prior on the day SD (mean 0.5 °C) was close to the simulated SD of `r sb_sd[1]` °C, which favours the day term at that SD. Asymptotes near 0 and 1 likewise favour the two-stage approach, whose first stage fixes them at 0 and 1. When the upper asymptote fell below 1 in other scenarios, two-stage estimates were biased, often with poor coverage (@sec-sim-upbias).
+
+The two-stage approach kept its coverage in designs A and C by absorbing batch effects, not by identifying them. As usually applied, its first stage pools all vials at a temperature into one $t_{50}$. In designs B and C, this discards which day each vial ran on, even when that is recorded. In every design, the second stage treats the $t_{50}$ estimates as data, so its residual lumps their sampling error with anything else that moves a single temperature off the fitted line, such as a day effect in designs A and C or curvature in the TDT relationship. A standard two-stage analysis therefore cannot show how large day effects are or what drives them. A modified two-stage analysis could fit one $t_{50}$ for each day and temperature, but each would rest on fewer vials, and the second stage would still treat these estimates as data. Pooling each temperature's vials into one $t_{50}$ also inflates two-stage $R^2$ values (@sec-aphid-extract). Once the variation within each temperature has been discarded, $R^2$ measures how closely a few summary points sit on a line, not how much of the variation in survival is explained.
+
+The joint 4PL is fitted to every vial and can use the day records, but it shares one limit with the two-stage approach. In design A, day and temperature are confounded, so neither approach can tell a day effect from curvature. There, the day term gives each temperature its own shift and absorbs both. Unlike the two-stage residual, it still keeps them separate from sampling error. Where temperatures repeat across days (designs B and C), the day term compares days at the same temperature. A model could then also include a temperature-level term to separate day effects from curvature. It could also include covariates recorded for each run or day, such as bath temperature, cohort or handler, to test what drives the day effects. We did not simulate these models. With five or ten days, even the day SD was imprecise (median width of its 95% interval `r .rng(.sbv("joint_day", "sd_day", sb_cells$sd1, "med_width"))` °C, against a true SD of `r sb_sd[1]` °C).
+
+```{r}
+#| label: fig-sim-batch-coverage
+#| echo: false
+#| warning: false
+#| fig-width: 8
+#| fig-height: 4.2
+#| fig-cap: "Coverage of 95% intervals in the batch scenario, by design and day SD (°C of $CT_{max}$), for the joint 4PL without and with a random intercept for day, and for the two-stage approach with *t*-intervals. Bars are ±1.96 Monte Carlo SE, and the dashed line marks the nominal 0.95."
+.sb_lab <- c(joint = "Joint 4PL", joint_day = "Joint 4PL + day term", two_stage = "Two-stage (t CI)")
+.sb_col <- setNames(c("#a1d99b", "#006d2c", "#54278f"), .sb_lab)
+sb_bz |>
+  dplyr::mutate(cell = sprintf("%s, SD %.2f", schedule, day_sd),
+                method = factor(.sb_lab[method], levels = .sb_lab),
+                quantity = factor(c(z = "z", CTmax = "CTmax_1hr")[quantity], c("z", "CTmax_1hr"))) |>
+  ggplot(aes(cell, coverage, colour = method)) +
+  geom_hline(yintercept = 0.95, linetype = "dashed", colour = "grey50") +
+  geom_pointrange(aes(ymin = coverage - 1.96 * mcse_cov, ymax = coverage + 1.96 * mcse_cov),
+                  position = position_dodge(width = 0.6), size = 0.3) +
+  facet_wrap(~ quantity, labeller = labeller(quantity = .quantity_labeller)) +
+  scale_colour_manual(values = .sb_col) +
+  scale_y_continuous(limits = c(0.4, 1), breaks = c(0.5, 0.75, 0.95)) +
+  labs(x = "Design and day SD", y = "95% interval coverage") +
+  .theme_proj + theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+```{r}
+#| label: tbl-sim-batch
+#| echo: false
+#| tbl-cap: !expr sprintf("Batch scenario. Mean bias (Monte Carlo SE), coverage of 95%% intervals and median interval width (°C) for $z$ and $CT_{max_{1hr}}$, by design, day SD (°C of $CT_{max}$) and method, over %s datasets per cell.", sb_n)
+.sb_tab <- sb_bz |>
+  dplyr::mutate(Method = factor(c(joint = "Joint 4PL", joint_day = "Joint 4PL + day term",
+                                  two_stage = "Two-stage (t CI)")[method],
+                                c("Joint 4PL", "Joint 4PL + day term", "Two-stage (t CI)")),
+                bias = sprintf("%.2f (%.2f)", mean_bias, mcse_bias),
+                cov = sprintf("%.2f", coverage), width = sprintf("%.2f", med_width)) |>
+  dplyr::select(Design = schedule, `Day SD` = day_sd, Method, quantity, bias, cov, width) |>
+  tidyr::pivot_wider(names_from = quantity, values_from = c(bias, cov, width)) |>
+  dplyr::arrange(Design, `Day SD`, Method) |>
+  dplyr::mutate(`Day SD` = sprintf("%.2f", `Day SD`)) |>
+  dplyr::select(Design, `Day SD`, Method,
+                `z bias` = bias_z, `z coverage` = cov_z, `z width` = width_z,
+                `CTmax bias` = bias_CTmax, `CTmax coverage` = cov_CTmax, `CTmax width` = width_CTmax)
+tinytable::tt(.sb_tab) |> tinytable::format_tt(escape = TRUE)
+```
 
 # **Manuscript Figure 4: cross-case-study summary** {#sec-ms-fig5}
 
