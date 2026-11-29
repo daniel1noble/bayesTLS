@@ -94,19 +94,20 @@ draw_map <- function() {
       "schema + metadata", fill = cols$data)
 
   box(3.55, 5.2, 1.65, 0.92, "fit_4pl()",
-      "joint Bayesian 4PL workflow", fill = cols$fit)
+      "log-logistic (4PL); or fit_lognormal(), fit_weibull()", fill = cols$fit,
+      body_cex = 0.47)
   box(3.55, 3.98, 1.65, 0.56, "get_4pl_est()",
-      "4PL parameter summaries/draws", fill = cols$output,
+      "curve parameter summaries/draws", fill = cols$output,
       title_cex = 0.58, body_cex = 0.41)
   box(3.55, 3.20, 1.65, 0.58, "diagnostics",
       "diagnose_tdt_fit()\nbayes_R2_tls()", fill = cols$optional,
       border = cols$grid, title_cex = 0.55, body_cex = 0.40, lty = 2)
-  box(3.55, 6.18, 1.65, 0.62, "model spec helpers",
-      "make_4pl_formula()\nmake_4pl_priors()", fill = cols$optional,
-      border = cols$grid, title_cex = 0.57, body_cex = 0.45, lty = 2)
+  box(3.55, 6.25, 1.65, 0.76, "model spec helpers",
+      "make_4pl_formula() make_4pl_priors() make_tdt_formula() make_tdt_priors()",
+      fill = cols$optional, border = cols$grid, title_cex = 0.57, body_cex = 0.40, lty = 2)
 
   box(5.6, 5.2, 1.9, 0.92, "tls()",
-      "z, CTmax, Tcrit\nfrom any bayes_tls or brmsfit", fill = cols$extract)
+      "z, CTmax, Tcrit\nfrom any fitted curve or brmsfit", fill = cols$extract)
   box(5.6, 3.55, 2.05, 0.74, "advanced primitives",
       "derive_z()\nderive_tdt_curve()\nderive_temperature_for_duration()",
       fill = cols$optional, border = cols$grid, title_cex = 0.58,

@@ -209,7 +209,7 @@ if (file.exists(.fetch_script)) {
 
 # **General Introduction** {#sec-general-intro}
 
-This supplement demonstrates the joint Bayesian 4-parameter logistic (4PL) framework from the main manuscript. To cite the approach and the associated R package please use:
+This supplement demonstrates the joint Bayesian dose-response framework from the main manuscript. The framework is built around the four-parameter log-logistic (4PL) model and extends to other dose-response curves. To cite the approach and the associated R package please use:
 
 Noble, D.W.A., Arnold, P.A., Nakagawa, S. & Pottier, P. (2026). A flexible modelling framework for estimating thermal tolerance and sensitivity. *bioRxiv*. https://doi.org/10.64898/2026.07.16.738378
 
@@ -219,7 +219,7 @@ Simulation outputs and model fits are large! There are several chunks below that
 
 # **Introduction to `bayesTLS` R Package**
 
-We use the [**`bayesTLS`**](https://github.com/daniel1noble/bayesTLS) R package included with this project. The package fits 4PL models, extracts classical TLS quantities ($z$, $CT_{max_{1hr}}$, and, for lethal endpoints, $T_{crit}$) with posterior uncertainty, and can estimate $z$ and $CT_{max_{1hr}}$ directly so group differences and random effects are easy to interpret. It also predicts heat-injury accumulation and survival under arbitrary temperature time series, optionally with a Sharpe–Schoolfield repair kernel [@arnold_thermal_2025].
+We use the [**`bayesTLS`**](https://github.com/daniel1noble/bayesTLS) R package included with this project. The package fits four-parameter log-logistic (4PL) models and other four-parameter dose-response curves (log-normal and two Weibull curves; @sec-alt-kernels). It extracts classical TLS quantities ($z$, $CT_{max_{1hr}}$, and, for lethal endpoints, $T_{crit}$) with posterior uncertainty, and can estimate $z$ and $CT_{max_{1hr}}$ directly so group differences and random effects are easy to interpret. It also predicts heat-injury accumulation and survival under arbitrary temperature time series, optionally with a Sharpe–Schoolfield repair kernel [@arnold_thermal_2025].
 
 All the data used throughout the manuscript and supplement are already preloaded into **`bayesTLS`**, so are easily accessible. 
 
@@ -269,8 +269,8 @@ if (!dir.exists(models_dir)) dir.create(models_dir, recursive = TRUE)
 The functions in `bayesTLS` chain together as a single pipeline with the following logic:
 
 1. **Standardise** raw experimental data to a common column schema (`temp`, `duration`, `n_total`, `n_surv`, …). This step is important because it also stores meta-data about the centering temperatures used which ensures calculations are made correctly.
-2. **Fit** the joint Bayesian 4PL with the built-in `beta_binomial(link = "identity")` family and asymptote-bounded reparameterisation. We also have other families built in depending on the response variable distribution. 
-3. **Extract** $z$, $CT_{max}$ (at a chosen reference exposure) and, for lethal endpoints, $T_{crit}$ — all as transforms of the fitted posterior, with full uncertainty. `tls()` is the general extractor: it works on any fitted 4PL — the `fit_4pl()` workflow or a hand-coded `brms` model — and returns results **per moderator group** (`by =`, e.g. species, sex or oxygen treatment) as tidy-long summaries plus the underlying posterior draws. Its `target_surv` argument sets the survival threshold the curve is read at — the relative midpoint (default), the absolute LT50, or any LT$x$.
+2. **Fit** the joint Bayesian dose-response model. `fit_4pl()` fits the four-parameter log-logistic (4PL) curve with the built-in `beta_binomial(link = "identity")` family and asymptote-bounded reparameterisation. `fit_lognormal()` and `fit_weibull()` fit a log-normal or Weibull curve instead, with the same arguments and output (@sec-alt-kernels). We also have other families built in depending on the response variable distribution. 
+3. **Extract** $z$, $CT_{max}$ (at a chosen reference exposure) and, for lethal endpoints, $T_{crit}$ — all as transforms of the fitted posterior, with full uncertainty. `tls()` is the general extractor: it works on any fitted curve — a `fit_4pl()`, `fit_lognormal()` or `fit_weibull()` workflow, or a hand-coded `brms` model — and returns results **per moderator group** (`by =`, e.g. species, sex or oxygen treatment) as tidy-long summaries plus the underlying posterior draws. Its `target_surv` argument sets the survival threshold the curve is read at — the relative midpoint (default), the absolute LT50, or any LT$x$.
 4. **Predict** survival across a temperature × duration grid, and heat-injury accumulation with predicted survival under fluctuating field temperature traces — both group-aware (`by =`) and with optional damage repair.
 5. **Plot** each step — survival curves, tolerance landscapes and heat-injury trajectories — with a shared project theme so figures across the workflow read consistently.
 
@@ -279,7 +279,7 @@ Every exported function is documented (`?fit_4pl`, etc.) and tested against know
 ```{r function-map}
 #| label: fig-function-map
 #| echo: false
-#| fig-cap: "Core user-facing `bayesTLS` function map. Solid arrows show the main Bayesian workflow from data standardisation through model fitting and posterior-derived TLS quantities. Report/access functions are object-specific: `get_4pl_est()` reads the fitted `fit_4pl()` workflow and `get_tls_est()` reads a `tls()` object. Prediction functions also take the fitted workflow, while plotting functions visualise outputs from the report/access or prediction branches. Dashed arrows show optional or advanced routes, including manual `brms` input, model-specification helpers, diagnostics, derivation primitives and the conventional two-stage approach."
+#| fig-cap: "Core user-facing `bayesTLS` function map. Solid arrows show the main Bayesian workflow from data standardisation through model fitting and posterior-derived TLS quantities. `fit_lognormal()` and `fit_weibull()` take the place of `fit_4pl()` when a log-normal or Weibull curve is wanted. Report/access functions are object-specific: `get_4pl_est()` reads the fitted `fit_4pl()` workflow and `get_tls_est()` reads a `tls()` object. Prediction functions also take the fitted workflow, while plotting functions visualise outputs from the report/access or prediction branches. Dashed arrows show optional or advanced routes, including manual `brms` input, model-specification helpers, diagnostics, derivation primitives and the conventional two-stage approach."
 #| out-width: "100%"
 
 knitr::include_graphics(here::here("output", "figs", "bayesTLS_function_map.png"))
@@ -291,19 +291,20 @@ knitr::include_graphics(here::here("output", "figs", "bayesTLS_function_map.png"
 
 @tbl-function-core lists the key functions that are part of the `bayesTLS` package. Generally, these are the ones users will use most. These functions are used for standardising data, modelling, deriving the TLS quantities of interest, and predicting heat injury and survival.
 
-In addition, if `brms` 4PL models are fit manually to data we also provide a `tls()` function that works more generally across fitted models to derive relevant TLS quantities.
+In addition, if `brms` dose-response models are fit manually to data we also provide a `tls()` function that works more generally across fitted models to derive relevant TLS quantities.
 
 ```{r function-core-table}
 #| label: tbl-function-core
 #| echo: false
-#| tbl-cap: "Core `bayesTLS` functions for a standard workflow, following the five pipeline steps. `tls()` is the general entry point for deriving TDT quantities from any fitted 4PL, including hand-coded `brms` models. See @tbl-function-tour for the full list of exported functions."
+#| tbl-cap: "Core `bayesTLS` functions for a standard workflow, following the five pipeline steps. `tls()` is the general entry point for deriving TDT quantities from any fitted curve, including hand-coded `brms` models. See @tbl-function-tour for the full list of exported functions."
 
 # List the core bayesTLS functions used in the main workflow.
 tdt_function_core <- tibble::tribble(
   ~Step,          ~Function,                     ~Purpose,
   "Standardise",  "standardize_data()",          "Reshape raw experimental data to the package schema (temp, duration, counts).",
   "Fit",          "fit_4pl()",                   "Fit the joint Bayesian 4PL in one call (builds priors and the brms formula internally). Compare moderator groups in one joint fit with `by = \"<moderator>\"` (midpoint) or `ctmax = ~ 0 + <moderator>` (direct CTmax/z).",
-  "Extract",      "tls()",                       "Derive z, CTmax and (for lethal endpoints `lethal = TRUE`) T_crit per moderator group from any fitted 4PL, including hand-coded `brms` models (`by =`). The default is the relative midpoint threshold; use `target_surv` for absolute LT50 or any numeric survival threshold.",
+  "Fit",          "fit_lognormal(), fit_weibull()", "As `fit_4pl()`, with a four-parameter log-normal or Weibull curve in place of the log-logistic. `mid`, z and CTmax keep their meaning, so the steps below are unchanged.",
+  "Extract",      "tls()",                       "Derive z, CTmax and (for lethal endpoints `lethal = TRUE`) T_crit per moderator group from any fitted curve (log-logistic, log-normal or Weibull), including hand-coded `brms` models (`by =`). The default is the relative midpoint threshold; use `target_surv` for absolute LT50 or any numeric survival threshold.",
   "Extract",      "get_tls_est()",               "Pull the derived TLS quantities (z, CTmax, T_crit) out of a `tls()` object as posterior draws or a median + 95% CrI summary -- any or all quantities, per group.",
   "Extract",      "get_4pl_est()",               "Pull the natural-scale 4PL parameters (low, up, k, mid) out of a fitted workflow as draws or a summary; the 4PL-shape counterpart to `get_tls_est()`.",
   "Predict",      "predict_survival_curves()",   "Posterior survival across a temperature x duration grid, with credible bands (per group via `by =`).",
@@ -353,7 +354,7 @@ tdt_function_tour <- tibble::tribble(
   "TDT quantities",   "derive_tdt_curve()",                 "Time to threshold survival across temperature. Default `target_surv = \"relative\"` reads the relative midpoint; pass `\"absolute\"` for the literal LT50 or a numeric survival threshold. Per group via `by =`.",
   "TDT quantities",   "derive_temperature_for_duration()",  "Temperature at threshold survival for a fixed exposure duration. Uses the same `target_surv` modes as `derive_tdt_curve()` and defaults to the relative midpoint. Per group via `by =`.",
   "TDT quantities",   "derive_z()",                         "Thermal sensitivity z read directly from the posterior (relative: -1/slope of mid(T); absolute: pooled per-draw local z over assay temps); optional local z(T); per group via `by =`.",
-  "TDT quantities",   "tls()",                              "One call returning z, CTmax and (when `lethal = TRUE`) T_crit per moderator group from any fitted 4PL, including hand-coded `brms` models. Evaluates each sub-parameter at a moderator x temperature grid via `posterior_linpred()`; `target_surv` selects the relative midpoint or absolute LT50 threshold.",
+  "TDT quantities",   "tls()",                              "One call returning z, CTmax and (when `lethal = TRUE`) T_crit per moderator group from any fitted curve (log-logistic, log-normal or Weibull), including hand-coded `brms` models. Evaluates each sub-parameter at a moderator x temperature grid via `posterior_linpred()`; `target_surv` selects the relative midpoint or absolute LT50 threshold.",
   "TDT quantities",   "tls_z()",                            "Convenience wrapper for `tls(params = \"z\")` — z only.",
   "TDT quantities",   "tls_ctmax()",                        "Convenience wrapper for `tls(params = \"ctmax\")` — CTmax only.",
   "TDT quantities",   "tls_tcrit()",                        "Convenience wrapper for `tls(params = \"tcrit\", lethal = TRUE)` — T_crit only.",
@@ -4555,7 +4556,7 @@ and $CT_{max}$. The main manuscript figures summarize bias estimates retrieved f
 Here we document the remaining scenarios we explored: the strict-equivalence baseline, likelihood misspecification alone, symmetric asymptote compression, changes in experimental design structure and replication, and day-to-day batch effects (@sec-sim-batch). We also present how shifts in upper asymptote and slope affects coverage, which was only partially reported in the main text, and the bias when the upper asymptote departs from 1, which was a main-text figure at submission (@sec-sim-upbias).
 
 
-For most scenarios we also tabulate the root-mean-square error (RMSE, in °C) of
+For each scenario we also tabulate the root-mean-square error (RMSE, in °C) of
 *z* and $CT_{max,1h}$ — the typical magnitude of the estimation error. Because RMSE depends only on the point estimates, the
 Normal- and *t*-quantile two-stage CI variants share a value and are reported
 once each.
@@ -4865,6 +4866,146 @@ Of the 1,000 datasets, models in the two-stage analytical approach failed to fit
   dplyr::mutate(Cell = factor(sub(".*_n([0-9]+)$", "\\1", scenario),
                               levels = c("3", "5"))) |>
   .rmse_table(cell_name = "n_reps")
+```
+
+## *Bias when the upper asymptote departs from 1* {#sec-sim-upbias}
+
+Two-stage bias grows as a constant upper asymptote falls further below 1 (panel a). When the upper asymptote declines with temperature (panel b), two-stage estimates of $z$ shift from slight over- to increasing under-estimation as the decline steepens, whereas bias in $CT_{max_{1hr}}$ shrinks. The joint 4PL is much less biased in both scenarios. Coverage for these scenarios is shown in @fig-sim-supp-scen7cov (panel a) and @fig-sim-supp-scen6cov (panel b).
+
+```{r}
+#| label: fig-sim-supp-upbias
+#| echo: false
+#| warning: false
+#| message: false
+#| fig-width: 9
+#| fig-height: 7
+#| fig-cap: "Bias in $z$ and $CT_{max_{1hr}}$ under two departures from a full upper asymptote. Panel a) (upper asymptote varies): $\\beta_{up} = 0$ (no temperature-dependent shift), but the upper asymptote is held at a reduced level across all temperatures, so the maximum attainable survival is lower throughout the grid. Panel b) (upper asymptote shifts with temperature): the upper asymptote at $T = \\bar T$ is fixed at $\\text{up}_0 = 0.92$ while its per-°C shift ($\\beta_{up}$) is varied, so $\\text{up}$ stays high at cool assays and declines progressively at hotter ones. Both panels: $\\text{low}=0.05$, $k=8$, mid linear in $T$ with slope $-0.15$, beta-binomial likelihood ($\\phi=5$), $n_{reps}=5$, $N_{sim}=1000$ datasets per simulated scenario. Points are mean signed bias with 95% Monte Carlo uncertainty intervals (mean ± 1.96 MCSE); dashed lines mark zero bias. Left column: $z$; right column: $CT_{max_{1hr}}$. Only the four distinct point-estimate methods are shown: the two-stage Normal- and t-quantile variants share point estimates within each Stage-1 family, so bias is identical between them. Coverage for panel a is shown in @fig-sim-supp-scen7cov and for panel b in @fig-sim-supp-scen6cov."
+
+# Moved from the manuscript (former Figure 3). Wrapped in local() so that its helpers do not
+# overwrite the supplement's own .load_screened() and plotting helpers defined above.
+local({
+  library(dplyr)
+  library(tidyr)
+  library(ggplot2)
+  library(here)
+  library(patchwork)
+
+  # ---- Method ordering + colour palette ---------------------------------
+  # Bias is identical for the Normal-CI and t-CI variants of each
+  # two-stage Stage-1 family (they share point estimates; only Stage-2 CI
+  # construction differs). For this bias-only figure we therefore plot
+  # just the four distinct point-estimate methods: two_stage_bin,
+  # two_stage_bb, joint_4pl (relative), joint_4pl_abs (absolute).
+  .method_levels <- c("two_stage_bin", "two_stage_bb",
+                      "joint_4pl",     "joint_4pl_abs")
+  .method_labels <- c("Two-stage bin", "Two-stage BB",
+                      "Joint 4PL (relative)", "Joint 4PL (absolute)")
+  .method_cols <- setNames(c("#54278f", "#a63603", "#006d2c", "#a1d99b"),
+                           .method_labels)
+
+  # ---- Two-truth constants (mid line is fixed across all 25 sim cells) --
+  .TRUTH_REL <- c(z = -1 / -0.15,
+                  CTmax_1hr = 34 + (log10(60) - 1.5) / -0.15)
+
+  # ---- BB Stage-1 pathology screening + two-truth aggregation -----------
+  .load_screened <- function(prefix) {
+    files <- list.files(
+      here::here("output", "sim_twostage"),
+      pattern = paste0("^per_sim_", prefix, "_.*[.]rds$"),
+      full.names = TRUE)
+    ps <- dplyr::bind_rows(lapply(files, readRDS))
+
+    bad <- ps |>
+      dplyr::filter(method == "two_stage_bb",
+                    (quantity == "z"         & abs(bias) > 20) |
+                    (quantity == "CTmax_1hr" & abs(bias) > 10)) |>
+      dplyr::distinct(scenario, sim_id) |>
+      dplyr::mutate(bb_path = TRUE)
+
+    ps |>
+      dplyr::left_join(bad, by = c("scenario", "sim_id")) |>
+      dplyr::filter(is.na(bb_path) |
+                    !(method %in% c("two_stage_bb", "two_stage_bb_t"))) |>
+      dplyr::select(-bb_path) |>
+      dplyr::mutate(
+        truth_use = ifelse(method == "joint_4pl",
+                           .TRUTH_REL[as.character(quantity)],
+                           truth),
+        bias    = estimate - truth_use,
+        covered = is.finite(lower) & is.finite(upper) &
+                  lower <= truth_use & truth_use <= upper
+      ) |>
+      dplyr::filter(success) |>
+      dplyr::group_by(scenario, method, quantity) |>
+      dplyr::summarise(
+        n         = dplyr::n(),
+        mean_bias = mean(bias, na.rm = TRUE),
+        mcse_bias = stats::sd(bias, na.rm = TRUE) / sqrt(dplyr::n()),
+        .groups   = "drop"
+      )
+  }
+
+  .scen6 <- .load_screened("scen6") |>
+    dplyr::mutate(sweep_x = -as.numeric(sub("scen6_ub_m", "", scenario)) / 10,
+                  sweep_label = "up shifts with T (varying beta_up, percentage points / degC)")
+
+  .scen7 <- .load_screened("scen7") |>
+    dplyr::mutate(sweep_x = as.numeric(sub("scen7_u0_", "", scenario)) / 100,
+                  sweep_label = "up is constant but reduced (varying up_0)")
+
+  .shape_fmt <- function(d) {
+    d |>
+      dplyr::filter(method %in% .method_levels) |>
+      dplyr::mutate(
+        method   = factor(method,   levels = .method_levels,
+                                    labels = .method_labels),
+        quantity = factor(quantity, levels = c("z", "CTmax_1hr"),
+                                    labels = c("z (°C)",
+                                               "CT[max,1h] (°C)")),
+        bias_lo = mean_bias - 1.96 * mcse_bias,
+        bias_hi = mean_bias + 1.96 * mcse_bias
+      )
+  }
+
+  .theme_proj <- theme_classic(base_size = 11) +
+    theme(strip.background = element_blank(),
+          strip.text       = element_text(face = "bold", size = 14),
+          axis.title       = element_text(size = 13),
+          axis.text        = element_text(size = 11),
+          legend.position  = "bottom",
+          legend.title     = element_blank(),
+          legend.text      = element_text(size = 12),
+          panel.spacing    = unit(0.8, "lines"))
+
+  .qlab2 <- as_labeller(c(`z (°C)` = "italic(z)~(degree*C)",
+                          `CT[max,1h] (°C)` = "CT[max[1*hr]]~(degree*C)"), label_parsed)
+
+  .build <- function(d, x_label, x_breaks) {
+    ggplot(d, aes(x = sweep_x, y = mean_bias, colour = method)) +
+      geom_hline(yintercept = 0, linetype = "dashed", colour = "grey50") +
+      geom_errorbar(aes(ymin = bias_lo, ymax = bias_hi), width = 0) +
+      geom_point(size = 2.4) +
+      geom_line() +
+      facet_wrap(~ quantity, scales = "free_y", nrow = 1, labeller = .qlab2) +
+      scale_colour_manual(values = .method_cols) +
+      scale_x_continuous(breaks = x_breaks) +
+      labs(x = x_label, y = "Mean bias (estimate - truth)") +
+      .theme_proj
+  }
+
+  .p6 <- .build(.shape_fmt(.scen6),
+                x_label  = "Temperature-dependent shift in upper asymptote (percentage points/°C)",
+                x_breaks = c(-1.9, -1.5, -1.0, -0.5)) +
+    ggtitle("b) Upper asymptote shifts with temperature")
+
+  .p7 <- .build(.shape_fmt(.scen7),
+                x_label  = "Upper asymptote value",
+                x_breaks = c(0.65, 0.75, 0.85, 0.95, 0.99)) +
+    ggtitle("a) Upper asymptote varies")
+
+  .p7 / .p6 + plot_layout(guides = "collect", heights = c(1, 1)) &
+    theme(legend.position = "bottom")
+})
 ```
 
 ## *Coverage for shifting `up` across temperatures ($\beta_{up}$)*
@@ -5230,145 +5371,6 @@ p_bias / p_cov + plot_layout(guides = "collect", heights = c(1, 1)) &
   .rmse_table(cell_name = "Max exposure")
 ```
 
-## *Bias when the upper asymptote departs from 1* {#sec-sim-upbias}
-
-Two-stage bias grows as a constant upper asymptote falls further below 1 (panel a). When the upper asymptote declines with temperature (panel b), two-stage estimates of $z$ shift from slight over- to increasing under-estimation as the decline steepens, whereas bias in $CT_{max_{1hr}}$ shrinks. The joint 4PL is much less biased in both scenarios. Coverage for these scenarios is shown in @fig-sim-supp-scen7cov (panel a) and @fig-sim-supp-scen6cov (panel b).
-
-```{r}
-#| label: fig-sim-supp-upbias
-#| echo: false
-#| warning: false
-#| message: false
-#| fig-width: 9
-#| fig-height: 7
-#| fig-cap: "Bias in $z$ and $CT_{max_{1hr}}$ under two departures from a full upper asymptote. Panel a) (upper asymptote varies): $\\beta_{up} = 0$ (no temperature-dependent shift), but the upper asymptote is held at a reduced level across all temperatures, so the maximum attainable survival is lower throughout the grid. Panel b) (upper asymptote shifts with temperature): the upper asymptote at $T = \\bar T$ is fixed at $\\text{up}_0 = 0.92$ while its per-°C shift ($\\beta_{up}$) is varied, so $\\text{up}$ stays high at cool assays and declines progressively at hotter ones. Both panels: $\\text{low}=0.05$, $k=8$, mid linear in $T$ with slope $-0.15$, beta-binomial likelihood ($\\phi=5$), $n_{reps}=5$, $N_{sim}=1000$ datasets per simulated scenario. Points are mean signed bias with 95% Monte Carlo uncertainty intervals (mean ± 1.96 MCSE); dashed lines mark zero bias. Left column: $z$; right column: $CT_{max_{1hr}}$. Only the four distinct point-estimate methods are shown: the two-stage Normal- and t-quantile variants share point estimates within each Stage-1 family, so bias is identical between them. Coverage for panel a is shown in @fig-sim-supp-scen7cov and for panel b in @fig-sim-supp-scen6cov."
-
-# Moved from the manuscript (former Figure 3). Wrapped in local() so that its helpers do not
-# overwrite the supplement's own .load_screened() and plotting helpers defined above.
-local({
-  library(dplyr)
-  library(tidyr)
-  library(ggplot2)
-  library(here)
-  library(patchwork)
-
-  # ---- Method ordering + colour palette ---------------------------------
-  # Bias is identical for the Normal-CI and t-CI variants of each
-  # two-stage Stage-1 family (they share point estimates; only Stage-2 CI
-  # construction differs). For this bias-only figure we therefore plot
-  # just the four distinct point-estimate methods: two_stage_bin,
-  # two_stage_bb, joint_4pl (relative), joint_4pl_abs (absolute).
-  .method_levels <- c("two_stage_bin", "two_stage_bb",
-                      "joint_4pl",     "joint_4pl_abs")
-  .method_labels <- c("Two-stage bin", "Two-stage BB",
-                      "Joint 4PL (relative)", "Joint 4PL (absolute)")
-  .method_cols <- setNames(c("#54278f", "#a63603", "#006d2c", "#a1d99b"),
-                           .method_labels)
-
-  # ---- Two-truth constants (mid line is fixed across all 25 sim cells) --
-  .TRUTH_REL <- c(z = -1 / -0.15,
-                  CTmax_1hr = 34 + (log10(60) - 1.5) / -0.15)
-
-  # ---- BB Stage-1 pathology screening + two-truth aggregation -----------
-  .load_screened <- function(prefix) {
-    files <- list.files(
-      here::here("output", "sim_twostage"),
-      pattern = paste0("^per_sim_", prefix, "_.*[.]rds$"),
-      full.names = TRUE)
-    ps <- dplyr::bind_rows(lapply(files, readRDS))
-
-    bad <- ps |>
-      dplyr::filter(method == "two_stage_bb",
-                    (quantity == "z"         & abs(bias) > 20) |
-                    (quantity == "CTmax_1hr" & abs(bias) > 10)) |>
-      dplyr::distinct(scenario, sim_id) |>
-      dplyr::mutate(bb_path = TRUE)
-
-    ps |>
-      dplyr::left_join(bad, by = c("scenario", "sim_id")) |>
-      dplyr::filter(is.na(bb_path) |
-                    !(method %in% c("two_stage_bb", "two_stage_bb_t"))) |>
-      dplyr::select(-bb_path) |>
-      dplyr::mutate(
-        truth_use = ifelse(method == "joint_4pl",
-                           .TRUTH_REL[as.character(quantity)],
-                           truth),
-        bias    = estimate - truth_use,
-        covered = is.finite(lower) & is.finite(upper) &
-                  lower <= truth_use & truth_use <= upper
-      ) |>
-      dplyr::filter(success) |>
-      dplyr::group_by(scenario, method, quantity) |>
-      dplyr::summarise(
-        n         = dplyr::n(),
-        mean_bias = mean(bias, na.rm = TRUE),
-        mcse_bias = stats::sd(bias, na.rm = TRUE) / sqrt(dplyr::n()),
-        .groups   = "drop"
-      )
-  }
-
-  .scen6 <- .load_screened("scen6") |>
-    dplyr::mutate(sweep_x = -as.numeric(sub("scen6_ub_m", "", scenario)) / 10,
-                  sweep_label = "up shifts with T (varying beta_up, percentage points / degC)")
-
-  .scen7 <- .load_screened("scen7") |>
-    dplyr::mutate(sweep_x = as.numeric(sub("scen7_u0_", "", scenario)) / 100,
-                  sweep_label = "up is constant but reduced (varying up_0)")
-
-  .shape_fmt <- function(d) {
-    d |>
-      dplyr::filter(method %in% .method_levels) |>
-      dplyr::mutate(
-        method   = factor(method,   levels = .method_levels,
-                                    labels = .method_labels),
-        quantity = factor(quantity, levels = c("z", "CTmax_1hr"),
-                                    labels = c("z (°C)",
-                                               "CT[max,1h] (°C)")),
-        bias_lo = mean_bias - 1.96 * mcse_bias,
-        bias_hi = mean_bias + 1.96 * mcse_bias
-      )
-  }
-
-  .theme_proj <- theme_classic(base_size = 11) +
-    theme(strip.background = element_blank(),
-          strip.text       = element_text(face = "bold", size = 14),
-          axis.title       = element_text(size = 13),
-          axis.text        = element_text(size = 11),
-          legend.position  = "bottom",
-          legend.title     = element_blank(),
-          legend.text      = element_text(size = 12),
-          panel.spacing    = unit(0.8, "lines"))
-
-  .qlab2 <- as_labeller(c(`z (°C)` = "italic(z)~(degree*C)",
-                          `CT[max,1h] (°C)` = "CT[max[1*hr]]~(degree*C)"), label_parsed)
-
-  .build <- function(d, x_label, x_breaks) {
-    ggplot(d, aes(x = sweep_x, y = mean_bias, colour = method)) +
-      geom_hline(yintercept = 0, linetype = "dashed", colour = "grey50") +
-      geom_errorbar(aes(ymin = bias_lo, ymax = bias_hi), width = 0) +
-      geom_point(size = 2.4) +
-      geom_line() +
-      facet_wrap(~ quantity, scales = "free_y", nrow = 1, labeller = .qlab2) +
-      scale_colour_manual(values = .method_cols) +
-      scale_x_continuous(breaks = x_breaks) +
-      labs(x = x_label, y = "Mean bias (estimate - truth)") +
-      .theme_proj
-  }
-
-  .p6 <- .build(.shape_fmt(.scen6),
-                x_label  = "Temperature-dependent shift in upper asymptote (percentage points/°C)",
-                x_breaks = c(-1.9, -1.5, -1.0, -0.5)) +
-    ggtitle("b) Upper asymptote shifts with temperature")
-
-  .p7 <- .build(.shape_fmt(.scen7),
-                x_label  = "Upper asymptote value",
-                x_breaks = c(0.65, 0.75, 0.85, 0.95, 0.99)) +
-    ggtitle("a) Upper asymptote varies")
-
-  .p7 / .p6 + plot_layout(guides = "collect", heights = c(1, 1)) &
-    theme(legend.position = "bottom")
-})
-```
 
 <!-- These section IDs keep their submission-era names (sec-ms-fig5 holds manuscript Figure 4, sec-ms-fig6 holds Figure 5) so that existing links stay valid. -->
 
@@ -5556,20 +5558,22 @@ sb_bz |>
 #| label: tbl-sim-batch
 #| echo: false
 #| cache: false
-#| tbl-cap: !expr sprintf("Batch scenario. Mean bias (Monte Carlo SE), coverage of 95%% intervals and median interval width (°C) for $z$ and $CT_{max_{1hr}}$, by design, day SD (°C of $CT_{max}$) and method, over %s datasets per cell.", sb_n)
+#| tbl-cap: !expr sprintf("Batch scenario (Scen 10). Mean bias (Monte Carlo SE), RMSE, coverage of 95%% intervals and median interval width (°C) for $z$ and $CT_{max_{1hr}}$, by design, day SD (°C of $CT_{max}$) and method, over %s datasets per cell.", sb_n)
 .sb_tab <- sb_bz |>
   dplyr::mutate(Method = factor(c(joint = "Joint 4PL", joint_day = "Joint 4PL + day term",
                                   two_stage = "Two-stage (t CI)")[method],
                                 c("Joint 4PL", "Joint 4PL + day term", "Two-stage (t CI)")),
                 bias = sub("^-0\\.00 ", "0.00 ", sprintf("%.2f (%.2f)", mean_bias, mcse_bias)),  # no "-0.00"
+                rmse = sprintf("%.2f", rmse),
                 cov = sprintf("%.2f", coverage), width = sprintf("%.2f", med_width)) |>
-  dplyr::select(Design = schedule, `Day SD` = day_sd, Method, quantity, bias, cov, width) |>
-  tidyr::pivot_wider(names_from = quantity, values_from = c(bias, cov, width)) |>
+  dplyr::select(Design = schedule, `Day SD` = day_sd, Method, quantity, bias, rmse, cov, width) |>
+  tidyr::pivot_wider(names_from = quantity, values_from = c(bias, rmse, cov, width)) |>
   dplyr::arrange(Design, `Day SD`, Method) |>
   dplyr::mutate(`Day SD` = sprintf("%.2f", `Day SD`)) |>
   dplyr::select(Design, `Day SD`, Method,
-                `z bias` = bias_z, `z coverage` = cov_z, `z width` = width_z,
-                `CTmax bias` = bias_CTmax, `CTmax coverage` = cov_CTmax, `CTmax width` = width_CTmax)
+                `z bias` = bias_z, `z RMSE` = rmse_z, `z coverage` = cov_z, `z width` = width_z,
+                `CTmax bias` = bias_CTmax, `CTmax RMSE` = rmse_CTmax, `CTmax coverage` = cov_CTmax,
+                `CTmax width` = width_CTmax)
 tinytable::tt(.sb_tab) |> tinytable::format_tt(escape = TRUE)
 ```
 
