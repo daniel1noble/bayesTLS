@@ -346,7 +346,7 @@ tdt_function_tour <- tibble::tribble(
   "Accessors",        "get_hi_draws()",                     "Per-draw posterior of heat-injury integrals from `predict_heat_injury()`.",
   "Diagnostics",      "diagnose_tdt_fit()",                 "Rhat / ESS / divergences / treedepth, with pass-fail flags.",
   "Diagnostics",      "tdt_parameter_table()",              "Posterior summary on the natural scale (low, up, k, mid, z; or low, up, k, CTmax, z for a direct fit), per group via `by =`.",
-  "Diagnostics",      "bayes_R2_tls()",                     "Bayesian R^2 for a fitted `bayes_tls` workflow (posterior median + 95% CrI), a tidy wrapper around `brms::bayes_R2()`.",
+  "Diagnostics",      "bayes_R2_tls()",                     "Bayesian R^2 for a fitted `bayes_tls` workflow (posterior mean + 95% CrI), a tidy wrapper around `brms::bayes_R2()`.",
   "Predictions",      "predict_survival_curves()",          "Survival curves on a temp x duration grid with credible bands (per group via `by =`).",
   "Predictions",      "derive_tdt_landscape()",             "Dense 2-D survival surface for a heatmap (per group via `by =`).",
   "Predictions",      "summarise_observed_survival()",      "Observed survival mean and SE per (temp, duration) cell; an overlay for the plotted posterior curves.",
@@ -789,7 +789,7 @@ bayes_r2_table <- function(fits, digits = 3) {
 
 ```{r, r2_bayes}
 #| label: tbl-r2-tutorial
-#| tbl-cap: "Bayesian $R^2$ for the two tutorial joint 4PL fits (binomial and beta-binomial), via `bayes_R2_tls()` (a tidy wrapper around `brms::bayes_R2()`). Cells are the posterior median with the 95% credible interval."
+#| tbl-cap: "Bayesian $R^2$ for the two tutorial joint 4PL fits (binomial and beta-binomial), via `bayes_R2_tls()` (a tidy wrapper around `brms::bayes_R2()`). Cells are the posterior mean with the 95% credible interval."
 #| echo: true
 #| code-fold: show
 
@@ -1727,11 +1727,11 @@ The manuscript examples use the following model specifications:
 
 - **Cereal aphids**: lethal survival counts were fit with a beta-binomial 4PL, placing species directly on $CT_{max_{1hr}}$ and $z$ (`ctmax = ~ 0 + species`, `z = ~ 0 + species`), with a temperature slope on the steepness and shared asymptotes (`k = ~ temp_c`, `up = ~ 1`, `low = ~ 1`). No random effects were included. We did not know which vials were exposed together, so we assumed they were independent. The fitted species-specific posterior was then projected under the unmodified Wuhan May-June 2016 air-temperature trace with `predict_heat_injury(by = "species")`.
 - **Zebrafish oxygen experiment**: We fit lethal survival counts with a beta-binomial 4PL and placed oxygen treatment directly on $CT_{max_{1hr}}$ and $z$ (`ctmax = ~ 0 + oxygen + (1 | gr(tank, by = oxygen))`, `z = ~ 0 + oxygen`). Larvae from several clutches shared each exposure tank, so we added a random intercept for tank on $CT_{max}$. Normoxic tanks varied more than hyperoxic tanks, so each oxygen level has its own tank standard deviation. We identified tanks from each exposure's temperature, oxygen level, duration and measured tank conditions, and we removed duplicate rows in the published data. We let the lower asymptote differ by oxygen but not temperature (`low = ~ 0 + oxygen`) and shared the upper asymptote and steepness (`up = ~ 1`, `k = ~ 1`). Hyperoxia had no benign-temperature control, so we report $z$ and $CT_{max}$ but not $T_{crit}$ (`lethal = FALSE`).
-- **Snow gum PSII**: retained photosystem-II function was fit as a continuous proportion with a Beta likelihood, with zero readings left-censored at 0.1 (`detection_limit = 0.1`). Recovery treatment was placed directly on $CT_{max_{1hr}}$ and $z$, with random intercepts on $CT_{max}$ for plant, heat run and array, the unit to which recovery was applied (`ctmax = ~ 0 + recovery + (1 | plant) + (1 | run) + (1 | array)`, `z = ~ 0 + recovery`). Because this endpoint is sublethal, we report $z$ and $CT_{max}$ but not $T_{crit}$.
-- **Vinegar fly mortality**: mortality counts were fit with beta-binomial 4PLs. We fit separate sex-specific models for comparison with @orsted_suzukii_2024 and a joint midpoint model with sex and its temperature interaction on `mid` (`mid = ~ sex * temp_c`) to test sex differences. We also compare these with a direct parameterisation. The separate-fit comparison with @orsted_suzukii_2024 uses the absolute LT50 threshold and a 4-hour reference exposure; the joint-model sex contrasts reported in the manuscript use the same absolute threshold and 4-hour reference. The heat-injury forecasts use the relative threshold from the sex-specific lethal fits and the shaded Rennes microclimate trace from the @orsted_suzukii_2024 NicheMapR [@kearney2017] workflow. No random effects for batches were included. We did not know which temperature-by-duration groups were run together, so we assumed they were independent.
+- **Snow gum PSII**: retained photosystem-II function was fit as a continuous proportion with a Beta likelihood, with zero readings left-censored at 0.1 (`detection_limit = 0.1`). Recovery treatment was placed directly on $CT_{max_{1hr}}$ and $z$, with random intercepts on $CT_{max}$ for plant, heat run and array, the unit to which recovery was applied (`ctmax = ~ 0 + recovery + (1 | plant) + (1 | run) + (1 | array)`, `z = ~ 0 + recovery`). The asymptotes and steepness each have their own intercept and temperature slope for each recovery treatment. Because this endpoint is sublethal, we report $z$ and $CT_{max}$ but not $T_{crit}$.
+- **Vinegar fly mortality**: mortality counts were fit with beta-binomial 4PLs. We fit separate sex-specific models for comparison with @orsted_suzukii_2024 and a joint midpoint model with sex and its temperature interaction on `mid` (`mid = ~ sex * temp_c`) to test sex differences. We also compare these with a direct parameterisation. The separate-fit comparison with @orsted_suzukii_2024 uses the absolute LT50 threshold and a 4-hour reference exposure; the joint-model sex contrasts reported in the manuscript use the same absolute threshold and 4-hour reference. The heat-injury forecasts use the relative threshold from the sex-specific lethal fits and the shaded Rennes microclimate trace from the @orsted_suzukii_2024 NicheMapR [@kearney2017] workflow. No random effects for batches were included. We did not know which temperature-by-duration groups were run together, so we assumed they were independent. @sec-dros-mort-temp checks this choice against models with a random intercept for assay temperature.
 - **Vinegar fly sublethal endpoints**: heat coma (the proportion of flies still awake after each exposure) and fertility (the proportion of surviving flies that produced any offspring) were fit with beta-binomial 4PLs that place sex directly on the thermal limit and $z$ (`ctmax = ~ 0 + sex`, `z = ~ 0 + sex`), with temperature effects on the asymptotes and steepness (`low = ~ temp_c`, `up = ~ temp_c`, `k = ~ temp_c`). Each includes a random intercept for assay temperature on the limit, shared by the sexes for heat coma (`(1 | temp_f)`, because an offset at one assay temperature would affect both sexes; LOO could not separate it from per-sex deviations, @sec-dros-coma-temp) and separate for each temperature × sex group for fertility (`(1 | temp_sex)`, preferred by LOO, @sec-dros-fertility). Both limits are read at the absolute 50% threshold after a 4-hour exposure. @sec-sublethal-dros also fits a censored log-time regression to heat coma and a hurdle model to productivity.
 
-The exact formulas, sampler settings and diagnostics are shown in the code chunks for each case study. All case-study 4PL models use the default priors of `bayesTLS`. @sec-prior-sensitivity describes and tests those of the direct form, which the zebrafish, aphid and snow gum models use. The vinegar-fly mortality models use the midpoint form, whose default priors sit on the midpoint and its temperature slope instead of on $\log z$ and $CT_{max}$ (printed with each fit). The censored log-time and hurdle models in @sec-sublethal-dros use the priors given in their code, or `brms` defaults where none are given. Note that we suppress the intercept in these models (`~ 0 + group`) because it makes the priors easier to set. This coding gives each group its own $CT_{max}$ and $z$, so we can apply the same weakly-informative prior to every group. The alternative (`~ 1 + group`) instead estimates one reference group's values plus the *differences* of the other groups from it, which would place a different prior on the reference group than on the rest. This is a parameterisation choice, not a requirement for identifiability — `tls()` recovers the same per-group quantities under either coding. The aphid example uses the package's default four-chain sampler settings, and the zebrafish example the same except for brms's default maximum tree depth of 10. The snow gum, vinegar-fly and sublethal-extension models use the longer or more conservative settings annotated beside each fit.
+The exact formulas, sampler settings and diagnostics are shown in the code chunks for each case study. All case-study 4PL models use the default priors of `bayesTLS`. @sec-prior-sensitivity describes and tests those of the direct form, which the zebrafish, aphid and snow gum models use. The vinegar-fly mortality models use the midpoint form, whose default priors sit on the midpoint and its temperature slope instead of on $\log z$ and $CT_{max}$ (see `make_4pl_priors()`). The censored log-time and hurdle models in @sec-sublethal-dros use the priors given in their code, or `brms` defaults where none are given. Note that we suppress the intercept in the main grouped models (`~ 0 + group`) because it makes the priors easier to set. This coding gives each group its own $CT_{max}$ and $z$, so we can apply the same weakly-informative prior to every group. The alternative (`~ 1 + group`) instead estimates one reference group's values plus the *differences* of the other groups from it, which would place a different prior on the reference group than on the rest. This is a parameterisation choice, not a requirement for identifiability — `tls()` recovers the same per-group quantities under either coding. The aphid example uses the package's default four-chain sampler settings, and the zebrafish example the same except for brms's default maximum tree depth of 10. The snow gum, vinegar-fly and sublethal-extension models use the longer or more conservative settings annotated beside each fit.
 
 All case-study models were fitted on a laptop with an Apple M1 Max processor (10 cores, 32 GB RAM), running four chains in parallel. Each case study gives its fitting time: the warm-up plus sampling time of the slowest chain, excluding model compilation. Each case study also reports sampling diagnostics from `diagnose_tdt_fit()`, for which healthy values are R-hat below 1.01, bulk and tail effective sample sizes above 400 and no divergent transitions, and a posterior predictive check, which compares the observed data with 100 datasets simulated from the posterior [@gabry_viz_2019].
 
@@ -1745,6 +1745,14 @@ fit_time <- function(x) {
   if (s < 90) sprintf("%.1f seconds", s) else sprintf("%.1f minutes", s / 60)
 }
 
+# Change in expected log predictive density (PSIS-LOO) from model `without` to model `with_term`,
+# and the standard error of that change, from the pointwise values (as loo::loo_compare does)
+.elpd_gain <- function(with_term, without) {
+  a <- suppressWarnings(brms::loo(if (inherits(with_term, "brmsfit")) with_term else get_brmsfit(with_term)))$pointwise[, "elpd_loo"]
+  b <- suppressWarnings(brms::loo(if (inherits(without, "brmsfit")) without else get_brmsfit(without)))$pointwise[, "elpd_loo"]
+  c(gain = sum(a - b), se = sqrt(length(a) * stats::var(a - b)))
+}
+.fmt_gain <- function(g) sprintf("%.1f (SE %.1f)", g[["gain"]], g[["se"]])
 # Convergence summary for the text, from a table with diagnose_tdt_fit()'s
 # columns; several rows (e.g. one per sex) are summarised together
 diag_txt <- function(d) {
@@ -2076,6 +2084,16 @@ wf_zf_both <- fit_4pl(subset(zf_std, day %in% zf_both_days),
                       t_ref = 60, control = list(adapt_delta = 0.95),
                       file_refit = "on_change",
                       file = file.path(models_dir, "zf_oxygen_tank_bothdays"))
+
+# The tank model with a crossed random intercept for clutch. Each clutch was split across
+# several tanks, often at both oxygen levels.
+zf_std$clutch <- factor(zf_std$cohort)
+wf_zf_clutch <- fit_4pl(zf_std,
+                        ctmax = ~ 0 + oxygen + (1 | clutch) + (1 | gr(tank, by = oxygen)), z = ~ 0 + oxygen,
+                        low = ~ 0 + oxygen, up = ~ 1, k = ~ 1,
+                        t_ref = 60, control = list(adapt_delta = 0.95),
+                        file_refit = "on_change",
+                        file = file.path(models_dir, "zf_oxygen_tank_clutch"))
 ```
 
 ```{r zf-tank-facts}
@@ -2094,16 +2112,22 @@ zf_sd_hyper <- .zf_sd$median[grepl("hyperoxia", .zf_sd$variable)]
 # Normoxic larvae at 38 C, and how many were tested on days without hyperoxia
 .n38 <- subset(zf_heat, temp == 38 & oxygen == "normoxia")
 zf_n38 <- sum(.n38$n_total); zf_n38_alone <- sum(.n38$n_total[!.n38$day %in% zf_both_days])
+# Clutch check: the clutch standard deviation (C of CTmax) and the change in ELPD from adding it
+.zf_cl <- posterior::as_draws_df(get_brmsfit(wf_zf_clutch))$sd_clutch__CTmaxdev_Intercept
+zf_clutch_sd   <- sprintf("%.2f [%.2f, %.2f]", median(.zf_cl), quantile(.zf_cl, 0.025), quantile(.zf_cl, 0.975))
+zf_clutch_n    <- nlevels(zf_std$clutch)
+zf_clutch_gain <- .elpd_gain(wf_zf_clutch, wf_zf)
 ```
 
-Larvae in the same tank tended to share their fate. In the clearest example, `r xfun::numbers_to_words(length(zf_tank_eg))` tanks run on the same day and protocol had `r knitr::combine_words(zf_tank_eg)` survivors. We therefore added a random effect for tank. Normoxic tanks varied about `r xfun::numbers_to_words(round(zf_sd_norm / zf_sd_hyper))` times more than hyperoxic tanks (SD `r sprintf("%.2f", zf_sd_norm)` against `r sprintf("%.2f", zf_sd_hyper)` °C), so we let tank variation differ between oxygen levels. With tanks in the model, oxygen had no clear effect on $z$ or $CT_{max}$ (@tbl-zf-tanks). In our subset, oxygen was also partly confounded with test day. Most normoxic larvae at 38 °C (`r zf_n38_alone` of `r zf_n38`) were tested on days that compared normoxia with hypoxia, or diploid with triploid larvae, which we did not analyse, so these days had no hyperoxic larvae. We found the same result when we used only the days that tested both oxygen levels.
+Larvae in the same tank tended to share their fate. In the clearest example, `r xfun::numbers_to_words(length(zf_tank_eg))` tanks run on the same day and protocol had `r knitr::combine_words(zf_tank_eg)` survivors. We therefore added a random effect for tank. Normoxic tanks varied about `r xfun::numbers_to_words(round(zf_sd_norm / zf_sd_hyper))` times more than hyperoxic tanks (SD `r sprintf("%.2f", zf_sd_norm)` against `r sprintf("%.2f", zf_sd_hyper)` °C), so we let tank variation differ between oxygen levels. With tanks in the model, oxygen had no clear effect on $z$ or $CT_{max}$ (@tbl-zf-tanks). In our subset, oxygen was also partly confounded with test day. Most normoxic larvae at 38 °C (`r zf_n38_alone` of `r zf_n38`) were tested on days that compared normoxia with hypoxia, or diploid with triploid larvae, which we did not analyse, so these days had no hyperoxic larvae. We found the same result when we used only the days that tested both oxygen levels. Each of the `r zf_clutch_n` clutches was also split across several tanks. Adding a random intercept for clutch (standard deviation `r zf_clutch_sd` °C) changed the expected log predictive density by `r .fmt_gain(zf_clutch_gain)` and left both oxygen contrasts non-significant (@tbl-zf-tanks), so the conclusion does not depend on it.
 
 ```{r tbl-zf-tanks}
 #| label: tbl-zf-tanks
-#| tbl-cap: "Zebrafish oxygen contrasts (hyperoxia − normoxia, posterior median [95% credible interval]) from the model without a tank effect, the model with tank effects (a separate tank standard deviation for each oxygen level), and the tank model fitted only to the test days that ran both oxygen levels."
+#| tbl-cap: "Zebrafish oxygen contrasts (hyperoxia − normoxia, posterior median [95% credible interval]) from the model without a tank effect, the model with tank effects (a separate tank standard deviation for each oxygen level), the tank model fitted only to the test days that ran both oxygen levels, and the tank model with an added random intercept for clutch."
 #| cache: false
 zf_tank_tls <- lapply(list(`No tank effect` = wf_zf_notank, `Tank effect` = wf_zf,
-                           `Tank effect, days with both oxygen levels` = wf_zf_both),
+                           `Tank effect, days with both oxygen levels` = wf_zf_both,
+                           `Tank and clutch effects` = wf_zf_clutch),
                       tls, by = "oxygen", lethal = FALSE)
 # Hyperoxia minus normoxia per posterior draw: median, 2.5% and 97.5% quantiles, pMCMC
 zf_tank_diff <- lapply(zf_tank_tls, function(t) sapply(c("z", "CTmax"), function(q) {
@@ -2118,6 +2142,9 @@ zf_tank_tab <- data.frame(
   dz    = sapply(zf_tank_diff, function(m) sprintf("%.1f [%.1f, %.1f]", m["med", "z"], m["lo", "z"], m["hi", "z"])),
   dct   = sapply(zf_tank_diff, function(m) sprintf("%.2f [%.2f, %.2f]", m["med", "CTmax"], m["lo", "CTmax"], m["hi", "CTmax"])))
 names(zf_tank_tab)[2:3] <- c("$\\Delta z$ (°C)", "$\\Delta CT_{max_{1hr}}$ (°C)")
+# The text says the clutch model leaves both contrasts unresolved
+stopifnot("clutch model: both oxygen contrasts include zero" =
+            all(zf_tank_diff[["Tank and clutch effects"]]["lo", ] < 0 & zf_tank_diff[["Tank and clutch effects"]]["hi", ] > 0))
 # The no-tank contrast in z, worded as in the results text below
 zf_dz_notank_txt <- with(as.list(zf_tank_diff[["No tank effect"]][, "z"]), sprintf(
   "%.1f [%.1f, %.1f] °C, pMCMC %s", med, lo, hi,
@@ -2448,9 +2475,16 @@ plot_heat_injury(aphid_hi)
   dplyr::group_by(species) |>
   dplyr::slice_tail(n = 1) |>
   dplyr::select(species, surv_median, surv_lower, surv_upper)
+# Fitted lower asymptote (shared by the three species), from the model's bounded scale
+.aphid_low <- brms::posterior_epred(get_brmsfit(wf_aphid), nlpar = "low", re_formula = NA,
+                                    newdata = get_brmsfit(wf_aphid)$data[1, , drop = FALSE])
+aphid_low_med <- stats::median(.aphid_low)
+# The text says end-of-June survival sits at the lower asymptote in all three species
+stopifnot("aphid end-of-June survival is at the lower asymptote" =
+            all(abs(.aphid_surv_end$surv_median - aphid_low_med) < 0.005))
 ```
 
-The accumulated injury and end-of-window survival differ across species in line with their thermal limits, and the same single call would map the south-to-north climate gradient (Wuhan hottest, Beijing coolest) onto a corresponding gradient in projected survival — the link @li2023 draw between thermal tolerance and field abundance.
+The accumulated injury differs across species in line with their thermal limits. By the end of June, predicted survival has fallen to the model's lower asymptote in all three species (`r sprintf("%.1f", 100 * aphid_low_med)`%), so the species differ in when survival collapses, not in where it ends. The trace peaks at `r sprintf("%.1f", max(aphid_trace$temp))` °C and the coolest assay temperature was `r min(aphid_std$temp)` °C, so most of this injury comes from the TDT line extrapolated below the tested temperatures. The same single call would map the south-to-north climate gradient (Wuhan hottest, Beijing coolest) onto a corresponding gradient in projected survival — the link @li2023 draw between thermal tolerance and field abundance.
 
 # **Case Study 3: Snow gum leaf PSII — light vs dark recovery** {#sec-leaves}
 
@@ -2618,6 +2652,22 @@ leaf_z_dark      <- .lg("Dark",  "z");     leaf_z_light     <- .lg("Light", "z")
     p = 2 * min(mean(d > 0), mean(d < 0)))
 }
 leaf_dct <- .leaf_con("CTmax"); leaf_dz <- .leaf_con("z")
+# Light minus Dark in retained PSII function itself: population-level fitted values (no plant,
+# run or array effects), averaged over the tested temperature-by-duration combinations.
+.leaf_fit   <- get_brmsfit(wf_leaf)
+.leaf_cells <- unique(.leaf_fit$data[, c("logd", "temp_c")])
+.leaf_nd    <- rbind(cbind(.leaf_cells, recovery = "Dark"), cbind(.leaf_cells, recovery = "Light"))
+.leaf_nd$recovery <- factor(.leaf_nd$recovery, levels = levels(.leaf_fit$data$recovery))
+.leaf_ep    <- brms::posterior_epred(.leaf_fit, newdata = .leaf_nd, re_formula = NA)
+.leaf_fn    <- rowMeans(.leaf_ep[, nrow(.leaf_cells) + seq_len(nrow(.leaf_cells)), drop = FALSE] -
+                        .leaf_ep[, seq_len(nrow(.leaf_cells)), drop = FALSE])
+leaf_dfn     <- c(med = stats::median(.leaf_fn), lo = stats::quantile(.leaf_fn, .025, names = FALSE),
+                  hi = stats::quantile(.leaf_fn, .975, names = FALSE),
+                  p = 2 * min(mean(.leaf_fn > 0), mean(.leaf_fn < 0)))
+leaf_n_cells <- nrow(.leaf_cells)
+# The text says light lowered retained function overall, while neither thermal-limit contrast is resolved
+stopifnot("light lowers retained function overall" = leaf_dfn[["hi"]] < 0,
+          "CTmax and z contrasts include zero" = leaf_dct[2] < 0 && leaf_dct[3] > 0 && leaf_dz[2] < 0 && leaf_dz[3] > 0)
 .fmt_con <- function(v) sprintf("%.1f [%.1f, %.1f] °C (pMCMC %s)", v[1], v[2], v[3],
                                 if (v["p"] < 0.001) "< .001" else
                                   paste("=", sub("^0", "", sprintf("%.2f", v["p"]))))
@@ -2654,7 +2704,7 @@ leaf_dct_plant <- c(med = stats::median(.d), stats::quantile(.d, c(.025, .975), 
                     p = 2 * min(mean(.d > 0), mean(.d < 0)))
 ```
 
-The point estimates of $CT_{max_{1hr}}$ follow the direction @arnold_psii_2026 report, `r round(leaf_ctmax_light, 1)` °C after 90 min of post-heat light against `r round(leaf_ctmax_dark, 1)` °C after dark recovery; $z$ is `r round(leaf_z_light, 1)` °C and `r round(leaf_z_dark, 1)` °C. Both are lower under light (Light − Dark: `r .fmt_con(leaf_dct)` for $CT_{max_{1hr}}$ and `r .fmt_con(leaf_dz)` for $z$), but both intervals include zero. Arrays vary considerably (posterior median standard deviation of their $CT_{max}$ intercepts `r round(leaf_sd_array, 1)` °C, against `r round(leaf_sd_run, 1)` °C for heat runs), and each array carries only one recovery condition, so with arrays as the replicates these data do not resolve a light effect on either the tolerance limit or the sensitivity. Treating the six leaf sections on an array as independent replicates instead (the plant random effect alone) gives a Light − Dark difference in $CT_{max_{1hr}}$ of `r .fmt_con(leaf_dct_plant)`, an apparently clear light penalty: its precision comes from counting sections rather than arrays. The hierarchical model makes the unit of replication explicit. 
+The point estimates of $CT_{max_{1hr}}$ follow the direction @arnold_psii_2026 report, `r round(leaf_ctmax_light, 1)` °C after 90 min of post-heat light against `r round(leaf_ctmax_dark, 1)` °C after dark recovery; $z$ is `r round(leaf_z_light, 1)` °C and `r round(leaf_z_dark, 1)` °C. Both are lower under light (Light − Dark: `r .fmt_con(leaf_dct)` for $CT_{max_{1hr}}$ and `r .fmt_con(leaf_dz)` for $z$), but both intervals include zero. Arrays vary considerably (posterior median standard deviation of their $CT_{max}$ intercepts `r round(leaf_sd_array, 1)` °C, against `r round(leaf_sd_run, 1)` °C for heat runs), and each array carries only one recovery condition, so with arrays as the replicates these data do not resolve a light effect on either the tolerance limit or the sensitivity. Light did lower retained function overall. Averaged over the `r leaf_n_cells` tested temperature-by-duration combinations, the fitted Light − Dark difference in the proportion of function retained was `r sprintf("%.2f [%.2f, %.2f]", leaf_dfn[["med"]], leaf_dfn[["lo"]], leaf_dfn[["hi"]])` (pMCMC `r if (leaf_dfn[["p"]] < 0.001) "< .001" else paste("=", sub("^0", "", sprintf("%.3f", leaf_dfn[["p"]])))`), with arrays, runs and plants still in the model. So the data show that light reduces retained function, as @arnold_psii_2026 report, but not that these changes affect $CT_{max_{1hr}}$ or $z$. Treating the six leaf sections on an array as independent replicates instead (the plant random effect alone) gives a Light − Dark difference in $CT_{max_{1hr}}$ of `r .fmt_con(leaf_dct_plant)`, an apparently clear light penalty: its precision comes from counting sections rather than arrays. The hierarchical model makes the unit of replication explicit. 
 
 ## Retained PSII function curves with observed overlay {#sec-leaf-survival-curves}
 
@@ -2679,11 +2729,11 @@ plot_survival_curves(psc_leaf, observed = leaf_std, log_time = TRUE,
 
 ## Model fit: Bayesian $R^2$ {#sec-leaf-r2}
 
-Loss of PSII function is described by a single joint 4PL (Beta likelihood), so there is one model to report (@tbl-r2-leaf). `bayes_R2_tls()` wraps `brms::bayes_R2()` to return a tidy posterior median with its 95% credible interval for $R^2$.
+Loss of PSII function is described by a single joint 4PL (Beta likelihood), so there is one model to report (@tbl-r2-leaf). `bayes_R2_tls()` wraps `brms::bayes_R2()` to return a tidy posterior mean with its 95% credible interval for $R^2$.
 
 ```{r leaf-r2}
 #| label: tbl-r2-leaf
-#| tbl-cap: "Bayesian $R^2$ for the snow gum leaf PSII 4PL fit, from `bayes_R2_tls()` (a tidy wrapper around `brms::bayes_R2()`). Posterior median with 95% credible interval. brms scores the censored readings at their limit (0.1), so with censored zeros this $R^2$ is only a rough guide."
+#| tbl-cap: "Bayesian $R^2$ for the snow gum leaf PSII 4PL fit, from `bayes_R2_tls()` (a tidy wrapper around `brms::bayes_R2()`). Posterior mean with 95% credible interval. brms scores the censored readings at their limit (0.1), so with censored zeros this $R^2$ is only a rough guide."
 #| echo: true
 #| code-fold: show
 
@@ -2771,7 +2821,7 @@ The per-sex Bayesian $R^2$ for the two mortality fits:
 
 ```{r}
 #| label: tbl-r2-dros
-#| tbl-cap: "Bayesian $R^2$ for the per-sex *D. suzukii* mortality 4PL fits, via `bayes_R2_tls()` (a tidy wrapper around `brms::bayes_R2()`). Posterior median with 95% credible interval."
+#| tbl-cap: "Bayesian $R^2$ for the per-sex *D. suzukii* mortality 4PL fits, via `bayes_R2_tls()` (a tidy wrapper around `brms::bayes_R2()`). Posterior mean with 95% credible interval."
 #| echo: true
 #| code-fold: show
 
@@ -2943,7 +2993,7 @@ joint_sex_fit <- fit_4pl(std_sex, mid = ~ sex * temp_c, prior = priors_sex,
 summary(joint_sex_fit)
 ```
 
-This model took `r fit_time(joint_sex_fit)` to fit.
+This model took `r fit_time(joint_sex_fit)` to fit. `r diag_txt(diagnose_tdt_fit(joint_sex_fit))`.
 
 We can also plot the model predictions and data out:
 
@@ -3098,7 +3148,7 @@ tls_sex_table_abs <- tls_sex_summary_abs |>
 tinytable::tt(tls_sex_table_abs, escape = TRUE)
 ```
 
-The two `tls()` calls reproduce the by-hand calculations: the relative-threshold summary (@tbl-dros-sex-joint) matches the relative columns of @tbl-dros-sex-byhand, and the absolute-threshold summary (@tbl-dros-sex-joint-abs) matches the absolute columns. Relative and absolute estimates barely differ here because the fitted asymptotes change little with temperature, so the asymmetry correction is nearly constant; `tls()` additionally returns $T_{crit}$, which is similar under both thresholds.
+The two `tls()` calls reproduce the by-hand calculations: the relative-threshold summary (@tbl-dros-sex-joint) matches the relative columns of @tbl-dros-sex-byhand, and the absolute-threshold summary (@tbl-dros-sex-joint-abs) matches the absolute columns. Relative and absolute estimates barely differ here because the curves are steep (large $k$), so the asymmetry correction is small at every temperature. `tls()` additionally returns $T_{crit}$, which is similar under both thresholds.
 
 ```{r}
 #| label: dros-sex-joint-contrast
@@ -3188,6 +3238,82 @@ tinytable::tt(dplyr::bind_rows(cmp_models, cmp_orsted), escape = TRUE)
 ```
 
 All three parameterisations give effectively the same per-sex $z$ and $CT_{max_{4hr}}$ — whether each sex is fit separately, or compared in one joint model with `sex` on the midpoint or placed directly on $CT_{max}$ and $z$ — and all sit close to the values reported by @orsted_suzukii_2024.
+
+## Does the mortality model need an assay-temperature term? {#sec-dros-mort-temp}
+
+The heat-coma and fertility models in the next section include a random intercept for assay temperature on the thermal limit (@sec-dros-coma-temp, @sec-dros-fertility). The mortality models above do not, because we did not know which exposures were run together. Here we check that choice. We add the same two terms to the direct-form sex model, one deviation for each assay temperature shared by the sexes and one for each temperature × sex group. We also add a random intercept for assay temperature to each per-sex model.
+
+```{r}
+#| label: dros-mort-temp-fits
+#| echo: true
+#| cache: false
+#| code-fold: show
+# Assay temperature as a factor, alone and crossed with sex, for random intercepts on CTmax
+std_sex$temp_f   <- factor(std_sex$temp)
+std_sex$temp_sex <- interaction(std_sex$temp, std_sex$sex, drop = TRUE)
+# Temperature deviations shared by the sexes
+mort_temp_fit <- fit_4pl(std_sex, ctmax = ~ 0 + sex + (1 | temp_f), z = ~ 0 + sex,
+                         low = ~ temp_c, k = ~ temp_c, up = ~ temp_c, t_ref = 60 * 4,
+                         chains = 4, iter = 3000, warmup = 1000, cores = 4, seed = 123,
+                         control = list(adapt_delta = 0.99), refresh = 0, silent = 2,
+                         file = file.path(models_dir, "fit_dsuzukii_mortality_sex_direct_temp"),
+                         file_refit = "on_change")
+# A separate deviation for each temperature x sex group
+mort_tempsex_fit <- fit_4pl(std_sex, ctmax = ~ 0 + sex + (1 | temp_sex), z = ~ 0 + sex,
+                            low = ~ temp_c, k = ~ temp_c, up = ~ temp_c, t_ref = 60 * 4,
+                            chains = 4, iter = 3000, warmup = 1000, cores = 4, seed = 123,
+                            control = list(adapt_delta = 0.99), refresh = 0, silent = 2,
+                            file = file.path(models_dir, "fit_dsuzukii_mortality_sex_direct_tempsex"),
+                            file_refit = "on_change")
+# The per-sex models with a random intercept for assay temperature on the midpoint
+std_mort_F$temp_f <- factor(std_mort_F$temp)
+std_mort_M$temp_f <- factor(std_mort_M$temp)
+mort_temp_F <- fit_4pl(std_mort_F, random_effects = "temp_f",
+                       chains = 4, iter = 8000, warmup = 4000, cores = 4, seed = 123,
+                       control = list(adapt_delta = 0.99, max_treedepth = 12), refresh = 0, silent = 2,
+                       file = file.path(models_dir, "fit_dsuzukii_mortality_4pl_F_temp"),
+                       file_refit = "on_change")
+mort_temp_M <- fit_4pl(std_mort_M, random_effects = "temp_f",
+                       chains = 4, iter = 8000, warmup = 4000, cores = 4, seed = 123,
+                       control = list(adapt_delta = 0.99, max_treedepth = 12), refresh = 0, silent = 2,
+                       file = file.path(models_dir, "fit_dsuzukii_mortality_4pl_M_temp"),
+                       file_refit = "on_change")
+```
+
+`r diag_txt(dplyr::bind_rows(diagnose_tdt_fit(mort_temp_fit), diagnose_tdt_fit(mort_tempsex_fit), diagnose_tdt_fit(mort_temp_F), diagnose_tdt_fit(mort_temp_M)))` across the four models.
+
+```{r}
+#| label: dros-mort-temp-check
+#| echo: true
+#| cache: false
+#| warning: false
+#| code-fold: show
+# Change in expected log predictive density (PSIS-LOO) from adding each term
+mort_gain <- list(shared  = .elpd_gain(mort_temp_fit,    joint_sex_direct),
+                  tempsex = .elpd_gain(mort_tempsex_fit, joint_sex_direct),
+                  female  = .elpd_gain(mort_temp_F,      wf_dros_mort_F),
+                  male    = .elpd_gain(mort_temp_M,      wf_dros_mort_M))
+# z and CTmax after a 4-h exposure (absolute 50% threshold) with a deviation for each temperature x sex group
+mort_tempsex_tls <- tls(mort_tempsex_fit, by = "sex", target_surv = "absolute", t_ref = 60 * 4)
+.mort_diff <- function(q) {
+  w <- tidyr::pivot_wider(dplyr::select(dplyr::filter(mort_tempsex_tls$draws, quantity == q), .draw, sex, value),
+                          names_from = sex, values_from = value)
+  d <- w$M - w$F; d <- d[is.finite(d)]
+  sprintf("%.2f [%.2f, %.2f]", stats::median(d), stats::quantile(d, 0.025), stats::quantile(d, 0.975))
+}
+mort_tempsex_dz <- .mort_diff("z"); mort_tempsex_dct <- .mort_diff("CTmax")
+# How much wider the 95% intervals of z and CTmax are with the term than without it
+.mort_w <- function(x) { x <- x[x$quantity %in% c("z", "CTmax"), ]; x <- x[order(x$sex, x$quantity), ]; x$upper - x$lower }
+mort_width_ratio <- .mort_w(mort_tempsex_tls$summary) / .mort_w(direct_yls_dros$summary)
+# The text below reads these comparisons with the rule of the curve comparison: a model is
+# clearly better only if it is ahead by more than 4 units and by more than twice the SE.
+.clear <- function(g) g[["gain"]] > 4 && g[["gain"]] > 2 * g[["se"]]
+stopifnot("joint model: neither temperature term is clearly better" = !.clear(mort_gain$shared) && !.clear(mort_gain$tempsex),
+          "per-sex models: the term is clearly better for males only" = .clear(mort_gain$male) && !.clear(mort_gain$female),
+          "intervals are wider with the term" = all(mort_width_ratio > 1))
+```
+
+In the sex model, a temperature term shared by the sexes changed the expected log predictive density by `r .fmt_gain(mort_gain$shared)`, and a separate deviation for each temperature × sex group by `r .fmt_gain(mort_gain$tempsex)`. Neither is clearly better than the model without a term (@sec-curve-comparison). In the per-sex models, the term was supported for males (`r .fmt_gain(mort_gain$male)`) but not for females (`r .fmt_gain(mort_gain$female)`). With a deviation for each temperature × sex group, the 95% intervals of $z$ and $CT_{max_{4hr}}$ were `r sprintf("%.1f", min(mort_width_ratio))` to `r sprintf("%.1f", max(mort_width_ratio))` times as wide as without the term. The sex differences stayed unresolved (male − female $\Delta z$ = `r mort_tempsex_dz` °C and $\Delta CT_{max_{4hr}}$ = `r mort_tempsex_dct` °C). Adding the term therefore widens the intervals without changing a conclusion. As such, we kept the models without it as the main mortality analysis though credible intervals might be anticonservative.
 
 # **Case Study 4.2: Vinegar fly (*Drosophila suzukii*): Analysing sublethal measures** {#sec-sublethal-dros}
 The *Drosophila* dataset also includes two sublethal endpoints: heat-coma time and reproductive output.
@@ -3918,7 +4044,7 @@ fert_in   <- mean(fert_obs >= apply(fert_yrep, 2, stats::quantile, 0.025) &
 fert_dead_rep <- table(factor(dsuzukii$sex[dsuzukii$dead == 1 & dsuzukii$prod > 0], levels = c("F", "M")))
 ```
 
-The temperature × sex term is better supported than a shared term (`r with(fert_cmp[fert_cmp$model == "Temperature, shared by sexes", ], sprintf("%.1f, SE %.1f", -elpd_diff, se_diff))`) or no term (`r with(fert_cmp[fert_cmp$model == "No temperature term", ], sprintf("%.1f, SE %.1f", -elpd_diff, se_diff))`), although with fewer than 100 observations these SEs may be too small. It mainly absorbs the females at 36 °C, whose survival and fertility were low even after the shortest exposures. Of the `r nrow(fert_panel)` observed counts (`r sum(fert_panel$n_total)` surviving flies), `r round(100 * fert_in)`% fall inside their 95% posterior predictive intervals, a weak check because the cells hold few flies. With this term, TFL~50~ after 4 h is `r with(fert_tempsex_sum[fert_tempsex_sum$sex == "F", ], sprintf("%.1f [%.1f, %.1f]", median, lower, upper))` °C for females and `r with(fert_tempsex_sum[fert_tempsex_sum$sex == "M", ], sprintf("%.1f [%.1f, %.1f]", median, lower, upper))` °C for males (female − male `r sprintf("%.2f [%.2f, %.2f]", median(fert_tempsex_d), quantile(fert_tempsex_d, 0.025), quantile(fert_tempsex_d, 0.975))` °C, pMCMC = `r sprintf("%.2f", 2 * min(mean(fert_tempsex_d > 0), mean(fert_tempsex_d < 0)))`). These are close to the 4-hour lethal limits of the joint mortality model (`r with(tls_sex_summary_abs[tls_sex_summary_abs$quantity == "CTmax" & tls_sex_summary_abs$sex == "F", ], sprintf("%.1f", median))` °C for females and `r with(tls_sex_summary_abs[tls_sex_summary_abs$quantity == "CTmax" & tls_sex_summary_abs$sex == "M", ], sprintf("%.1f", median))` °C for males; @sec-lethal-dros), so heat sterilises surviving flies at about the same temperatures at which it kills them. Because the limit is measured on survivors, it leaves out the `r sum(fert_dead_rep)` flies that produced offspring but were dead two days after exposure (`r fert_dead_rep[["M"]]` males and `r fert_dead_rep[["F"]]` females).
+The temperature × sex term is better supported than a shared term (`r with(fert_cmp[fert_cmp$model == "Temperature, shared by sexes", ], sprintf("%.1f, SE %.1f", -elpd_diff, se_diff))`) or no term (`r with(fert_cmp[fert_cmp$model == "No temperature term", ], sprintf("%.1f, SE %.1f", -elpd_diff, se_diff))`), although with fewer than 100 observations these SEs may be too small. It mainly absorbs the females at 36 °C, whose survival and fertility were low even after the shortest exposures. Of the `r nrow(fert_panel)` observed counts (`r sum(fert_panel$n_total)` surviving flies), `r round(100 * fert_in)`% fall inside their 95% posterior predictive intervals, a weak check because the cells hold few flies. With this term, TFL~50~ after 4 h is `r with(fert_tempsex_sum[fert_tempsex_sum$sex == "F", ], sprintf("%.1f [%.1f, %.1f]", median, lower, upper))` °C for females and `r with(fert_tempsex_sum[fert_tempsex_sum$sex == "M", ], sprintf("%.1f [%.1f, %.1f]", median, lower, upper))` °C for males (female − male `r sprintf("%.2f [%.2f, %.2f]", median(fert_tempsex_d), quantile(fert_tempsex_d, 0.025), quantile(fert_tempsex_d, 0.975))` °C, pMCMC = `r sprintf("%.2f", 2 * min(mean(fert_tempsex_d > 0), mean(fert_tempsex_d < 0)))`). These are close to the 4-hour lethal limits of the joint mortality model (`r with(tls_sex_summary_abs[tls_sex_summary_abs$quantity == "CTmax" & tls_sex_summary_abs$sex == "F", ], sprintf("%.1f", median))` °C for females and `r with(tls_sex_summary_abs[tls_sex_summary_abs$quantity == "CTmax" & tls_sex_summary_abs$sex == "M", ], sprintf("%.1f", median))` °C for males; @sec-lethal-dros), so heat sterilises surviving flies at about the same temperatures at which it kills them. Because the limit is measured on survivors, it leaves out the `r sum(fert_dead_rep)` flies that produced offspring but were dead two days after exposure (`r fert_dead_rep[["M"]]` males and `r fert_dead_rep[["F"]]` females). Fertility can also only be scored where flies survive. Of the `r nrow(dplyr::filter(mort_dros, time > 0))` temperature-by-duration-by-sex groups, `r nrow(dplyr::filter(mort_dros, time > 0)) - nrow(fert_panel)` had no survivors and a further `r sum(fert_panel$n_total <= 5)` had five or fewer. At the longest exposures the fertile share therefore rests on few flies, and TFL~50~ sits near the lethal limit partly because death truncates the fertility curve.
 
 # **Comparisons with other dose-response models** {#sec-curve-comparison}
 
@@ -6123,7 +6249,9 @@ case_contrasts <- list(
   zf_fit_md5 = unname(tools::md5sum(file.path(models_dir, "zf_oxygen_tank.rds"))),
   # Snow gum: light vs dark recovery, limit and sensitivity
   sg_ct = .tlsdiff(leaf_tls$draws, "recovery", "CTmax", "Light", "Dark"),
-  sg_z  = .tlsdiff(leaf_tls$draws, "recovery", "z",     "Light", "Dark")
+  sg_z  = .tlsdiff(leaf_tls$draws, "recovery", "z",     "Light", "Dark"),
+  # Light minus Dark in retained function, averaged over the tested combinations (leaf-facts chunk)
+  sg_fn = leaf_dfn
 )
 # Vinegar fly: sex contrast (male - female) within the joint model, on the same
 # draws as the Figure 4d panel.
