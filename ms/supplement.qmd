@@ -1555,7 +1555,7 @@ The same `fit_4pl()` fit, read through `tls()` and the `derive_*()` primitives, 
 
 ## Heat injury accumulation and survival under a fluctuating trace
 
-TLS models can translate dynamic field temperatures into predicted heat-injury (HI) accumulation toward a threshold such as $LT_{50}$ [@jorgensen_unifying_2021; @orsted_finding_2022; @arnold_thermal_2025; @noble2026; @rezende_drosophila_mortality_2020]. The joint 4PL posterior propagates uncertainty in $z$ and $CT_{max_{1hr}}$ through the HI integral and uses the fitted surface to predict survival fraction $S_{\text{pred}}(t)$ along the same trajectory (the predicted-survival relation, Equations 9–10 of the manuscript). `predict_heat_injury()` returns both trajectories in one call.
+TLS models can translate dynamic field temperatures into predicted heat-injury (HI) accumulation toward a threshold such as $LT_{50}$ [@jorgensen_unifying_2021; @orsted_finding_2022; @arnold_thermal_2025; @noble2026; @rezende_drosophila_mortality_2020]. The joint 4PL posterior propagates uncertainty in $z$ and $CT_{max_{1hr}}$ through the HI integral and uses the fitted surface to predict survival fraction $S_{\text{pred}}(t)$ along the same trajectory (the predicted-survival relation, Equations 11–12 of the manuscript). `predict_heat_injury()` returns both trajectories in one call.
 
 ### A simulated temperature profile across 5 days
 
@@ -1601,7 +1601,7 @@ ggplot2::ggplot(hi_trace, ggplot2::aes(time, temp)) +
 
 ### Posterior HI and survival via `predict_heat_injury()`
 
-`predict_heat_injury()` takes a temperature trace plus a fitted workflow, propagates the full posterior of $(\text{low}, \text{up}, k, \beta_0, \beta_1)$ through the HI integral, and returns the median and 95% credible band of cumulative HI and predicted survival at every time point. We supply `T_c` to enforce zero damage accumulation below the threshold (matching the heat-injury integral, Equation 8 of the manuscript). The model time units here are minutes (because `standardize_data()` was called with `duration_unit = "minutes"`), so the trace's `time` is in hours and damage rates are computed accordingly internally.
+`predict_heat_injury()` takes a temperature trace plus a fitted workflow, propagates the full posterior of $(\text{low}, \text{up}, k, \beta_0, \beta_1)$ through the HI integral, and returns the median and 95% credible band of cumulative HI and predicted survival at every time point. We supply `T_c` to enforce zero damage accumulation below the threshold (matching the heat-injury integral, Equation 10 of the manuscript). The model time units here are minutes (because `standardize_data()` was called with `duration_unit = "minutes"`), so the trace's `time` is in hours and damage rates are computed accordingly internally.
 
 ```{r hi-predict}
 #| label: hi-predict
@@ -1643,7 +1643,7 @@ By the end of day 5 the posterior median HI is `r round(tail(hi$summary$hi_media
 
 ## Validation: recovering known doses {#sec-hi-validation}
 
-Before trusting `predict_heat_injury()` on real field data, we validate it against analytical truth on three reference traces with known thermal loads. `make_temperature_scenarios()` builds the traces; `planted_dose_from_trace()` implements the classical HI integral (Equation 8 of the manuscript) directly given known `z` and `CTmax_1hr`. Posterior medians from `predict_heat_injury()` should sit near the analytical truth, and the 95% credible intervals should cover it.
+Before trusting `predict_heat_injury()` on real field data, we validate it against analytical truth on three reference traces with known thermal loads. `make_temperature_scenarios()` builds the traces; `planted_dose_from_trace()` implements the classical HI integral (Equation 10 of the manuscript) directly given known `z` and `CTmax_1hr`. Posterior medians from `predict_heat_injury()` should sit near the analytical truth, and the 95% credible intervals should cover it.
 
 ```{r hi-validation}
 #| label: hi-validation
@@ -1728,10 +1728,10 @@ The manuscript examples use the following model specifications:
 - **Cereal aphids**: lethal survival counts were fit with a beta-binomial 4PL, placing species directly on $CT_{max_{1hr}}$ and $z$ (`ctmax = ~ 0 + species`, `z = ~ 0 + species`), with a temperature slope on the steepness and shared asymptotes (`k = ~ temp_c`, `up = ~ 1`, `low = ~ 1`). No random effects were included. We did not know which vials were exposed together, so we assumed they were independent. The fitted species-specific posterior was then projected under the unmodified Wuhan May-June 2016 air-temperature trace with `predict_heat_injury(by = "species")`.
 - **Zebrafish oxygen experiment**: We fit lethal survival counts with a beta-binomial 4PL and placed oxygen treatment directly on $CT_{max_{1hr}}$ and $z$ (`ctmax = ~ 0 + oxygen + (1 | gr(tank, by = oxygen))`, `z = ~ 0 + oxygen`). Larvae from several clutches shared each exposure tank, so we added a random intercept for tank on $CT_{max}$. Normoxic tanks varied more than hyperoxic tanks, so each oxygen level has its own tank standard deviation. We identified tanks from each exposure's temperature, oxygen level, duration and measured tank conditions, and we removed duplicate rows in the published data. We let the lower asymptote differ by oxygen but not temperature (`low = ~ 0 + oxygen`) and shared the upper asymptote and steepness (`up = ~ 1`, `k = ~ 1`). Hyperoxia had no benign-temperature control, so we report $z$ and $CT_{max}$ but not $T_{crit}$ (`lethal = FALSE`).
 - **Snow gum PSII**: retained photosystem-II function was fit as a continuous proportion with a Beta likelihood, with zero readings left-censored at 0.1 (`detection_limit = 0.1`). Recovery treatment was placed directly on $CT_{max_{1hr}}$ and $z$, with random intercepts on $CT_{max}$ for plant, heat run and array, the unit to which recovery was applied (`ctmax = ~ 0 + recovery + (1 | plant) + (1 | run) + (1 | array)`, `z = ~ 0 + recovery`). The asymptotes and steepness each have their own intercept and temperature slope for each recovery treatment. Because this endpoint is sublethal, we report $z$ and $CT_{max}$ but not $T_{crit}$.
-- **Vinegar fly mortality**: mortality counts were fit with beta-binomial 4PLs. We fit separate sex-specific models for comparison with @orsted_suzukii_2024 and a joint midpoint model with sex and its temperature interaction on `mid` (`mid = ~ sex * temp_c`) to test sex differences. We also compare these with a direct parameterisation. The separate-fit comparison with @orsted_suzukii_2024 uses the absolute LT50 threshold and a 4-hour reference exposure; the joint-model sex contrasts reported in the manuscript use the same absolute threshold and 4-hour reference. The heat-injury forecasts use the relative threshold from the sex-specific lethal fits and the shaded Rennes microclimate trace from the @orsted_suzukii_2024 NicheMapR [@kearney2017] workflow. No random effects for batches were included. We did not know which temperature-by-duration groups were run together, so we assumed they were independent. @sec-dros-mort-temp checks this choice against models with a random intercept for assay temperature.
+- **Vinegar fly mortality**: mortality counts were fit with beta-binomial 4PLs. We fit separate sex-specific models for comparison with @orsted_suzukii_2024. To test sex differences, we fit one model for both sexes that places sex directly on $CT_{max_{4hr}}$ and $z$ (`ctmax = ~ 0 + sex`, `z = ~ 0 + sex`), with temperature slopes on the asymptotes and steepness (`low = ~ temp_c`, `up = ~ temp_c`, `k = ~ temp_c`). We also show the equivalent midpoint model, with sex and its temperature interaction on `mid` (`mid = ~ sex * temp_c`), which gives the same estimates (@tbl-dros-sex-compare). The separate-fit comparison with @orsted_suzukii_2024 uses the absolute LT50 threshold and a 4-hour reference exposure; the sex contrasts reported in the manuscript come from the direct-form model and use the same absolute threshold and 4-hour reference. The heat-injury forecasts use the relative threshold from the sex-specific lethal fits and the shaded Rennes microclimate trace from the @orsted_suzukii_2024 NicheMapR [@kearney2017] workflow. No random effects for batches were included. We did not know which temperature-by-duration groups were run together, so we assumed they were independent. @sec-dros-mort-temp checks this choice against models with a random intercept for assay temperature.
 - **Vinegar fly sublethal endpoints**: heat coma (the proportion of flies still awake after each exposure) and fertility (the proportion of surviving flies that produced any offspring) were fit with beta-binomial 4PLs that place sex directly on the thermal limit and $z$ (`ctmax = ~ 0 + sex`, `z = ~ 0 + sex`), with temperature effects on the asymptotes and steepness (`low = ~ temp_c`, `up = ~ temp_c`, `k = ~ temp_c`). Each includes a random intercept for assay temperature on the limit, shared by the sexes for heat coma (`(1 | temp_f)`, because an offset at one assay temperature would affect both sexes; LOO could not separate it from per-sex deviations, @sec-dros-coma-temp) and separate for each temperature × sex group for fertility (`(1 | temp_sex)`, preferred by LOO, @sec-dros-fertility). Both limits are read at the absolute 50% threshold after a 4-hour exposure. @sec-sublethal-dros also fits a censored log-time regression to heat coma and a hurdle model to productivity.
 
-The exact formulas, sampler settings and diagnostics are shown in the code chunks for each case study. All case-study 4PL models use the default priors of `bayesTLS`. @sec-prior-sensitivity describes and tests those of the direct form, which the zebrafish, aphid and snow gum models use. The vinegar-fly mortality models use the midpoint form, whose default priors sit on the midpoint and its temperature slope instead of on $\log z$ and $CT_{max}$ (see `make_4pl_priors()`). The censored log-time and hurdle models in @sec-sublethal-dros use the priors given in their code, or `brms` defaults where none are given. Note that we suppress the intercept in the main grouped models (`~ 0 + group`) because it makes the priors easier to set. This coding gives each group its own $CT_{max}$ and $z$, so we can apply the same weakly-informative prior to every group. The alternative (`~ 1 + group`) instead estimates one reference group's values plus the *differences* of the other groups from it, which would place a different prior on the reference group than on the rest. This is a parameterisation choice, not a requirement for identifiability — `tls()` recovers the same per-group quantities under either coding. The aphid example uses the package's default four-chain sampler settings, and the zebrafish example the same except for brms's default maximum tree depth of 10. The snow gum, vinegar-fly and sublethal-extension models use the longer or more conservative settings annotated beside each fit.
+The exact formulas, sampler settings and diagnostics are shown in the code chunks for each case study. All case-study 4PL models use the default priors of `bayesTLS`. @sec-prior-sensitivity describes and tests those of the direct form, which the zebrafish, aphid, snow gum and two-sex vinegar-fly mortality models use. The sex-specific vinegar-fly mortality models use the midpoint form, whose default priors sit on the midpoint and its temperature slope instead of on $\log z$ and $CT_{max}$ (see `make_4pl_priors()`). The censored log-time and hurdle models in @sec-sublethal-dros use the priors given in their code, or `brms` defaults where none are given. Note that we suppress the intercept in the main grouped models (`~ 0 + group`) because it makes the priors easier to set. This coding gives each group its own $CT_{max}$ and $z$, so we can apply the same weakly-informative prior to every group. The alternative (`~ 1 + group`) instead estimates one reference group's values plus the *differences* of the other groups from it, which would place a different prior on the reference group than on the rest. This is a parameterisation choice, not a requirement for identifiability — `tls()` recovers the same per-group quantities under either coding. The aphid example uses the package's default four-chain sampler settings, and the zebrafish example the same except for brms's default maximum tree depth of 10. The snow gum, vinegar-fly and sublethal-extension models use the longer or more conservative settings annotated beside each fit.
 
 All case-study models were fitted on a laptop with an Apple M1 Max processor (10 cores, 32 GB RAM), running four chains in parallel. Each case study gives its fitting time: the warm-up plus sampling time of the slowest chain, excluding model compilation. Each case study also reports sampling diagnostics from `diagnose_tdt_fit()`, for which healthy values are R-hat below 1.01, bulk and tail effective sample sizes above 400 and no divergent transitions, and a posterior predictive check, which compares the observed data with 100 datasets simulated from the posterior [@gabry_viz_2019].
 
@@ -1774,9 +1774,9 @@ While the log-logistic makes the clearest connection to the TDT literature, and 
 
 To connect these curves to the TLS framework, we must distinguish their standard location from their midpoint. In column 2, $\theta$ marks the inflection point, where the curve is steepest on the $\log_{10}$-time axis. We define $\text{mid}$ as the $\log_{10}$-time at which survival lies halfway between the asymptotes (column 3). These points coincide for log-logistic and log-normal curves. For Weibull curves, the inflection occurs after approximately 63% (type 1) or 37% (type 2) of the drop from $\text{up}$ to $\text{low}$, placing $\theta$ about $0.367/k$ above or below $\text{mid}$, respectively. Switching the outer exponential from base $e$ to base 2 and shifting the location accordingly gives the midpoint forms without changing the curves (@fig-alt-kernels a). `bayesTLS` fits the midpoint forms, so $\text{mid}(T)$ is the relative $\log_{10}t_{50}$ for every curve and needs no further adjustment.
 
-Column 4 expresses $\text{mid}(T)$ as the TDT line, allowing us to estimate relative $CT_{max}$ and $z$ directly (Equation 7 of the manuscript). Using the standard Weibull location instead shifts the line by approximately $0.367/k$, changing $CT_{max}$. If $k$ also varies with temperature, the offset varies too, so a straight-line fit can give a different $z$ (@fig-alt-kernels c). Log-logistic and log-normal curves need no location adjustment.
+Column 4 expresses $\text{mid}(T)$ as the TDT line, allowing us to estimate relative $CT_{max}$ and $z$ directly (Equation 9 of the manuscript). Using the standard Weibull location instead shifts the line by approximately $0.367/k$, changing $CT_{max}$. If $k$ also varies with temperature, the offset varies too, so a straight-line fit can give a different $z$ (@fig-alt-kernels c). Log-logistic and log-normal curves need no location adjustment.
 
-Columns 5 and 6 give relative and absolute $\log_{10}t_{50}$, respectively. The relative value is $\text{mid}(T)$; the absolute value adds a correction obtained by solving $p = 0.5$, provided $\text{low} < 0.5 < \text{up}$. For every curve, the correction vanishes when $\text{low} + \text{up} = 1$. A correction that stays constant across temperatures leaves $z$ unchanged and shifts $CT_{max}$ by $z$ times the correction (Equation 5 of the manuscript). Otherwise, we solve the fitted curve for the target survival probability at each temperature. `tls(target_surv = "absolute")` performs this calculation for all four curves, using the fitted curve's correction in column 6. For the log-logistic, this is the correction in Equation 4 of the manuscript (derived in @sec-ms-derive). Replacing 0.5 with another survival probability gives other thresholds (Equation 6 of the manuscript).
+Columns 5 and 6 give relative and absolute $\log_{10}t_{50}$, respectively. The relative value is $\text{mid}(T)$; the absolute value adds a correction obtained by solving $p = 0.5$, provided $\text{low} < 0.5 < \text{up}$. For every curve, the correction vanishes when $\text{low} + \text{up} = 1$. A correction that stays constant across temperatures leaves $z$ unchanged and shifts $CT_{max}$ by $z$ times the correction (Equation 7 of the manuscript). Otherwise, we solve the fitted curve for the target survival probability at each temperature. `tls(target_surv = "absolute")` performs this calculation for all four curves, using the fitted curve's correction in column 6. For the log-logistic, this is the correction in Equation 6 of the manuscript (derived in @sec-ms-derive). Replacing 0.5 with another survival probability gives other thresholds (Equation 8 of the manuscript).
 
 Column 7 gives each curve's hazard, the instantaneous death rate among survivors, when $\text{low} = 0$ and $\text{up} = 1$ (@fig-alt-kernels b). @sec-alt-hazards expresses these hazards using $CT_{max}$ and $z$ and relates them to the dose-response curves.
 
@@ -1954,7 +1954,7 @@ top / pc + plot_layout(heights = c(1.1, 1))
 |                                             | at $\theta$: $p = \text{up} - (\text{up} - \text{low})/e$                                                               | $\theta = \text{mid} - 0.367/k$                                                                                               | $\text{mid}(T) = \log_{10} t_\text{ref} + \dfrac{CT_{max} - T}{z}$                                                               |                                          |                                                                                                       | $t_f \sim$ Fréchet (inverse Weibull)                                                         |
 +---------------------------------------------+-------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------------------------------------------+------------------------------------------+-------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------+
 
-: Four dose-response curves in the 4PL notation (manuscript Equation 2). Survival probability $p$ depends on exposure time $t$ and temperature $T$; $\text{low}$ and $\text{up}$ are the lower and upper survival limits, and $k$ controls steepness. Column 2 gives the standard forms [@ritz_ecotox_2010], with $\theta$ marking the steepest point on the $\log_{10}$-time axis. Column 3 uses $\text{mid}$, the $\log_{10}$-time when survival reaches $(\text{low} + \text{up})/2$; the Weibull location shift uses $-\ln(\ln 2) \approx 0.367$. Column 4 writes $\text{mid}(T)$ as the TDT line, giving relative $CT_{max}$ at reference time $t_\text{ref}$ and $z$ directly (manuscript Equation 7). Columns 5 and 6 give relative and absolute $\log_{10}t_{50}$. The absolute threshold requires $\text{low} < 0.5 < \text{up}$; its correction is zero when $\text{low} + \text{up} = 1$. Column 7 gives the hazard (instantaneous death rate among survivors) and death-time distribution when $\text{low} = 0$ and $\text{up} = 1$. For other limits, substitute $(p - \text{low})/(\text{up} - \text{low})$ for $p$ in the hazard formula, then multiply by $(p - \text{low})/p$. $\Phi$ is the standard normal cumulative distribution function, $\Phi^{-1}$ its inverse and $\phi$ its density. {#tbl-alt-kernels .column-page}
+: Four dose-response curves in the 4PL notation (manuscript Equation 2). Survival probability $p$ depends on exposure time $t$ and temperature $T$; $\text{low}$ and $\text{up}$ are the lower and upper survival limits, and $k$ controls steepness. Column 2 gives the standard forms [@ritz_ecotox_2010], with $\theta$ marking the steepest point on the $\log_{10}$-time axis. Column 3 uses $\text{mid}$, the $\log_{10}$-time when survival reaches $(\text{low} + \text{up})/2$; the Weibull location shift uses $-\ln(\ln 2) \approx 0.367$. Column 4 writes $\text{mid}(T)$ as the TDT line, giving relative $CT_{max}$ at reference time $t_\text{ref}$ and $z$ directly (manuscript Equation 9). Columns 5 and 6 give relative and absolute $\log_{10}t_{50}$. The absolute threshold requires $\text{low} < 0.5 < \text{up}$; its correction is zero when $\text{low} + \text{up} = 1$. Column 7 gives the hazard (instantaneous death rate among survivors) and death-time distribution when $\text{low} = 0$ and $\text{up} = 1$. For other limits, substitute $(p - \text{low})/(\text{up} - \text{low})$ for $p$ in the hazard formula, then multiply by $(p - \text{low})/p$. $\Phi$ is the standard normal cumulative distribution function, $\Phi^{-1}$ its inverse and $\phi$ its density. {#tbl-alt-kernels .column-page}
 
 ```{=openxml}
 <w:p><w:pPr><w:sectPr><w:pgSz w:w="15840" w:h="12240" w:orient="landscape"/><w:pgMar w:top="851" w:right="851" w:bottom="851" w:left="851" w:header="720" w:footer="720" w:gutter="0"/><w:lnNumType w:countBy="1" w:restart="continuous"/><w:cols w:space="720"/></w:sectPr></w:pPr></w:p>
@@ -1969,7 +1969,7 @@ top / pc + plot_layout(heights = c(1.1, 1))
 
 A survival curve and its hazard describe the same model. The curve gives the proportion surviving an exposure of duration $t$. The hazard, $h(t) = -\mathrm{d}\ln p/\mathrm{d}t$, gives the instantaneous death rate among survivors. With $\text{low} = 0$ and $\text{up} = 1$, the cumulative hazard is $-\ln p$, so either function determines the other. The four curves then describe log-logistic, log-normal, Weibull and Fréchet (inverse-Weibull) distributions of failure times. Fitting a curve therefore also specifies its hazard. The log-logistic matches @bullard2026, whose shape parameter is $k/\ln 10$ in our notation.
 
-Column 7 of @tbl-alt-kernels expresses each hazard through $p$. Below, we write them using the shared term $k(\log_{10} t - \text{mid}(T))$. Holding $k$ and the asymptotes fixed means temperature acts only through the midpoint. In the TDT form (Equation 7 of the manuscript),
+Column 7 of @tbl-alt-kernels expresses each hazard through $p$. Below, we write them using the shared term $k(\log_{10} t - \text{mid}(T))$. Holding $k$ and the asymptotes fixed means temperature acts only through the midpoint. In the TDT form (Equation 9 of the manuscript),
 
 $$
 \text{mid}(T) \;=\; \log_{10} t_\text{ref} + \frac{CT_{max}(t_\text{ref}) - T}{z},
@@ -2011,7 +2011,7 @@ $$
 
 **When shape changes with temperature.** If $k$ or the asymptotes vary with temperature, time rescaling alone no longer describes the curves. Relative $CT_{max}$ and $z$ still come from $\text{mid}(T)$. Absolute thresholds use the correction in column 6 at each temperature (@sec-joint-extend).
 
-**Predictions under changing temperatures.** We accumulate effective exposure time and evaluate the survival curve at that exposure (Equations 9 and 10 of the manuscript). Each step continues from the exposure already accumulated. Integrating the corresponding hazard gives the same predictions when both formulations track exposure history in the same way. `predict_heat_injury()` follows this approach and assumes by default that only the midpoint changes with temperature.
+**Predictions under changing temperatures.** We accumulate effective exposure time and evaluate the survival curve at that exposure (Equations 11 and 12 of the manuscript). Each step continues from the exposure already accumulated. Integrating the corresponding hazard gives the same predictions when both formulations track exposure history in the same way. `predict_heat_injury()` follows this approach and assumes by default that only the midpoint changes with temperature.
 
 **Counts or event times.** For survivors counted after a fixed exposure, we fit the dose-response curve to counts. For individual event times, we fit the same curve as a time-to-event model. Both retain $CT_{max}$ and $z$, as illustrated by the censored heat-coma regression (@sec-dros-coma).
 
@@ -3208,7 +3208,7 @@ diff_sex_z_joint  <- z_joint$F - z_joint$M
 pmcmc_sex_z_joint <- 2 * min(mean(diff_sex_z_joint > 0), mean(diff_sex_z_joint < 0))
 ```
 
-The joint model estimates the sex difference in $z$ more precisely than the separate fits (female − male: `r sprintf("%.2f", median(diff_sex_z_joint))` °C, 95% CI: `r sprintf("%.2f", quantile(diff_sex_z_joint, 0.025))` to `r sprintf("%.2f", quantile(diff_sex_z_joint, 0.975))` °C, against `r sprintf("%.2f", quantile(diff_sex_z, 0.025))` to `r sprintf("%.2f", quantile(diff_sex_z, 0.975))` °C from the separate fits; pMCMC = `r sprintf("%.2f", pmcmc_sex_z_joint)` and `r sprintf("%.2f", pmcmc_sex_z)`), because both sexes share the asymptotes, steepness and overdispersion, which are therefore estimated from all flies. The manuscript reports this joint-model contrast, and both analyses agree that the sexes do not differ detectably.
+The joint model estimates the sex difference in $z$ more precisely than the separate fits (female − male: `r sprintf("%.2f", median(diff_sex_z_joint))` °C, 95% CI: `r sprintf("%.2f", quantile(diff_sex_z_joint, 0.025))` to `r sprintf("%.2f", quantile(diff_sex_z_joint, 0.975))` °C, against `r sprintf("%.2f", quantile(diff_sex_z, 0.025))` to `r sprintf("%.2f", quantile(diff_sex_z, 0.975))` °C from the separate fits; pMCMC = `r sprintf("%.2f", pmcmc_sex_z_joint)` and `r sprintf("%.2f", pmcmc_sex_z)`), because both sexes share the asymptotes, steepness and overdispersion, which are therefore estimated from all flies. The manuscript reports the same contrast from the direct form of this joint model (next section), and all analyses agree that the sexes do not differ detectably.
 
 ## Fitting a model to compare $z$ and $CT_{max_{4hr}}$ between sexes directly - direct method
 
@@ -3238,6 +3238,8 @@ summary(joint_sex_direct)
  direct_yls_dros <- tls(joint_sex_direct, by = "sex", target_surv = "absolute", t_ref = 60 * 4)
 direct_joint_sex <- get_tls_est(direct_yls_dros)
 ```
+
+This model took `r fit_time(joint_sex_direct)` to fit. `r diag_txt(diagnose_tdt_fit(joint_sex_direct))`. Manuscript Figure 4d and the sex contrasts reported in the manuscript come from this model (@sec-ms-fig5).
 
 Now, we can compare the different model parameterisations with @orsted_suzukii_2024.
 
@@ -5776,11 +5778,11 @@ tinytable::tt(.sb_tab) |> tinytable::format_tt(escape = TRUE)
 
 # **Manuscript Figure 4: cross-case-study summary** {#sec-ms-fig5}
 
-This figure compiles the joint Bayesian 4PL posterior distributions of the TDT quantities ($z$ and $CT_{max}$) from the four case studies into a single multi-panel display. Every panel is a group comparison drawn from a single joint fit: three cereal-aphid species (panel a), snow gum under dark vs light post-heat recovery (panel b), zebrafish across two oxygen treatments (panel c), and the vinegar fly by sex (panel d). The $CT_{max}$ reference exposure follows each case study's own analysis — 1 h for aphids, snow gum, and zebrafish, 4 h for the vinegar fly — so the right-column strips are labelled $CT_{max_{1hr}}$ and $CT_{max_{4hr}}$ respectively; the panels carry independent x-axes, so the columns are not on a shared scale.
+This figure compiles the joint Bayesian 4PL posterior distributions of the TDT quantities ($z$ and $CT_{max}$) from the four case studies into a single multi-panel display. Every panel is a group comparison drawn from a single joint fit: zebrafish across two oxygen treatments (panel a), three cereal-aphid species (panel b), snow gum under dark vs light post-heat recovery (panel c), and the vinegar fly by sex (panel d). The $CT_{max}$ reference exposure follows each case study's own analysis — 1 h for aphids, snow gum, and zebrafish, 4 h for the vinegar fly — so the right-column strips are labelled $CT_{max_{1hr}}$ and $CT_{max_{4hr}}$ respectively; the panels carry independent x-axes, so the columns are not on a shared scale.
 
 ```{r ms-fig4-case-study-densities}
 #| label: fig-ms-fig5-case-study-densities
-#| fig-cap: "Manuscript Figure 4. Posterior distributions of thermal sensitivity $z$ (left of each panel) and the critical thermal limit $CT_{max}$ (right) from the joint Bayesian 4PL fits for four case studies: a) three cereal-aphid species (*Metopolophium dirhodum*, *Sitobion avenae*, *Rhopalosiphum padi*), b) snow gum (*Eucalyptus pauciflora*) leaf photosystem II function under dark vs 90-min-light post-heat recovery, c) zebrafish (*Danio rerio*) larvae under normoxia vs hyperoxia, and d) the vinegar fly (*Drosophila suzukii*) by sex. Filled ridges are the posterior densities, coloured by group; the black-outlined point and bar give the posterior median and 95% credible interval, also printed beside each ridge. The $CT_{max}$ reference exposure follows each study's own analysis: 1 h for aphids, snow gum, and zebrafish (relative midpoint threshold) and 4 h for the vinegar fly (absolute LT50, following @orsted_suzukii_2024). Within each panel the groups are fit jointly, so pairwise posterior contrasts are annotated as brackets labelled with the pMCMC (twice the smaller posterior tail probability of the difference; smaller values indicate stronger evidence the groups differ). Panels carry independent x-axes."
+#| fig-cap: "Manuscript Figure 4. Posterior distributions of thermal sensitivity $z$ (left of each panel) and the critical thermal limit $CT_{max}$ (right) from the joint Bayesian 4PL fits for four case studies: a) zebrafish (*Danio rerio*) larvae under normoxia vs hyperoxia, b) three cereal-aphid species (*Metopolophium dirhodum*, *Sitobion avenae*, *Rhopalosiphum padi*), c) snow gum (*Eucalyptus pauciflora*) leaf photosystem II function under dark vs 90-min-light post-heat recovery, and d) the vinegar fly (*Drosophila suzukii*) by sex. Filled ridges are the posterior densities, coloured by group; the black-outlined point and bar give the posterior median and 95% credible interval, also printed beside each ridge. The $CT_{max}$ reference exposure follows each study's own analysis: 1 h for aphids, snow gum, and zebrafish (relative midpoint threshold) and 4 h for the vinegar fly (absolute LT50, following @orsted_suzukii_2024). Within each panel the groups are fit jointly, so pairwise posterior contrasts are annotated as brackets labelled with the pMCMC (twice the smaller posterior tail probability of the difference; smaller values indicate stronger evidence the groups differ). Panels carry independent x-axes."
 #| fig-align: center
 #| out-width: "100%"
 #| cache: false
@@ -5812,10 +5814,12 @@ aphid_f4 <- tls_to_fig4(aphid_tls, "species",  "Cereal aphids")
 leaf_f4  <- tls_to_fig4(leaf_tls,  "recovery", "Snow gum leaf PSII")
 zf_f4    <- tls_to_fig4(zf_tls,    "oxygen",   "Zebrafish (oxygen)")
 
-# Vinegar fly mortality, by sex: the joint 4PL with sex on the midpoint
-# (joint_sex_fit), read at the absolute 4 h threshold, so the sex contrast is
-# estimated within one model, as in the other panels.
-fly_tls <- tls(joint_sex_fit, by = "sex", target_surv = "absolute", t_ref = 60 * 4,
+# Vinegar fly mortality, by sex: the joint 4PL with sex placed directly on CTmax
+# and z (joint_sex_direct), read at the absolute 4 h threshold, so the sex
+# contrast is estimated within one direct-form model, as in the other panels.
+# (Until 2026-11-30 this panel read the midpoint-form fit, joint_sex_fit, which
+# gives the same estimates; see tbl-dros-sex-compare.)
+fly_tls <- tls(joint_sex_direct, by = "sex", target_surv = "absolute", t_ref = 60 * 4,
                lethal = FALSE)
 fly_f4  <- tls_to_fig4(fly_tls, "sex", "Vinegar fly (mortality)", ctmax_lab = "CTmax_4hr")
 .sex_lab    <- c(F = "Female", M = "Male")
@@ -5824,9 +5828,9 @@ fly_summary <- dplyr::mutate(fly_f4$summary, group = unname(.sex_lab[group]))
 
 fig4_draws <- dplyr::bind_rows(aphid_f4$draws, leaf_f4$draws, zf_f4$draws, fly_draws) |>
   dplyr::filter(is.finite(value))
-# Panel a only: trim the aphid display tails to the central 98% per group so its
+# Aphid panel (b) only: trim the aphid display tails to the central 98% per group so its
 # axes stay tight and the contrast brackets sit cleanly (the 95% CIs are still
-# drawn explicitly). Other case studies (b/c/d) are left untouched.
+# drawn explicitly). Other case studies (a/c/d) are left untouched.
 fig4_draws <- fig4_draws |>
   dplyr::group_by(case_study, group, quantity) |>
   dplyr::filter(case_study != "Cereal aphids" |
@@ -5968,36 +5972,37 @@ ins <- function(p, f, l, b, r, t) p + inset_element(ggdraw() + draw_image(f), le
 # each panel has whitespace. Top expansion (texp) is reduced accordingly, since
 # the icons no longer sit above the top ridge.
 
-# a) Cereal aphids (3 species) — species illustration + italic name as each
+# b) Cereal aphids (3 species) — species illustration + italic name as each
 #    y-label, PLUS a general aphid icon raised into the top whitespace (clear of
 #    the posterior ridges). Extra right expansion makes room for the three
 #    right-stacked contrast brackets.
-fig4_A <- add_brackets(fig4_panel("Cereal aphids", sp_lv,
+fig4_aphid <- add_brackets(fig4_panel("Cereal aphids", sp_lv,
             setNames(c(paste0(imgH(aphid_trim["M_dirhodum"], 40), "<br>*M. dirhodum*"),
                        paste0(imgH(aphid_trim["S_avenae"],   38), "<br>*S. avenae*"),
                        paste0(imgH(aphid_trim["R_padi"],     38), "<br>*R. padi*")), sp_lv),
-            "Cereal aphids", "three species", "a)", texp = 0.50, xexp_r = 0.38, xexp_l = 0.30),
+            "Cereal aphids", "three species", "b)", texp = 0.50, xexp_r = 0.38, xexp_l = 0.30),
             "Cereal aphids", sp_lv, base = 0.30, step = 0.12, cbase = 0.55, cstep = 0.14)
-fig4_A <- ins(fig4_A, P("aphid_Mdirhodum_V2.png"), .41, .55, .66, .95)
+fig4_aphid <- ins(fig4_aphid, P("aphid_Mdirhodum_V2.png"), .41, .55, .66, .95)
 
-# b) Snow gum, dark vs light recovery. Icon enlarged ~30%.
-fig4_B <- add_brackets(fig4_panel("Snow gum leaf PSII", rec_lv,
-            c(Dark = "Dark", Light = "Light"), "Snow gum", "Eucalyptus pauciflora", "b)",
+# c) Snow gum, dark vs light recovery. Icon enlarged ~30%.
+fig4_leaf <- add_brackets(fig4_panel("Snow gum leaf PSII", rec_lv,
+            c(Dark = "Dark", Light = "Light"), "Snow gum", "Eucalyptus pauciflora", "c)",
             texp = 0.5, xexp_r = 0.34), "Snow gum leaf PSII", rec_lv)
-fig4_B <- ins(fig4_B, svg_png("snowgum_v4.svg"), .40, .52, .72, .93)
+fig4_leaf <- ins(fig4_leaf, svg_png("snowgum_v4.svg"), .40, .52, .72, .93)
 
-# c) Zebrafish x oxygen — LARVAL illustration raised and shrunk a touch; ridges
+# a) Zebrafish x oxygen — LARVAL illustration raised and shrunk a touch; ridges
 #    scaled DOWN (0.7) so the tight hyperoxia peaks are not so tall.
-fig4_C <- add_brackets(fig4_panel("Zebrafish (oxygen)", oxy_lv,
-            c(normoxia = "Normoxia", hyperoxia = "Hyperoxia"), "Zebrafish", "Danio rerio", "c)",
+fig4_zf <- add_brackets(fig4_panel("Zebrafish (oxygen)", oxy_lv,
+            c(normoxia = "Normoxia", hyperoxia = "Hyperoxia"), "Zebrafish", "Danio rerio", "a)",
             texp = 0.5, xexp_r = 0.34, ridge_scale = 0.7), "Zebrafish (oxygen)", oxy_lv)
-fig4_C <- ins(fig4_C, svg_png("danio_larvae_v2.svg"), .41, .54, .68, .90)
+fig4_zf <- ins(fig4_zf, svg_png("danio_larvae_v2.svg"), .41, .54, .68, .90)
 
 # d) Vinegar fly by sex.
-fig4_D <- add_brackets(fig4_panel("Vinegar fly (mortality)", c("Female", "Male"), c(Female = sym("♀", 30), Male = sym("♂", 30)), "Vinegar fly", "Drosophila suzukii", "d)", texp = 0.5, xexp_r = 0.34), "Vinegar fly (mortality)", c("Female", "Male"))
-fig4_D <- ins(fig4_D, svg_png("dros_male_v2.svg"), .44, .48, .66, .90)
+fig4_fly <- add_brackets(fig4_panel("Vinegar fly (mortality)", c("Female", "Male"), c(Female = sym("♀", 30), Male = sym("♂", 30)), "Vinegar fly", "Drosophila suzukii", "d)", texp = 0.5, xexp_r = 0.34), "Vinegar fly (mortality)", c("Female", "Male"))
+fig4_fly <- ins(fig4_fly, svg_png("dros_male_v2.svg"), .44, .48, .66, .90)
 
-fig4_final <- (fig4_A | fig4_B) / (fig4_C | fig4_D)
+# Panel order follows the manuscript text (zebrafish, aphids, snow gum, flies)
+fig4_final <- (fig4_zf | fig4_aphid) / (fig4_leaf | fig4_fly)
 
 # Also write a standalone high-res PNG so the assembled figure can be imported
 # directly (e.g. into the manuscript or slides) without re-running the chunk.
@@ -6041,11 +6046,20 @@ Repair is modelled with an **illustrative Sharpe–Schoolfield kernel that is no
 empirically fitted** — it shows the *qualitative* effect of repair, not a
 calibrated rate. We set the Arrhenius (uninhibited) rate scale to
 $r_{ref}=0.005$ LT50-dose h$^{-1}$; the realised repair rate is a little below
-this because the inactivation arms of the kernel suppress it. Bands are ±1 SE
-across posterior draws (not 95% credible intervals) to keep the exponential HI
-envelope readable.
+this because the inactivation arms of the kernel suppress it. Bands are 68%
+credible intervals, the 16% and 84% quantiles of the posterior draws. For a
+symmetric spread they are as wide as ±1 posterior SD, but they cannot leave the
+range of the draws. We use them instead of 95% intervals to keep the figure
+readable.
 $T_{crit}$ is the relative-threshold critical temperature from each fit (per
-species for the aphids).
+species for the aphids). Fly injury accrues only above each sex's posterior
+median $T_{crit}$ (`T_c`), which is the same for every draw. The aphid call sets
+no threshold, so injury accrues at every temperature, at a rate that falls
+tenfold for every $z$ degrees of cooling, and the $T_{crit}$ lines in panel d are
+shown for reference. The manuscript's Discussion quotes predicted survival of
+*S. avenae* and *R. padi* at the end of June with repair. Those values are
+posterior medians with 95% credible intervals from 1,000 draws, so they can
+differ slightly from the 150-draw medians plotted here.
 
 ```{r}
 #| label: fig5-hi-data
@@ -6096,6 +6110,11 @@ agg_draws <- function(hi, ...) {
   hi$draws |> dplyr::group_by(time) |>
     dplyr::summarise(hi_med = median(hi), hi_se = sd(hi),
                      surv_med = median(survival), surv_se = sd(survival),
+                     # 68% credible band: 16% and 84% quantiles of the draws
+                     hi_lo = quantile(hi, 0.16, names = FALSE),
+                     hi_up = quantile(hi, 0.84, names = FALSE),
+                     surv_lo = quantile(survival, 0.16, names = FALSE),
+                     surv_up = quantile(survival, 0.84, names = FALSE),
                      .groups = "drop") |>
     dplyr::mutate(...)
 }
@@ -6147,6 +6166,10 @@ for (rep in c(FALSE, TRUE)) {
     dplyr::group_by(species, time) |>
     dplyr::summarise(hi_med = median(hi), hi_se = sd(hi),
                      surv_med = median(survival), surv_se = sd(survival),
+                     hi_lo = quantile(hi, 0.16, names = FALSE),
+                     hi_up = quantile(hi, 0.84, names = FALSE),
+                     surv_lo = quantile(survival, 0.16, names = FALSE),
+                     surv_up = quantile(survival, 0.84, names = FALSE),
                      .groups = "drop") |>
     dplyr::mutate(repair = ifelse(rep, "With repair", "No repair"))
 }
@@ -6165,7 +6188,7 @@ saveRDS(list(fly = fdat, fly_trace = fly_trace, fly_Tc = fTc,
 
 ```{r}
 #| label: fig-ms-fig6-heat-injury
-#| fig-cap: "Manuscript Figure 5. Heat-injury accumulation and predicted survival under field temperature trajectories for the vinegar fly (*Drosophila suzukii*, by sex; panels a-c) and three cereal aphids (*Metopolophium dirhodum*, *Sitobion avenae*, *Rhopalosiphum padi*; panels d-f). (a, d) the temperature trace — shaded NicheMapR [@kearney2017] microclimate temperature for the fly (Rennes, France, Jun–Aug 2018; @orsted_suzukii_2024) and the hourly air-temperature trace for the aphids (Wuhan, May–June 2016; @li2023, Open-Meteo ERA5 reanalysis) — with the critical temperature threshold $T_{crit}$ (dotted line). (b, e) cumulative heat injury (100% = one $LT_{50}$ dose, dotted grey) and (c, f) predicted survival, each with and without damage repair (line type). Fly panels are coloured by sex, aphid panels by species. Bands are ±1 SE across posterior draws. Predicted survival begins at each group's fitted upper asymptote rather than at 100% (the vinegar-fly 4PL estimates a maximum survival of ≈85%, *up* < 1). Repair uses an illustrative Sharpe–Schoolfield kernel with an Arrhenius (uninhibited) rate scale $r_{ref}=0.005$ LT50-dose h$^{-1}$; it is not empirically fitted."
+#| fig-cap: "Manuscript Figure 5. Heat-injury accumulation and predicted survival under field temperature trajectories for the vinegar fly (*Drosophila suzukii*, by sex; panels a-c) and three cereal aphids (*Metopolophium dirhodum*, *Sitobion avenae*, *Rhopalosiphum padi*; panels d-f). (a, d) the temperature trace — shaded NicheMapR [@kearney2017] microclimate temperature for the fly (Rennes, France, Jun–Aug 2018; @orsted_suzukii_2024) and the hourly air-temperature trace for the aphids (Wuhan, May–June 2016; @li2023, Open-Meteo ERA5 reanalysis) — with the critical temperature threshold $T_{crit}$ (dotted line). (b, e) cumulative heat injury (100% = one $LT_{50}$ dose, dotted grey) and (c, f) predicted survival, each with and without damage repair (line type). Fly panels are coloured by sex, aphid panels by species. Bands are 68% credible intervals (16% and 84% quantiles of the posterior draws). Predicted survival begins at each group's fitted upper asymptote rather than at 100% (the vinegar-fly 4PL estimates a maximum survival of ≈85%, *up* < 1). Repair uses an illustrative Sharpe–Schoolfield kernel with an Arrhenius (uninhibited) rate scale $r_{ref}=0.005$ LT50-dose h$^{-1}$; it is not empirically fitted."
 #| fig-align: center
 #| out-width: "100%"
 #| cache: false
@@ -6207,26 +6230,26 @@ f6_tempA <- function(tr, tc_df, title, ylab) ggplot(tr, aes(datetime, temp)) +
   theme(axis.text.x = element_blank(), plot.title = element_markdown(face = "bold", size = 13, hjust = 0.5))
 # fly HI / survival (colour = sex, line type = repair)
 f6_hiF <- function(dd) ggplot(dd, aes(datetime, hi_med, colour = sex, fill = sex)) +
-  geom_ribbon(aes(ymin = pmax(0, hi_med - hi_se), ymax = hi_med + hi_se, group = interaction(sex, repair)), colour = NA, alpha = 0.13) +
+  geom_ribbon(aes(ymin = hi_lo, ymax = hi_up, group = interaction(sex, repair)), colour = NA, alpha = 0.13) +
   geom_hline(yintercept = 100, linetype = "dotted", colour = "grey55") + geom_line(aes(linetype = repair), linewidth = 0.55) +
   scale_colour_manual(values = sex_pal) + scale_fill_manual(values = sex_pal, guide = "none") +
   scale_linetype_manual(values = c("No repair" = "solid", "With repair" = "22")) +
   labs(y = "Heat injury (%)", x = NULL) + f6_xsc() + f6_thm + theme(axis.text.x = element_blank())
 f6_survF <- function(dd) ggplot(dd, aes(datetime, surv_med, colour = sex, fill = sex)) +
-  geom_ribbon(aes(ymin = pmax(0, surv_med - surv_se), ymax = pmin(1, surv_med + surv_se), group = interaction(sex, repair)), colour = NA, alpha = 0.13) +
+  geom_ribbon(aes(ymin = surv_lo, ymax = surv_up, group = interaction(sex, repair)), colour = NA, alpha = 0.13) +
   geom_line(aes(linetype = repair), linewidth = 0.55) +
   scale_colour_manual(values = sex_pal) + scale_fill_manual(values = sex_pal, guide = "none") +
   scale_linetype_manual(values = c("No repair" = "solid", "With repair" = "22")) +
   scale_y_continuous(limits = c(0, 1), labels = scales::percent) + labs(y = "Survival", x = NULL) + f6_xsc() + f6_thm
 # aphid HI / survival (colour = species, line type = repair)
 f6_hiA <- function(dd) ggplot(dd, aes(datetime, hi_med, colour = species, fill = species)) +
-  geom_ribbon(aes(ymin = pmax(0, hi_med - hi_se), ymax = hi_med + hi_se, group = interaction(species, repair)), colour = NA, alpha = 0.12) +
+  geom_ribbon(aes(ymin = hi_lo, ymax = hi_up, group = interaction(species, repair)), colour = NA, alpha = 0.12) +
   geom_hline(yintercept = 100, linetype = "dotted", colour = "grey55") + geom_line(aes(linetype = repair), linewidth = 0.55) +
   scale_colour_manual(values = sp_pal, labels = sp_lab) + scale_fill_manual(values = sp_pal, guide = "none") +
   scale_linetype_manual(values = c("No repair" = "solid", "With repair" = "22")) +
   labs(y = "Heat injury (%)", x = NULL) + f6_xsc() + f6_thm + theme(axis.text.x = element_blank())
 f6_survA <- function(dd) ggplot(dd, aes(datetime, surv_med, colour = species, fill = species)) +
-  geom_ribbon(aes(ymin = pmax(0, surv_med - surv_se), ymax = pmin(1, surv_med + surv_se), group = interaction(species, repair)), colour = NA, alpha = 0.12) +
+  geom_ribbon(aes(ymin = surv_lo, ymax = surv_up, group = interaction(species, repair)), colour = NA, alpha = 0.12) +
   geom_line(aes(linetype = repair), linewidth = 0.55) +
   scale_colour_manual(values = sp_pal, labels = sp_lab) + scale_fill_manual(values = sp_pal, guide = "none") +
   scale_linetype_manual(values = c("No repair" = "solid", "With repair" = "22")) +
@@ -6332,6 +6355,21 @@ set.seed(7)
   dplyr::mutate(d = 100 * (s1 - s0))
 case_contrasts$aphid_repair <- lapply(split(.rep$d, .rep$species),
   function(d) { q <- stats::quantile(d, c(.5, .025, .975), names = FALSE); c(med = q[1], lo = q[2], hi = q[3]) })
+
+# Predicted aphid survival at the end of the Wuhan record (30 June) with the
+# repair kernel, per species, as the posterior median and 95% credible limits.
+# The manuscript's Discussion quotes S. avenae and R. padi as an example of how
+# the width of a credible interval changes a management decision. Same call as
+# the Figure 5 chunk above, but with 1,000 draws because 95% limits are unstable
+# with the figure's 150.
+.h_end <- predict_heat_injury(aphid_trace[, c("time", "temp")], wf_aphid, target_surv = "relative",
+                              trace_unit = "hours", by = "species", ndraws = 1000, seed = 2026,
+                              repair = TRUE, repair_pars = .repk)
+.end <- .h_end$summary[.h_end$summary$time == max(.h_end$summary$time), ]
+# unname(): the summary's limits carry quantile names ("2.5%"), which would
+# otherwise turn "lo" into "lo.2.5%"
+case_contrasts$aphid_surv_repair <- lapply(split(.end, as.character(.end$species)), function(r)
+  c(med = unname(r$surv_median), lo = unname(r$surv_lower), hi = unname(r$surv_upper)))
 
 dir.create(here::here("output", "data"), recursive = TRUE, showWarnings = FALSE)
 saveRDS(case_contrasts, here::here("output", "data", "case_study_contrasts.rds"))
@@ -6505,9 +6543,9 @@ The two packages agree to within `r sprintf("%.3f", freqtls_maxdiff)` °C on eve
 
 The manuscript states two correction factors without showing the algebra: an
 asymmetry correction *added* to $\text{mid}(T)$ to recover
-$\log_{10}t_{50}(T)$ from a 4PL whose asymptotes are not 0 and 1 (Eq. (4)),
+$\log_{10}t_{50}(T)$ from a 4PL whose asymptotes are not 0 and 1 (Eq. (6)),
 and the corresponding correction *subtracted* from the naive
-$CT_{max}(t_{\text{ref}})$ (Eq. (5)). Here we derive both expressions, extend
+$CT_{max}(t_{\text{ref}})$ (Eq. (7)). Here we derive both expressions, extend
 them to an arbitrary survival threshold $x/100$, and check them against direct
 4PL inversion.
 
@@ -6580,7 +6618,7 @@ $$ {#eq-supp-corr-lt50}
 
 Thus $\log_{10}t_{50}$ is the midpoint at that temperature plus a correction
 that depends only on $(\text{low}, \text{up})$ and $k$. When these three do
-not change with temperature, neither does the correction. This is Eq. (4) of
+not change with temperature, neither does the correction. This is Eq. (6) of
 the manuscript.
 
 **Step 8 — substitute the temperature-dependent midpoint** from Eq. (3) of the
@@ -6617,7 +6655,7 @@ The first two terms are the *naive* $CT_{max}$: the temperature at which
 $\beta_0 + \beta_1(T-\bar T)$ crosses $\log_{10}t_{\text{ref}}$. The final term
 is the asymmetry correction divided by $\beta_1$, appearing as a subtraction
 because a vertical shift on the log-time axis becomes a horizontal temperature
-shift when divided by the TDT slope. This is Eq. (5) of the manuscript.
+shift when divided by the TDT slope. This is Eq. (7) of the manuscript.
 
 ## Generalisation to arbitrary survival thresholds $x/100$ {#sec-supp-corr-ltx}
 
@@ -6627,7 +6665,7 @@ $$
 $$ {#eq-supp-corr-ltx}
 which reduces to @eq-supp-corr-lt50 when $x = 50$. Here $x$ is the percentage
 of animals still alive, so it corresponds to a mortality of $m = 100 - x$ in
-Eq. (6) of the manuscript. The correction is still added to $\text{mid}(T)$,
+Eq. (8) of the manuscript. The correction is still added to $\text{mid}(T)$,
 and its sign is set by the ratio inside the log. It is positive when $x/100$
 lies below the curve's midpoint survival, $(\text{low}+\text{up})/2$, so that
 survival level is reached later than the midpoint (for example 10% survival,
