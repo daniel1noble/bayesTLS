@@ -601,8 +601,8 @@ hi_rank_integrate <- function(L, U, K, MID, bin, dt, below, unit_h, mod,
 #'                     it.
 #' @param T_c          Optional damage-accumulation threshold (°C). When
 #'                     supplied, the damage rate is forced to zero at
-#'                     `temp <= T_c` (matches the heat-injury integral,
-#'                     Equation 8 of the manuscript).
+#'                     `temp <= T_c` (matches the heat-injury integral
+#'                     of the manuscript).
 #'                     Default `NULL` lets the rate fall naturally with T.
 #' @param trace_unit   Time unit of the trace's `time` column: one of
 #'                     `"hours"` (default), `"minutes"`, `"seconds"`, `"days"`.

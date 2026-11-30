@@ -160,8 +160,8 @@ make_temperature_scenarios <- function(baseline    = 20,
 
 #' Analytical heat-injury accumulation along a temperature trace
 #'
-#' Implements the classical HI integral exactly (Equation 8 of the manuscript),
-#' given known TDT parameters. Use this as the **truth** that
+#' Implements the classical HI integral exactly (the heat-injury integral of the
+#' manuscript), given known TDT parameters. Use this as the **truth** that
 #' [predict_heat_injury()] should recover when fed the same trace and a model
 #' fit whose posterior is consistent with `(z, CTmax_1hr, T_c)`.
 #'

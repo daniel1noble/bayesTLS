@@ -40,7 +40,7 @@ for (f in c("ms/ms.qmd", "ms/supplement.qmd")) for (e in parse(text = code_of(f)
 # The manuscript's Stan-version line reads these fits in a loop (ms/ms.qmd, stan_vers)
 ms_loop <- c("aphid_species", "zf_oxygen_tank", "fit_leaf_recovery_4pl_cens_run_array",
              "fit_dsuzukii_mortality_4pl_F", "fit_dsuzukii_mortality_4pl_M",
-             "fit_dsuzukii_mortality_sex_joint", "fit_dsuzukii_coma_4pl_temp",
+             "fit_dsuzukii_mortality_sex_direct", "fit_dsuzukii_coma_4pl_temp",
              "fit_dsuzukii_fertility_4pl_tempsex")
 read_by_docs <- sort(unique(c(sub("[.]rds$", "", found), ms_loop)))
 tracked  <- sub("[.]rds$", "", sub("^output/models/", "", system("git ls-files output/models", intern = TRUE)))
