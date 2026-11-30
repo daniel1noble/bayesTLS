@@ -54,8 +54,8 @@ it.}
 
 \item{T_c}{Optional damage-accumulation threshold (°C). When
 supplied, the damage rate is forced to zero at
-\code{temp <= T_c} (matches the heat-injury integral,
-Equation 8 of the manuscript).
+\code{temp <= T_c} (matches the heat-injury integral
+of the manuscript).
 Default \code{NULL} lets the rate fall naturally with T.}
 
 \item{trace_unit}{Time unit of the trace's \code{time} column: one of
