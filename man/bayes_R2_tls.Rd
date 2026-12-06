@@ -9,7 +9,8 @@ bayes_R2_tls(workflow, ...)
 \arguments{
 \item{workflow}{A fitted \code{bayes_tls} workflow returned by \code{\link[=fit_4pl]{fit_4pl()}}.}
 
-\item{...}{Further arguments passed to \code{\link[brms:bayes_R2]{brms::bayes_R2()}}.}
+\item{...}{Further arguments passed to \code{\link[brms:bayes_R2]{brms::bayes_R2()}}. With \code{brms}
+2.24.0 or later, \code{method = "residual"} is added unless \code{method} is given.}
 }
 \value{
 A one-row tibble with columns \code{estimate}, \code{est_error}, \code{lower}, and
@@ -31,14 +32,19 @@ multi-fit table. For a fit with censored readings
 function warns that the value is only a rough guide.
 }
 \details{
-For binomial, beta-binomial and Beta fits, \code{brms} computes \eqn{R^2} from
-the residuals between the observed values and the model's expected values.
-From version 2.24.0 \code{brms} warns about this whenever no \code{method} is named,
-because it has a model-based residual variance for Gaussian and Bernoulli
-models only. The method is the one this function has always reported for
-these families, so that warning is silenced. Other warnings from
-\code{\link[brms:bayes_R2]{brms::bayes_R2()}} are passed on, except its own note about censored models
-on a censored fit, which the warning described above replaces.
+The value is the residual-based \eqn{R^2}: for each posterior draw, the
+variance of the model's expected values divided by that variance plus the
+variance of the residuals (observed minus expected). From version 2.24.0
+\code{\link[brms:bayes_R2]{brms::bayes_R2()}} has a \code{method} argument and, when none is named, chooses
+for itself (a model-based residual variance for Gaussian and Bernoulli
+models, the residual-based \eqn{R^2} otherwise, with a warning). This
+function names \code{method = "residual"} when the installed \code{brms} has that
+argument, so the value does not follow that default if it changes. Give
+\code{method} through \code{...} to choose another. If \code{brms} still warns that it is
+falling back to the residual-based \eqn{R^2}, that warning is silenced.
+Other warnings from \code{\link[brms:bayes_R2]{brms::bayes_R2()}} are passed on, except its own note
+about censored models on a censored fit, which the warning described above
+replaces.
 }
 \examples{
 \dontrun{

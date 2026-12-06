@@ -788,7 +788,11 @@ aphid_surv_rng <- {
 #| cache: false
 # Bayesian R2 of the cached cereal-aphid 4PL fit (Supplement Case Study 2):
 # brms::bayes_R2() posterior mean and 95% credible interval, for the text below.
-aphid_r2 <- brms::bayes_R2(readRDS(here::here("output", "models", "aphid_species.rds")))
+# The residual-based R2 is asked for by name, so the value does not follow the
+# method brms chooses when none is given (brms 2.24.0 on). Older versions have
+# only this R2 and ignore the argument.
+aphid_r2 <- brms::bayes_R2(readRDS(here::here("output", "models", "aphid_species.rds")),
+                           method = "residual")
 aphid_r2 <- sprintf("%.3f", aphid_r2[1, c("Estimate", "Q2.5", "Q97.5")])
 ```
 

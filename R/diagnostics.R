@@ -197,6 +197,22 @@ tdt_parameter_table <- function(workflow, by = NULL) {
   out
 }
 
+#' Does the installed brms let `bayes_R2()` be told which method to use?
+#'
+#' `brms` 2.24.0 gave `bayes_R2()` a `method` argument. Earlier versions have
+#' the residual-based \eqn{R^2} only and pass an unknown argument on silently.
+#' The argument is looked for directly, not inferred from the version number.
+#'
+#' @return `TRUE` or `FALSE`.
+#' @examples
+#' brms_r2_has_method()
+#' @noRd
+brms_r2_has_method <- function() {
+  m <- utils::getS3method("bayes_R2", "brmsfit", optional = TRUE,
+                          envir = asNamespace("brms"))
+  !is.null(m) && "method" %in% names(formals(m))
+}
+
 #' Bayesian \eqn{R^2} for a fitted TDT workflow
 #'
 #' A thin tidy wrapper around [brms::bayes_R2()] for a fitted `bayes_tls`
@@ -212,17 +228,23 @@ tdt_parameter_table <- function(workflow, by = NULL) {
 #' \eqn{R^2} at their limit rather than at their unknown true value, so the
 #' function warns that the value is only a rough guide.
 #'
-#' For binomial, beta-binomial and Beta fits, `brms` computes \eqn{R^2} from
-#' the residuals between the observed values and the model's expected values.
-#' From version 2.24.0 `brms` warns about this whenever no `method` is named,
-#' because it has a model-based residual variance for Gaussian and Bernoulli
-#' models only. The method is the one this function has always reported for
-#' these families, so that warning is silenced. Other warnings from
-#' [brms::bayes_R2()] are passed on, except its own note about censored models
-#' on a censored fit, which the warning described above replaces.
+#' The value is the residual-based \eqn{R^2}: for each posterior draw, the
+#' variance of the model's expected values divided by that variance plus the
+#' variance of the residuals (observed minus expected). From version 2.24.0
+#' [brms::bayes_R2()] has a `method` argument and, when none is named, chooses
+#' for itself (a model-based residual variance for Gaussian and Bernoulli
+#' models, the residual-based \eqn{R^2} otherwise, with a warning). This
+#' function names `method = "residual"` when the installed `brms` has that
+#' argument, so the value does not follow that default if it changes. Give
+#' `method` through `...` to choose another. If `brms` still warns that it is
+#' falling back to the residual-based \eqn{R^2}, that warning is silenced.
+#' Other warnings from [brms::bayes_R2()] are passed on, except its own note
+#' about censored models on a censored fit, which the warning described above
+#' replaces.
 #'
 #' @param workflow A fitted `bayes_tls` workflow returned by [fit_4pl()].
-#' @param ... Further arguments passed to [brms::bayes_R2()].
+#' @param ... Further arguments passed to [brms::bayes_R2()]. With `brms`
+#'   2.24.0 or later, `method = "residual"` is added unless `method` is given.
 #' @return A one-row tibble with columns `estimate`, `est_error`, `lower`, and
 #'   `upper` (the lower and upper credible bounds, 2.5% and 97.5% by default;
 #'   controlled by `probs` passed via `...`).
@@ -239,14 +261,18 @@ tdt_parameter_table <- function(workflow, by = NULL) {
 bayes_R2_tls <- function(workflow, ...) {
   fit <- get_brmsfit(workflow)            # clear error if the workflow is unfitted
   censored <- inherits(workflow, "bayes_tls") && isTRUE(workflow$meta$censored)
+  # Name the residual-based R^2 where brms lets us, so the value does not follow
+  # brms's default if that changes. A `method` the caller gives is passed on.
+  name_method <- brms_r2_has_method() && !"method" %in% names(list(...))
   r <- withCallingHandlers(
-    brms::bayes_R2(fit, ...),
+    if (name_method) brms::bayes_R2(fit, ..., method = "residual")
+    else brms::bayes_R2(fit, ...),
     warning = function(w) {
       msg <- conditionMessage(w)
-      # brms >= 2.24.0 warns on every call for families without a model-based
-      # residual variance (binomial, beta-binomial, Beta) that it falls back to
-      # the residual-based R^2. That is the method these fits have always used,
-      # so the warning tells the user nothing new.
+      # With no method named, brms >= 2.24.0 warns for families without a
+      # model-based residual variance (binomial, beta-binomial, Beta) that it
+      # falls back to the residual-based R^2. That is the method asked for
+      # above, so the warning tells the user nothing new.
       fallback <- isTRUE(grepl("residual-based\\s+R2", msg))
       if (fallback || (censored && grepl("censored", msg, fixed = TRUE)))
         invokeRestart("muffleWarning")

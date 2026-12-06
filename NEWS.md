@@ -1,12 +1,16 @@
 # bayesTLS (development version)
 
+* `bayes_R2_tls()` now asks `brms` for the residual-based R^2 by name
+  (`method = "residual"`) when the installed `brms` has that argument (2.24.0
+  on), so its value no longer follows the default `brms` chooses. The
+  residual-based R^2 is what the function has always reported, and its values
+  are unchanged. Give `method` through `...` to choose another.
 * `bayes_R2_tls()` no longer passes on the warning that `brms` 2.24.0 began to
   give for binomial, beta-binomial and Beta fits when no `method` is named ("No
   model-based residual variance is currently implemented ... Falling back to
-  residual-based R2 computation"). The residual-based R^2 is what the function
-  has always reported for these families, and its values are unchanged. Other
-  warnings from `brms::bayes_R2()` still come through, except its note about
-  censored models on a censored fit, which the function's own warning replaces.
+  residual-based R2 computation"). Other warnings from `brms::bayes_R2()` still
+  come through, except its note about censored models on a censored fit, which
+  the function's own warning replaces.
 
 # bayesTLS 1.3.0
 

@@ -120,8 +120,62 @@ test_that("bayes_R2_tls returns a tidy one-row R^2 summary", {
   expect_lte(r$lower, r$estimate); expect_gte(r$upper, r$estimate)
   expect_gt(r$est_error, 0)
 
-  # Matches brms::bayes_R2() read directly (the wrapper only reshapes it). The
-  # direct call warns under brms >= 2.24.0, which is not what is tested here.
-  raw <- suppressWarnings(brms::bayes_R2(get_brmsfit(wf)))
+  # Matches brms's residual-based R^2 read directly (the wrapper only reshapes
+  # it). An older brms has no `method` argument and only this R^2.
+  fit <- get_brmsfit(wf)
+  raw <- suppressWarnings(if (brms_r2_has_method()) brms::bayes_R2(fit, method = "residual")
+                          else brms::bayes_R2(fit))
   expect_equal(r$estimate, unname(raw[1, "Estimate"]), tolerance = 1e-8)
+
+  # And it is the residual-based R^2 by its definition, whatever brms calls it:
+  # per draw, the variance of the expected values over that variance plus the
+  # variance of the residuals (observed minus expected), averaged over draws.
+  mu    <- suppressWarnings(brms::posterior_epred(fit))
+  y     <- as.numeric(brms::get_y(fit))
+  v_fit <- apply(mu, 1, stats::var)
+  v_res <- apply(sweep(mu, 2, y), 1, stats::var)
+  expect_equal(r$estimate, mean(v_fit / (v_fit + v_res)), tolerance = 1e-8)
+})
+
+test_that("bayes_R2_tls names the residual-based R^2 where brms has a `method` argument", {
+  seen <- NULL
+  fake_r2 <- function(object, ...) {
+    seen <<- list(...)
+    matrix(c(0.8, 0.01, 0.78, 0.82), 1,
+           dimnames = list(NULL, c("Estimate", "Est.Error", "Q2.5", "Q97.5")))
+  }
+  testthat::local_mocked_bindings(bayes_R2 = fake_r2, .package = "brms")
+  std <- standardize_data(simulate_tdt(seed = 1), temp = "T", duration = "t_hours",
+                          n_total = "n_trials", n_surv = "y_alive",
+                          duration_unit = "hours")
+  wf <- fit_4pl(std, fit = FALSE)
+  wf$fit <- structure(list(), class = "fake_fit")
+
+  # A brms with the argument (2.24.0 on): the method is named
+  testthat::local_mocked_bindings(brms_r2_has_method = function() TRUE)
+  bayes_R2_tls(wf)
+  expect_identical(seen$method, "residual")
+  # other arguments still reach brms, next to the method
+  bayes_R2_tls(wf, probs = c(0.1, 0.9))
+  expect_identical(seen$method, "residual")
+  expect_identical(seen$probs, c(0.1, 0.9))
+  # a method the caller names is passed on as it is, once
+  bayes_R2_tls(wf, method = "model", re_formula = NA)
+  expect_identical(seen$method, "model")
+  expect_equal(sum(names(seen) == "method"), 1)
+  expect_true("re_formula" %in% names(seen))
+
+  # An older brms has no such argument: nothing is added
+  testthat::local_mocked_bindings(brms_r2_has_method = function() FALSE)
+  bayes_R2_tls(wf)
+  expect_false("method" %in% names(seen))
+})
+
+test_that("brms_r2_has_method() finds the argument in the brms that has it", {
+  # A trip wire: if brms renames or drops `method`, bayes_R2_tls() would stop
+  # naming the residual-based R^2 without saying so.
+  expect_type(brms_r2_has_method(), "logical")
+  skip_if(utils::packageVersion("brms") < "2.24.0",
+          "bayes_R2() has no `method` argument before brms 2.24.0")
+  expect_true(brms_r2_has_method())
 })
