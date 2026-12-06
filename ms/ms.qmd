@@ -243,23 +243,33 @@ rep1 <- function(v, digits = 1) {
   f <- paste0("%.", digits, "f")
   sprintf(paste0(f, " [", f, ", ", f, "]"), v["med"], v["lo"], v["hi"])
 }
-# Stan interface and version(s) the case-study fits were sampled with, as recorded in
-# each fit (the versions installed at render time can differ). All eight used CmdStan.
-# Figure 4d reads the direct-form two-sex fly model (fit_dsuzukii_mortality_sex_direct)
-# since 2026-11-30; the midpoint-form fit it replaced was the only rstan fit.
-stan_vers <- local({
+# brms version(s) and Stan interface and version(s) the case-study fits were made with,
+# as recorded in each fit. The versions installed at render time can differ: the
+# supplement's setup chunk upgrades the package's dependencies at every render, so the
+# installed brms moves on (2.24.0 came out on 1 Dec 2026) while the cached fits stay as
+# they were fitted. All eight used CmdStan. Figure 4d reads the direct-form two-sex fly
+# model (fit_dsuzukii_mortality_sex_direct) since 2026-11-30; the midpoint-form fit it
+# replaced was the only rstan fit.
+fit_vers <- local({
   fits <- c("aphid_species", "zf_oxygen_tank", "fit_leaf_recovery_4pl_cens_run_array",
             "fit_dsuzukii_mortality_4pl_F", "fit_dsuzukii_mortality_4pl_M",
             "fit_dsuzukii_mortality_sex_direct", "fit_dsuzukii_coma_4pl_temp",
             "fit_dsuzukii_fertility_4pl_tempsex")
-  v <- unique(vapply(fits, function(x) {
+  v <- lapply(fits, function(x) {
     f <- readRDS(here::here("output", "models", paste0(x, ".rds")))
-    if (identical(f$backend, "rstan")) paste("rstan", format(f$version$rstan))
-    else paste("CmdStan", format(f$version$cmdstan))
-  }, character(1)))
-  v <- split(sub(".* ", "v", v), sub(" .*", "", v))   # versions by interface
-  paste(names(v), vapply(v, function(x) paste(sort(x), collapse = " and "), ""), collapse = ", ")
+    list(brms = format(f$version$brms),
+         stan = if (identical(f$backend, "rstan")) paste("rstan", format(f$version$rstan))
+                else paste("CmdStan", format(f$version$cmdstan)))
+  })
+  brms <- sort(numeric_version(unique(vapply(v, `[[`, "", "brms"))))
+  stan <- unique(vapply(v, `[[`, "", "stan"))
+  stan <- split(sub(".* ", "v", stan), sub(" .*", "", stan))   # versions by interface
+  list(brms = paste(paste0("v", brms), collapse = " and "),
+       stan = paste(names(stan), vapply(stan, function(x) paste(sort(x), collapse = " and "), ""),
+                    collapse = ", "))
 })
+brms_vers <- fit_vers$brms
+stan_vers <- fit_vers$stan
 # Size of the simulation study, counted from the saved per-dataset results: the main
 # scenarios (output/sim_twostage, one file per scenario-by-design cell) and the batch
 # scenario (output/sim_batch/results.rds, written by scripts/simulations/sim_batch.R)
@@ -721,7 +731,7 @@ knitr::include_graphics(here::here("output","figs","fig_sim_design.png"))
 
 We applied the 4PL framework to lethal, physiological and sublethal responses in four case studies: zebrafish larvae under varying oxygen levels [@saruhashi2026], cereal aphids [@li2023], snow gum leaf PSII function [@arnold_psii_2026], and vinegar fly mortality, heat coma and fertility [@orsted_suzukii_2024]. These examples show how the same fitted response surface can estimate $z$, $CT_{max}$ and, for lethal endpoints, $T_{crit}$, compare groups, and propagate uncertainty into heat-injury and survival predictions. `bayesTLS` implements the workflow and the online supplement provides installation instructions, a tutorial and model specifications ([Supplement Sections 1–4](https://daniel1noble.github.io/bayesTLS/#sec-general-intro)).
 
-For the main grouped comparisons, we used the direct parameterisation in @eq-empirical-direct, placing oxygen treatment, species, recovery condition or sex on $CT_{max}$ and $z$. Sublethal fly models also included an assay-temperature random intercept on $CT_{max}$. Where records identified animals or leaves exposed together, we added group random intercepts on $CT_{max}$: heat runs and arrays for snow gum, and exposure tanks for zebrafish. We lacked these records for aphid and vinegar-fly mortality, so we assumed independent exposures. For fly mortality, adding an assay-temperature term to capture possible non-independence widened intervals but did not change conclusions ([Supplement Section 9.6](https://daniel1noble.github.io/bayesTLS/#sec-dros-mort-temp)). We used beta-binomial likelihoods for counts and a beta likelihood for snow gum proportions, treating zero readings as left-censored at the instrument's resolution. We fitted models with `brms` (v`r as.character(packageVersion("brms"))`; @burkner_brms_2017) and Stan (`r stan_vers`; @carpenter2017) via `bayesTLS` (v`r as.character(packageVersion("bayesTLS"))`). `freqTLS` provides equivalent frequentist models, compared in [Supplement Section 17](https://daniel1noble.github.io/bayesTLS/#sec-freqtls).
+For the main grouped comparisons, we used the direct parameterisation in @eq-empirical-direct, placing oxygen treatment, species, recovery condition or sex on $CT_{max}$ and $z$. Sublethal fly models also included an assay-temperature random intercept on $CT_{max}$. Where records identified animals or leaves exposed together, we added group random intercepts on $CT_{max}$: heat runs and arrays for snow gum, and exposure tanks for zebrafish. We lacked these records for aphid and vinegar-fly mortality, so we assumed independent exposures. For fly mortality, adding an assay-temperature term to capture possible non-independence widened intervals but did not change conclusions ([Supplement Section 9.6](https://daniel1noble.github.io/bayesTLS/#sec-dros-mort-temp)). We used beta-binomial likelihoods for counts and a beta likelihood for snow gum proportions, treating zero readings as left-censored at the instrument's resolution. We fitted models with `brms` (`r brms_vers`; @burkner_brms_2017) and Stan (`r stan_vers`; @carpenter2017) via `bayesTLS` (v`r as.character(packageVersion("bayesTLS"))`). `freqTLS` provides equivalent frequentist models, compared in [Supplement Section 17](https://daniel1noble.github.io/bayesTLS/#sec-freqtls).
 
 $$
 \begin{aligned}
