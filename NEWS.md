@@ -1,3 +1,13 @@
+# bayesTLS (development version)
+
+* `bayes_R2_tls()` no longer passes on the warning that `brms` 2.24.0 began to
+  give for binomial, beta-binomial and Beta fits when no `method` is named ("No
+  model-based residual variance is currently implemented ... Falling back to
+  residual-based R2 computation"). The residual-based R^2 is what the function
+  has always reported for these families, and its values are unchanged. Other
+  warnings from `brms::bayes_R2()` still come through, except its note about
+  censored models on a censored fit, which the function's own warning replaces.
+
 # bayesTLS 1.3.0
 
 This is the first CRAN update since 1.0.0. Versions 1.1.0 and 1.2.0 were

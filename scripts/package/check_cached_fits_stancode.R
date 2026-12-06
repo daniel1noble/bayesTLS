@@ -6,6 +6,12 @@
 #   the code the fit was compiled from. A difference means a brms update alone
 #   would make file_refit = "on_change" refit that model.
 #
+# Both passes decide "would refit" with brms's own rule, the one brm() applies
+# for file_refit = "on_change": the Stan code with comments and spacing taken
+# out, and the Stan data. The raw code cannot be compared across brms versions,
+# because its first line reads "// generated with brms <version>", so after any
+# brms update every fit would look different although none would be refitted.
+#
 # Pass 2 -- builder regression. Rebuild every fit the supplement creates with
 #   fit_4pl(..., file = file.path(models_dir, "<name>")) from the supplement's
 #   OWN call (parsed from ms/supplement.qmd, so this list cannot drift from the
@@ -21,11 +27,47 @@
 suppressPackageStartupMessages(library(brms))
 root       <- here::here()
 models_dir <- file.path(root, "output", "models")
+# Lines of Stan code without comments or blank lines
+code_lines <- function(x) {
+  x <- gsub("(?s)/\\*.*?\\*/", "", x, perl = TRUE)             # block comments
+  l <- trimws(sub("//.*$", "", strsplit(x, "\n")[[1]]))            # line comments
+  l[nzchar(l)]
+}
 first_diff <- function(a, b) {
-  a <- strsplit(a, "\n")[[1]]; b <- strsplit(b, "\n")[[1]]
+  a <- code_lines(a); b <- code_lines(b)
   i <- which(a[seq_len(min(length(a), length(b)))] != b[seq_len(min(length(a), length(b)))])[1]
-  if (is.na(i)) sprintf("lengths %d vs %d lines", length(a), length(b))
-  else sprintf("line %d: cached `%s` | now `%s`", i, trimws(a[i]), trimws(b[i]))
+  if (is.na(i)) sprintf("code lines %d vs %d", length(a), length(b))
+  else sprintf("code line %d: cached `%s` | now `%s`", i, a[i], b[i])
+}
+# Would brm(file_refit = "on_change") refit `fit`, given the Stan code and Stan
+# data the model would be built from now? brms keeps the rule in an internal
+# function. If a later brms drops it, fall back to comparing the code without
+# comments and spacing, which is the part of the rule that matters here.
+would_refit <- function(fit, scode, sdata = NULL) {
+  rule <- get0("brmsfit_needs_refit", envir = asNamespace("brms"), inherits = FALSE)
+  if (is.function(rule)) {
+    return(isTRUE(suppressMessages(rule(fit, scode = scode, sdata = sdata, silent = TRUE))))
+  }
+  squash <- function(x) gsub("\\s+", "", paste(code_lines(x), collapse = ""))
+  !identical(squash(brms::stancode(fit)), squash(scode))
+}
+# One status per fit: "identical" (same text), "same model" (only comments or
+# spacing differ, no refit), "WOULD REFIT" with the first differing line of
+# code, or the error message.
+code_status <- function(fit, now, sdata = NULL) {
+  if (startsWith(now, "ERROR")) return(now)
+  old <- brms::stancode(fit)
+  if (identical(old, now)) return("identical")
+  refit <- tryCatch(would_refit(fit, now, sdata), error = function(e) e)
+  if (inherits(refit, "error")) return(paste("ERROR:", conditionMessage(refit)))
+  if (refit) paste("WOULD REFIT,", first_diff(old, now)) else "same model (comments only)"
+}
+tally <- function(status) {
+  sprintf("%d identical, %d same model (comments only), %d would refit, %d errors or other",
+          sum(status == "identical"), sum(status == "same model (comments only)"),
+          sum(startsWith(status, "WOULD REFIT")),
+          sum(!status %in% c("identical", "same model (comments only)") &
+                !startsWith(status, "WOULD REFIT")))
 }
 
 ## ---- Pass 1: brms stability -------------------------------------------------
@@ -36,22 +78,22 @@ pass1 <- do.call(rbind, lapply(files, function(f) {
   # brmsfit itself; a bayes_tls workflow wraps one in $fit.
   fit <- if (inherits(x, "brmsfit")) x else if (inherits(x, "bayes_tls")) x$fit else NULL
   if (is.null(fit)) return(data.frame(file = basename(f), status = "not a brms fit"))
-  stored <- tryCatch(brms::stancode(fit), error = function(e) NA_character_)
-  now    <- tryCatch(suppressWarnings(
-                       brms::make_stancode(fit$formula, data = fit$data,
-                                           prior = fit$prior, data2 = fit$data2)),
-                     error = function(e) paste("ERROR:", conditionMessage(e)))
-  data.frame(file = basename(f),
-             status = if (identical(stored, now)) "identical" else
-               if (startsWith(now, "ERROR")) now else "DIFFERS")
+  now   <- tryCatch(suppressWarnings(
+                      brms::make_stancode(fit$formula, data = fit$data,
+                                          prior = fit$prior, data2 = fit$data2)),
+                    error = function(e) paste("ERROR:", conditionMessage(e)))
+  sdata <- tryCatch(suppressWarnings(
+                      brms::make_standata(fit$formula, data = fit$data,
+                                          prior = fit$prior, data2 = fit$data2)),
+                    error = function(e) NULL)
+  data.frame(file = basename(f), fitted_with = as.character(fit$version$brms),
+             status = code_status(fit, now, sdata))
 }))
 cat("== Pass 1: stored formula/priors/data -> Stan code with brms",
     as.character(utils::packageVersion("brms")), "\n")
 print(pass1, row.names = FALSE, right = FALSE)
-n1 <- sum(pass1$status != "not a brms fit")
-cat(sprintf("\nPass 1: %d fitted workflows: %d identical, %d differ, %d errors\n\n",
-            n1, sum(pass1$status == "identical"), sum(pass1$status == "DIFFERS"),
-            sum(startsWith(pass1$status, "ERROR"))))
+fitted1 <- pass1$status[pass1$status != "not a brms fit"]
+cat(sprintf("\nPass 1: %d fitted workflows: %s\n\n", length(fitted1), tally(fitted1)))
 
 ## ---- Pass 2: builder regression (working-tree package) ----------------------
 suppressPackageStartupMessages(devtools::load_all(root, helpers = FALSE, quiet = TRUE))
@@ -64,16 +106,13 @@ pass2 <- lapply(supplement_cached_fits(root, models_dir), function(e) {
            c(list(wf$formula, data = e$fit$data, prior = wf$prior,
                   data2 = e$fit$data2), e$stan_args))),
            error = function(err) paste("ERROR:", conditionMessage(err)))
-  old <- brms::stancode(e$fit)
-  data.frame(fit = e$name, line = e$line,
-             status = if (identical(old, now)) "identical" else
-               if (startsWith(now, "ERROR")) now else
-                 paste("DIFFERS,", first_diff(old, now)))
+  sdata <- tryCatch(suppressWarnings(do.call(brms::make_standata,
+             c(list(wf$formula, data = e$fit$data, prior = wf$prior,
+                    data2 = e$fit$data2), e$stan_args))),
+             error = function(err) NULL)
+  data.frame(fit = e$name, line = e$line, status = code_status(e$fit, now, sdata))
 })
 pass2 <- do.call(rbind, pass2)
 cat("== Pass 2: supplement fit_4pl() calls rebuilt with the working-tree package\n")
 print(pass2, row.names = FALSE, right = FALSE)
-cat(sprintf("\nPass 2: %d supplement fits: %d identical, %d differ, %d other\n",
-            nrow(pass2), sum(pass2$status == "identical"),
-            sum(startsWith(pass2$status, "DIFFERS")),
-            sum(!pass2$status %in% "identical" & !startsWith(pass2$status, "DIFFERS"))))
+cat(sprintf("\nPass 2: %d supplement fits: %s\n", nrow(pass2), tally(pass2$status)))

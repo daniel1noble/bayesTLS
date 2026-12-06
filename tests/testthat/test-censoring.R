@@ -260,10 +260,13 @@ test_that("a censored fit recovers z and CTmax when about half the readings sit 
   expect_lt(abs(g("CTmax")$median - tr$CTmax_rel_1hr), 0.6)
   expect_true(g("z")$lower <= tr$z && tr$z <= g("z")$upper)
   expect_true(g("CTmax")$lower <= tr$CTmax_rel_1hr && tr$CTmax_rel_1hr <= g("CTmax")$upper)
-  # R^2 warns (once, in the package's words) that it is only a rough guide.
+  # R^2 warns once, in the package's words, that it is only a rough guide. brms's
+  # own notes (censored responses and, from 2.24.0, its fallback to the
+  # residual-based R^2 for a Beta fit) do not come through. The count is of our
+  # warning only, so a new warning from brms cannot break this test again.
   w <- testthat::capture_warnings(bayes_R2_tls(wf))
-  expect_length(w, 1)
-  expect_match(w, "rough guide")
+  expect_equal(sum(grepl("rough guide", w)), 1)
+  expect_false(any(grepl("residual-based|censored models", w)))
 })
 
 
@@ -440,6 +443,41 @@ test_that("bayes_R2_tls() warns once, and only when readings are censored", {
                                   proportion = "fvfm"), temp_effects = "mid", fit = FALSE)
   wfu$fit <- wf$fit
   expect_match(testthat::capture_warnings(bayes_R2_tls(wfu)), "meaningful")
+})
+
+test_that("bayes_R2_tls() silences brms's note that R^2 is residual-based, and nothing else", {
+  # brms 2.24.0 began to warn from bayes_R2() for binomial, beta-binomial and
+  # Beta fits. The text is brms's own, with its line break after the family name.
+  # The second warning shares brms's words on purpose: a pattern that is too
+  # broad (anything with "R2" or "residual") would swallow it and fail here.
+  other <- "Some other note from 'bayes_R2' about the residual variance."
+  family_in_note <- "beta"
+  fake_r2 <- function(object, ...) {
+    warning("No model-based residual variance is currently implemented for family '",
+            family_in_note, "'\nin 'bayes_R2'. Falling back to residual-based R2 computation.")
+    warning(other)
+    matrix(c(0.8, 0.01, 0.78, 0.82), 1,
+           dimnames = list(NULL, c("Estimate", "Est.Error", "Q2.5", "Q97.5")))
+  }
+  testthat::local_mocked_bindings(bayes_R2 = fake_r2, .package = "brms")
+  # An uncensored fit: only the other note is left, whichever family brms names
+  wfu <- fit_4pl(standardize_data(raw_cens(), temp = "temp_C", duration = "hours",
+                                  proportion = "fvfm"), temp_effects = "mid", fit = FALSE)
+  wfu$fit <- structure(list(), class = "fake_fit")
+  for (fam in c("binomial", "beta_binomial", "beta")) {
+    family_in_note <- fam
+    w <- testthat::capture_warnings(r <- bayes_R2_tls(wfu))
+    expect_equal(w, other, info = fam)
+    expect_equal(r$estimate, 0.8)
+  }
+  # A censored fit: the other note and the package's own warning
+  wf <- fit_4pl(std_cens(0.05), temp_effects = "mid", fit = FALSE)
+  wf$fit <- wfu$fit
+  w <- testthat::capture_warnings(bayes_R2_tls(wf))
+  expect_length(w, 2)
+  expect_equal(sum(grepl("rough guide", w)), 1)
+  expect_equal(sum(w == other), 1)
+  expect_false(any(grepl("residual-based", w)))
 })
 
 test_that("the prediction grid and the landscape overlay handle censored data", {

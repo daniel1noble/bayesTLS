@@ -106,7 +106,11 @@ test_that("bayes_R2_tls rejects an unfitted workflow", {
 test_that("bayes_R2_tls returns a tidy one-row R^2 summary", {
   skip_unless_brms()
   wf <- load_fixture_workflow()
-  r  <- bayes_R2_tls(wf)
+  # brms 2.24.0 warns that it falls back to the residual-based R^2, and
+  # bayes_R2_tls() silences that. Only that note is checked for: any other
+  # warning a later brms may add is brms's to report, not a failure here.
+  w <- testthat::capture_warnings(r <- bayes_R2_tls(wf))
+  expect_false(any(grepl("residual-based", w)))
 
   expect_s3_class(r, "tbl_df")
   expect_equal(nrow(r), 1L)
@@ -116,7 +120,8 @@ test_that("bayes_R2_tls returns a tidy one-row R^2 summary", {
   expect_lte(r$lower, r$estimate); expect_gte(r$upper, r$estimate)
   expect_gt(r$est_error, 0)
 
-  # Matches brms::bayes_R2() read directly (the wrapper only reshapes it).
-  raw <- brms::bayes_R2(get_brmsfit(wf))
+  # Matches brms::bayes_R2() read directly (the wrapper only reshapes it). The
+  # direct call warns under brms >= 2.24.0, which is not what is tested here.
+  raw <- suppressWarnings(brms::bayes_R2(get_brmsfit(wf)))
   expect_equal(r$estimate, unname(raw[1, "Estimate"]), tolerance = 1e-8)
 })

@@ -37,7 +37,7 @@ walk <- function(e) {
 }
 for (f in c("ms/ms.qmd", "ms/supplement.qmd")) for (e in parse(text = code_of(f), keep.source = FALSE)) walk(e)
 
-# The manuscript's Stan-version line reads these fits in a loop (ms/ms.qmd, stan_vers)
+# The manuscript's brms and Stan version line reads these fits in a loop (ms/ms.qmd, fit_vers)
 ms_loop <- c("aphid_species", "zf_oxygen_tank", "fit_leaf_recovery_4pl_cens_run_array",
              "fit_dsuzukii_mortality_4pl_F", "fit_dsuzukii_mortality_4pl_M",
              "fit_dsuzukii_mortality_sex_direct", "fit_dsuzukii_coma_4pl_temp",

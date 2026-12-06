@@ -212,6 +212,15 @@ tdt_parameter_table <- function(workflow, by = NULL) {
 #' \eqn{R^2} at their limit rather than at their unknown true value, so the
 #' function warns that the value is only a rough guide.
 #'
+#' For binomial, beta-binomial and Beta fits, `brms` computes \eqn{R^2} from
+#' the residuals between the observed values and the model's expected values.
+#' From version 2.24.0 `brms` warns about this whenever no `method` is named,
+#' because it has a model-based residual variance for Gaussian and Bernoulli
+#' models only. The method is the one this function has always reported for
+#' these families, so that warning is silenced. Other warnings from
+#' [brms::bayes_R2()] are passed on, except its own note about censored models
+#' on a censored fit, which the warning described above replaces.
+#'
 #' @param workflow A fitted `bayes_tls` workflow returned by [fit_4pl()].
 #' @param ... Further arguments passed to [brms::bayes_R2()].
 #' @return A one-row tibble with columns `estimate`, `est_error`, `lower`, and
@@ -233,7 +242,13 @@ bayes_R2_tls <- function(workflow, ...) {
   r <- withCallingHandlers(
     brms::bayes_R2(fit, ...),
     warning = function(w) {
-      if (censored && grepl("censored", conditionMessage(w), fixed = TRUE))
+      msg <- conditionMessage(w)
+      # brms >= 2.24.0 warns on every call for families without a model-based
+      # residual variance (binomial, beta-binomial, Beta) that it falls back to
+      # the residual-based R^2. That is the method these fits have always used,
+      # so the warning tells the user nothing new.
+      fallback <- isTRUE(grepl("residual-based\\s+R2", msg))
+      if (fallback || (censored && grepl("censored", msg, fixed = TRUE)))
         invokeRestart("muffleWarning")
     })
   if (censored && any(workflow$data$censored %in% c("left", "right")))

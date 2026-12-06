@@ -66,3 +66,4 @@ gbullard87-Beyond_Mean_TDT_2025-a575198/
 
 # Stray top-level overview PDF (not package material).
 ^tls_overview\.pdf$
+^private$

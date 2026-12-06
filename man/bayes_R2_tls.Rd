@@ -30,6 +30,16 @@ multi-fit table. For a fit with censored readings
 \eqn{R^2} at their limit rather than at their unknown true value, so the
 function warns that the value is only a rough guide.
 }
+\details{
+For binomial, beta-binomial and Beta fits, \code{brms} computes \eqn{R^2} from
+the residuals between the observed values and the model's expected values.
+From version 2.24.0 \code{brms} warns about this whenever no \code{method} is named,
+because it has a model-based residual variance for Gaussian and Bernoulli
+models only. The method is the one this function has always reported for
+these families, so that warning is silenced. Other warnings from
+\code{\link[brms:bayes_R2]{brms::bayes_R2()}} are passed on, except its own note about censored models
+on a censored fit, which the warning described above replaces.
+}
 \examples{
 \dontrun{
 wf <- fit_4pl(std)
