@@ -184,3 +184,4 @@ private/
 bib/templates/response_letter_reference.docx
 scripts/ms_word_count.py
 _output/~$pp.track.docx
+output/package_checks/freqtls_bayestls_comparison.csv
