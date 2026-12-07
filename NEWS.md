@@ -1,5 +1,14 @@
 # bayesTLS (development version)
 
+* New `simulate_tls()` simulates survival counts or continuous proportions
+  from the 4PL model with a known truth, on a grid of temperatures, exposure
+  durations and replicates. Groups such as species can be given random
+  deviations in `CTmax` and `z`. The deviations can be correlated among groups
+  through a matrix (`re_cor`, for example a phylogenetic correlation matrix,
+  the one given to `gr(cov = )` when fitting) and between the two parameters
+  (`re_rho`). The arguments it shares with `freqTLS::simulate_tls()` have the
+  same names, and for the same values the two give the same survival
+  probabilities.
 * `bayes_R2_tls()` now asks `brms` for the residual-based R^2 by name
   (`method = "residual"`) when the installed `brms` has that argument (2.24.0
   on), so its value no longer follows the default `brms` chooses. The
