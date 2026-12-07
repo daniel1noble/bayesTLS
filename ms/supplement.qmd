@@ -278,7 +278,7 @@ Every exported function is documented (`?fit_4pl`, etc.) and tested against know
 ```{r function-map}
 #| label: fig-function-map
 #| echo: false
-#| fig-cap: "Core user-facing `bayesTLS` function map. Solid arrows show the main Bayesian workflow from data standardisation through model fitting and posterior-derived TLS quantities. `fit_lognormal()` and `fit_weibull()` take the place of `fit_4pl()` when a log-normal or Weibull curve is wanted. Report/access functions are object-specific: `get_4pl_est()` reads the fitted `fit_4pl()` workflow and `get_tls_est()` reads a `tls()` object. Prediction functions also take the fitted workflow, while plotting functions visualise outputs from the report/access or prediction branches. Dashed arrows show optional or advanced routes, including manual `brms` input, model-specification helpers, diagnostics, derivation primitives and the conventional two-stage approach."
+#| fig-cap: "Core user-facing `bayesTLS` function map. Solid arrows show the main Bayesian workflow from data standardisation through model fitting and posterior-derived TLS quantities. `fit_lognormal()` and `fit_weibull()` take the place of `fit_4pl()` when a log-normal or Weibull curve is wanted. Report/access functions are object-specific: `get_4pl_est()` reads the fitted `fit_4pl()` workflow and `get_tls_est()` reads a `tls()` object. Prediction functions also take the fitted workflow, while plotting functions visualise outputs from the report/access or prediction branches. Dashed arrows show optional or advanced routes, including simulated data from `simulate_tls()`, manual `brms` input, model-specification helpers, diagnostics, derivation primitives and the conventional two-stage approach."
 #| out-width: "100%"
 
 knitr::include_graphics(here::here("output", "figs", "bayesTLS_function_map.png"))
@@ -326,6 +326,7 @@ There are many helper functions in the package that may be useful for various us
 tdt_function_tour <- tibble::tribble(
   ~Stage,             ~Function,                            ~Purpose,
   "Data",             "standardize_data()",                 "Rename raw columns to project schema; attach metadata.",
+  "Data",             "simulate_tls()",                     "Simulate survival counts or continuous proportions from the 4PL with a known truth, on a grid of temperatures, durations and replicates. Groups such as species can have random deviations in CTmax and z, correlated among groups through a matrix (`re_cor`), for example a phylogenetic correlation matrix.",
   "Model spec",       "make_4pl_priors()",                  "Weakly informative priors for the disjoint-bounds 4PL.",
   "Model spec",       "make_4pl_formula()",                 "brms non-linear formula; identity link, all four sub-parameters get temp_c. Midpoint or direct CTmax/z parameterisation; `by` fits `~ temp_c * moderator` on all four sub-parameters, `mid` sets the midpoint sub-model explicitly.",
   "Model spec",       "make_tdt_priors()",                  "Default priors for the curve chosen by `model` (\"log-logistic\", \"log-normal\", \"weibull1\" or \"weibull2\"), built as in `make_4pl_priors()`; only the prior mean of `logk` changes, so that every curve has the same prior on the slope at the midpoint.",
