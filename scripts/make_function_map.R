@@ -92,6 +92,10 @@ draw_map <- function() {
       font = 1)
   box(1.85, 5.2, 1.65, 0.92, "standardize_data()",
       "schema + metadata", fill = cols$data)
+  box(1.85, 6.25, 1.45, 0.76, "simulate_tls()",
+      "simulated data with a known truth",
+      fill = cols$optional, border = cols$grid, title_cex = 0.57,
+      body_cex = 0.40, lty = 2)
 
   box(3.55, 5.2, 1.65, 0.92, "fit_4pl()",
       "log-logistic (4PL); or fit_lognormal(), fit_weibull()", fill = cols$fit,
@@ -147,6 +151,7 @@ draw_map <- function() {
 
   arrow(0.85, 5.2, 1.02, 5.2, col = cols$grid)
   arrow(2.68, 5.2, 2.72, 5.2)
+  arrow(1.85, 5.87, 1.85, 5.68, lty = 2, col = cols$muted)
   arrow(3.55, 5.87, 3.55, 5.68, lty = 2, col = cols$muted)
   arrow(3.55, 4.74, 3.55, 4.27)
   arrow(4.38, 5.2, 4.66, 5.2)
