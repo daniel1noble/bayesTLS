@@ -65,21 +65,22 @@ test_that("builder outputs match the golden fixtures", {
     expect_identical(r_now$stancode, r_gold$stancode,
                      info = paste(nm, "Stan code"))
   }
-  # Under a brms version the fixtures are not held to, say what was seen.
+  # What could not be judged is always said. golden_verdict() leaves a
+  # difference undecided only under a brms version the fixtures are not held to.
+  where <- "golden_brms_same() in helper-golden.R"
+  if (length(differs)) {
+    skip(paste0(
+      "Under brms ", installed, ", ", length(differs), " of ", length(cfgs),
+      " golden configurations differ from the fixtures in a brms-rendered ",
+      "view (", paste(differs, collapse = ", "), "). brms ", installed,
+      " is not a version the fixtures are held to (",
+      paste(golden_brms_same(), collapse = ", "), "), so the cause may be ",
+      "brms or the package, and the test cannot tell which. Run it under ",
+      "one of those versions: a failure there means the package changed, a ",
+      "pass means brms ", installed, " renders differently (", where,
+      " says what to do then)."))
+  }
   if (!regen && !installed %in% golden_brms_same()) {
-    where <- "golden_brms_same() in helper-golden.R"
-    if (length(differs)) {
-      skip(paste0(
-        "Under brms ", installed, ", ", length(differs), " of ", length(cfgs),
-        " golden configurations differ from the fixtures in a brms-rendered ",
-        "view (", paste(differs, collapse = ", "), "). brms ", installed,
-        " is not a version the fixtures are held to (",
-        paste(golden_brms_same(), collapse = ", "), "), so the cause may be ",
-        "brms or the package, and the test cannot tell which. Run it under ",
-        "one of those versions: a failure there means the package changed, a ",
-        "pass means brms ", installed, " renders differently (", where,
-        " says what to do then)."))
-    }
     skip(paste0(
       "brms ", installed, " renders all ", length(cfgs), " golden ",
       "configurations as the fixtures hold them, but it is not listed in ",
