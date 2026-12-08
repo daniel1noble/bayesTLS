@@ -160,7 +160,30 @@ Use this map to find the files and outputs involved in reproduction:
 
 ### Reproducing the analysis
 
-1. Install the package from this repository so the renders use the same code you
+1. Install the software the renders need:
+
+   - [Quarto](https://quarto.org), and a LaTeX distribution for the PDF outputs.
+     `quarto install tinytex` installs a small one.
+   - The R packages that the manuscript and supplement load. Installing
+     `bayesTLS` (next step) brings its modelling dependencies. The others are:
+
+     ```r
+     install.packages(c(
+       "rmarkdown", "remotes", "pacman", "here", "purrr", "tidyr", "readr",
+       "readxl", "tidybayes", "tinytable", "pander", "igraph",
+       "ggridges", "ggtext", "cowplot", "magick", "rsvg",  # manuscript figures
+       "curl", "httr", "jsonlite"                          # `make data`
+     ))
+     remotes::install_github("itchyshin/freqTLS")          # frequentist companion
+     ```
+
+     `tinytable` draws the tables, `here` finds the files from the repository
+     root (the download script `scripts/fetch_artifacts.R` needs it too), and
+     `rsvg` lets `magick` read the SVG images used in one manuscript figure.
+     Refitting models, which the cached fits make unnecessary, also needs
+     [`cmdstanr`](https://mc-stan.org/cmdstanr/) and CmdStan.
+
+2. Install the package from this repository so the renders use the same code you
    are reproducing:
 
    ```r
@@ -168,7 +191,7 @@ Use this map to find the files and outputs involved in reproduction:
    devtools::install()
    ```
 
-2. Fetch the cached artifacts the renders read (simulation outputs and `brms`
+3. Fetch the cached artifacts the renders read (simulation outputs and `brms`
    model fits), which are not stored in the repository:
 
    ```sh
@@ -179,7 +202,7 @@ Use this map to find the files and outputs involved in reproduction:
    `make data` is safe to re-run: a tier already present locally is skipped. No
    credentials are needed (the OSF deposit is public).
 
-3. Render the manuscript, supplement, or both from the repository root:
+4. Render the manuscript, supplement, or both from the repository root:
 
    ```sh
    make all      # manuscript and supplement, all formats
@@ -194,7 +217,7 @@ Use this map to find the files and outputs involved in reproduction:
    cached models. Subsequent renders reuse the `.rds` files in `output/models/`
    and should be much faster.
 
-4. Inspect the rendered files in `_output/`. Use `make clean` to remove only
+5. Inspect the rendered files in `_output/`. Use `make clean` to remove only
    `_output/`, or `make build-clean` to also remove the out-of-tree Quarto build
    cache at `~/Library/Caches/tls-render/`.
 
@@ -212,12 +235,13 @@ with `make data`:
 
 `make data` is idempotent — a tier already present under `output/` is skipped
 (pass `TIER=--force` to re-download), each download is md5-verified against
-`data-raw/osf_manifest.json` when that file is present (`make osf-push` writes
-it; it is not committed), and the archives unpack straight into `output/`.
+the checksum OSF reports for the archive (and also against
+`data-raw/osf_manifest.json` when that file is present; `make osf-push` writes
+it and it is not committed), and the archives unpack straight into `output/`.
 No credentials are required. Maintainers refresh the deposit with `make osf-push`
 (needs an `OSF_PAT` token); see `scripts/osf_publish.R`.
 
-4. Run the package tests if you want to verify the analysis functions separately
+6. Run the package tests if you want to verify the analysis functions separately
    from the manuscript render:
 
    ```r

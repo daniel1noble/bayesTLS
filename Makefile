@@ -204,7 +204,7 @@ endef
 # refitting models or re-running the simulation. Check-then-download: a tier
 # already present locally is skipped. No token needed (c6dxy is public).
 #
-#   make data         # default: results + models (~85 MB) -- enough to render
+#   make data         # default: results + models (~230 MB) -- enough to render
 #   make data-full    # ALSO the 2.7 GB raw/draws re-derivation tier
 #   make data TIER=results          # one tier
 #   make data TIER=--force          # re-download even if present
