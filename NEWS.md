@@ -1,5 +1,10 @@
 # bayesTLS (development version)
 
+* Printing `summary()` of a fitted workflow now ends with a one-line note
+  giving the centring temperature `T_bar`. For a direct fit it reads
+  "Note: CTmax = CTmaxdev + T_bar, with T_bar = 36 °C.", so a `CTmaxdev` near
+  0 is not mistaken for `CTmax`. The object is still a brms `brmssummary`,
+  with the extra class `summary.bayes_tls`.
 * New `simulate_tls()` simulates survival counts or continuous proportions
   from the 4PL model with a known truth, on a grid of temperatures, exposure
   durations and replicates. Groups such as species can be given random

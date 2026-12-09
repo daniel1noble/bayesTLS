@@ -75,6 +75,13 @@ print.bayes_tls <- function(x, ...) {
 #' population-level coefficient table, group-level standard deviations,
 #' family parameters, and HMC diagnostics already laid out by brms.
 #'
+#' Printing it adds a one-line note after the brms summary with the centring
+#' temperature `T_bar` recorded by [standardize_data()]. The model works with
+#' `temp_c = temp - T_bar`, so intercepts are values at `T_bar`, and in a
+#' direct fit the coefficient `CTmaxdev` is `CTmax - T_bar`. With group
+#' contrasts (`ctmax = ~ group`) only the intercept takes `T_bar`. [tls()]
+#' returns `CTmax` itself.
+#'
 #' The high-level workflow context (data shape, centred-temperature mean,
 #' asymptote bounds, random-effect grouping, draw count) is available via
 #' [print.bayes_tls()]. For natural-scale 4PL parameters (`low`, `up`,
@@ -84,7 +91,9 @@ print.bayes_tls <- function(x, ...) {
 #' @param object A fitted `bayes_tls` workflow.
 #' @param ...    Passed through to [brms::summary.brmsfit()] (e.g.
 #'               `prob`, `mc_se`, `priors`, `robust`).
-#' @return A brms `brmssummary` object (brms handles printing).
+#' @return A brms `brmssummary` object with the extra class
+#'   `summary.bayes_tls`, so everything that works on a `brmssummary` still
+#'   works. Printing shows the brms summary followed by the note.
 #' @examples
 #' \dontrun{
 #' summary(wf)
@@ -92,7 +101,31 @@ print.bayes_tls <- function(x, ...) {
 #' }
 #' @export
 summary.bayes_tls <- function(object, ...) {
-  summary(get_brmsfit(object), ...)
+  s <- summary(get_brmsfit(object), ...)
+  attr(s, "tdt_note") <- tdt_summary_note(object)
+  class(s) <- c("summary.bayes_tls", class(s))
+  s
+}
+
+#' @rdname summary.bayes_tls
+#' @param x A `summary.bayes_tls` object.
+#' @method print summary.bayes_tls
+#' @export
+print.summary.bayes_tls <- function(x, ...) {
+  NextMethod()                                   # brms prints its summary
+  note <- attr(x, "tdt_note")
+  if (length(note)) cat("\n", note, "\n", sep = "")
+  invisible(x)
+}
+
+# The one-line note printed after the brms summary. Empty when the workflow has
+# no centring temperature (an object built by hand).
+tdt_summary_note <- function(workflow) {
+  tbar <- workflow$meta$temp_mean
+  if (!is.numeric(tbar) || length(tbar) != 1L || !is.finite(tbar)) return(character())
+  lhs <- if (identical(workflow$meta$parameterization, "direct")) "CTmax = CTmaxdev + T_bar"
+         else "temp_c = temp - T_bar"
+  sprintf("Note: %s, with T_bar = %s \u00b0C.", lhs, format(round(tbar, 3), nsmall = 0))
 }
 
 #' MCMC mixing plot for a fitted `bayes_tls` workflow

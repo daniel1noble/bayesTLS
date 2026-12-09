@@ -2,18 +2,25 @@
 % Please edit documentation in R/bayes_tls_methods.R
 \name{summary.bayes_tls}
 \alias{summary.bayes_tls}
+\alias{print.summary.bayes_tls}
 \title{Summarise a fitted \code{bayes_tls} workflow}
 \usage{
 \method{summary}{bayes_tls}(object, ...)
+
+\method{print}{summary.bayes_tls}(x, ...)
 }
 \arguments{
 \item{object}{A fitted \code{bayes_tls} workflow.}
 
 \item{...}{Passed through to \code{\link[brms:summary.brmsfit]{brms::summary.brmsfit()}} (e.g.
 \code{prob}, \code{mc_se}, \code{priors}, \code{robust}).}
+
+\item{x}{A \code{summary.bayes_tls} object.}
 }
 \value{
-A brms \code{brmssummary} object (brms handles printing).
+A brms \code{brmssummary} object with the extra class
+\code{summary.bayes_tls}, so everything that works on a \code{brmssummary} still
+works. Printing shows the brms summary followed by the note.
 }
 \description{
 Delegates to \code{summary()} on the underlying \code{brmsfit} (via
@@ -22,6 +29,13 @@ population-level coefficient table, group-level standard deviations,
 family parameters, and HMC diagnostics already laid out by brms.
 }
 \details{
+Printing it adds a one-line note after the brms summary with the centring
+temperature \code{T_bar} recorded by \code{\link[=standardize_data]{standardize_data()}}. The model works with
+\code{temp_c = temp - T_bar}, so intercepts are values at \code{T_bar}, and in a
+direct fit the coefficient \code{CTmaxdev} is \code{CTmax - T_bar}. With group
+contrasts (\code{ctmax = ~ group}) only the intercept takes \code{T_bar}. \code{\link[=tls]{tls()}}
+returns \code{CTmax} itself.
+
 The high-level workflow context (data shape, centred-temperature mean,
 asymptote bounds, random-effect grouping, draw count) is available via
 \code{\link[=print.bayes_tls]{print.bayes_tls()}}. For natural-scale 4PL parameters (\code{low}, \code{up},
