@@ -7,13 +7,15 @@
 # estimated directly, constant low, up and k, beta-binomial counts (the default
 # family of both). The estimates are then put side by side with the truth.
 #
-# Needs freqTLS 0.2.0 or later:  remotes::install_github("itchyshin/freqTLS")
+# Needs the latest freqTLS release (1.3.0 on 10 Dec 2026), installed below.
 # The two packages export the same function names, so every call is prefixed.
 # Run from the repository, top to bottom. It takes under a minute. The table is
 # saved as output/package_checks/freqtls_bayestls_comparison.csv.
 
-stopifnot(packageVersion("freqTLS") >= "0.2.0")
-remotes::install_github("itchyshin/freqTLS")
+# Always test against the latest freqTLS release. GitHub main can carry an older
+# version number than the latest release, so install the release, not main.
+remotes::install_github("itchyshin/freqTLS@*release", upgrade = "never")
+stopifnot(packageVersion("freqTLS") >= "1.3.0")
 
 out_dir <- here::here("output", "package_checks")
 dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
