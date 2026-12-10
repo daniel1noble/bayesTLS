@@ -21,6 +21,9 @@ simulate_tls(
   re_sd_z = 0,
   re_rho = 0,
   re_cor = NULL,
+  re_sd_ind = 0,
+  re_sd_z_ind = 0,
+  re_rho_ind = 0,
   n_re_groups = NULL,
   re_group_name = "group",
   seed = NULL
@@ -51,18 +54,34 @@ and \code{"beta"}, ignored for \code{"binomial"}.}
 \item{tref}{Reference duration in minutes at which \code{CTmax} is defined.
 Default \code{60}, the default \code{t_ref} of \code{\link[=fit_4pl]{fit_4pl()}}.}
 
-\item{re_sd}{Standard deviation among groups in \code{CTmax} (°C). Default \code{0}.}
+\item{re_sd}{Standard deviation among groups in \code{CTmax} (°C). Default \code{0}.
+With an independent part added, this is the SD of the part correlated by
+\code{re_cor}.}
 
-\item{re_sd_z}{Standard deviation among groups in \code{log(z)}. Default \code{0}.}
+\item{re_sd_z}{Standard deviation among groups in \code{log(z)}. Default \code{0}.
+With an independent part, as for \code{re_sd}.}
 
 \item{re_rho}{Correlation between a group's deviation in \code{CTmax} and its
-deviation in \code{log(z)}. Default \code{0}.}
+deviation in \code{log(z)}. Default \code{0}. With an independent part, as for
+\code{re_sd}.}
 
 \item{re_cor}{Correlation matrix among groups, one row and column per
 group. Its row names become the group names. This is the matrix to give
 to \code{gr(cov = )} when fitting. A covariance matrix also works, and then the
 variance of a group is \code{re_sd^2} times its diagonal entry, as in \code{brms}.
-\code{NULL} (default) makes groups independent.}
+\code{NULL} (default) makes groups independent. Fitting with \code{gr(cov = )} needs
+a positive definite matrix, so no clones or duplicated groups. With brms
+older than 2.24.0, a model that also estimates a correlation for this term
+(\code{(1 | p | gr(...))}, as in the last example) is wrong for matrices whose
+Cholesky factor has negative entries, as some kinship and genomic matrices
+have. Phylogenetic matrices are not affected.}
+
+\item{re_sd_ind, re_sd_z_ind, re_rho_ind}{Independent part of the group
+deviations, added to the part correlated by \code{re_cor}: standard deviations
+in \code{CTmax} (°C) and in \code{log(z)}, and their correlation within a group.
+Defaults \code{0}. They need \code{re_cor}. Without a matrix, groups are independent
+anyway, so use \code{re_sd}, \code{re_sd_z} and \code{re_rho}. \code{re_rho_ind} has no effect
+unless \code{re_sd_ind} and \code{re_sd_z_ind} are above \code{0}.}
 
 \item{n_re_groups}{Number of groups. Taken from \code{re_cor} when that is given.
 \code{NULL} (default) with no \code{re_cor} simulates one population and adds no
@@ -78,8 +97,11 @@ A data frame with one row per replicate and the columns \code{temp},
 and \code{survived} for the count families or \code{prop} for \code{"beta"}. A grouped
 simulation has the group column first. The attribute \code{"truth"} is a list
 of the values used. For a grouped simulation it also holds the deviations
-drawn, \code{b} for \code{CTmax} and \code{b_logz} for \code{log(z)}, and \code{re_cor} labelled
-with the group names (\code{NULL} when no matrix was given).
+drawn, \code{b} for \code{CTmax} and \code{b_logz} for \code{log(z)}, with their two parts
+(\code{b_cor} and \code{b_logz_cor} from \code{re_sd}, \code{re_sd_z} and \code{re_rho};
+\code{b_ind} and \code{b_logz_ind} from the independent part, zero unless asked
+for), and \code{re_cor} labelled with the group names (\code{NULL} when no matrix
+was given).
 }
 \description{
 Draws survival counts (or continuous proportions) from the four-parameter
@@ -87,8 +109,9 @@ log-logistic model that \code{\link[=fit_4pl]{fit_4pl()}} fits, on a full grid o
 exposure durations by replicates. Groups such as species or families can be
 given random deviations in \code{CTmax} and \code{z}, and those deviations can be
 correlated among groups through a matrix, for example a phylogenetic
-correlation matrix. The values used to simulate are returned with the data,
-so estimates can be checked against them.
+correlation matrix, with an independent part added on top. The values used
+to simulate are returned with the data, so estimates can be checked against
+them.
 }
 \details{
 Survival falls with exposure duration along a 4PL curve on the
@@ -104,10 +127,21 @@ temperature when exposure is ten times longer.
 With \code{n_re_groups} or \code{re_cor}, each group \eqn{g} gets its own
 \eqn{CTmax_g = CTmax + b_g} and \eqn{z_g = z\,\exp(c_g)}. The deviations
 \eqn{b_g} (°C) and \eqn{c_g} (log scale) have standard deviations \code{re_sd}
-and \code{re_sd_z} and correlation \code{re_rho} within a group. Among groups they are
-independent, unless \code{re_cor} gives their correlation. A phylogenetic
+and \code{re_sd_z} and correlation \code{re_rho} within a group (with an independent
+part added, these describe the part correlated by \code{re_cor}, see below).
+Among groups they are independent, unless \code{re_cor} gives their correlation. A phylogenetic
 correlation matrix makes closely related species alike, and a kinship
 matrix does the same for relatives. Every group gets the full grid.
+
+With \code{re_cor}, an independent part can be added, for example species
+effects unrelated to the phylogeny. It has standard deviations \code{re_sd_ind}
+and \code{re_sd_z_ind} and correlation \code{re_rho_ind}, and groups do not share it.
+A group's deviation is the sum of the two parts, so the variance of its
+\eqn{CTmax} deviation is \code{re_sd^2 * re_cor[g, g] + re_sd_ind^2}. With a
+correlation matrix, \code{re_sd^2 / (re_sd^2 + re_sd_ind^2)} is the share of each
+group's variance that comes from the phylogenetic part (Pagel's lambda, the
+phylogenetic signal). The model that fits both parts needs a copy of the
+group column, as in the examples.
 
 The response is drawn from the survival probability \eqn{p}. \code{"binomial"}
 draws survivors out of \code{n}. \code{"beta_binomial"} first draws a probability from
@@ -144,6 +178,26 @@ phy_std <- standardize_data(phy, temp = "temp", duration = "duration",
 
 # A model for these data would be
 #   fit_4pl(phy_std, ctmax = ~ 1 + (1 | gr(species, cov = A)), z = ~ 1,
+#           data2 = list(A = A))
+
+# The same species with an independent part as well: phylogenetic and
+# non-phylogenetic deviations in both CTmax and log(z). The phylogenetic
+# pair is correlated (re_rho = 0.5) and the independent pair is not.
+both <- simulate_tls(re_cor = A, re_sd = 1.5, re_sd_z = 0.2, re_rho = 0.5,
+                     re_sd_ind = 0.5, re_sd_z_ind = 0.1, re_rho_ind = 0,
+                     re_group_name = "species", seed = 1)
+tr <- attr(both, "truth")
+all.equal(tr$b, tr$b_cor + tr$b_ind)   # the two parts add up
+# brms needs the group column twice, once for each part
+both$phylo <- both$species
+both_std <- standardize_data(both, temp = "temp", duration = "duration",
+                             n_total = "total", n_surv = "survived",
+                             duration_unit = "minutes",
+                             random_effects = c("species", "phylo"))
+# A model for both parts, with the correlations estimated (p and q):
+#   fit_4pl(both_std,
+#           ctmax = ~ 1 + (1 | p | gr(phylo, cov = A)) + (1 | q | species),
+#           z     = ~ 1 + (1 | p | gr(phylo, cov = A)) + (1 | q | species),
 #           data2 = list(A = A))
 }
 \seealso{

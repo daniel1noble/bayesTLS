@@ -10,10 +10,16 @@
   durations and replicates. Groups such as species can be given random
   deviations in `CTmax` and `z`. The deviations can be correlated among groups
   through a matrix (`re_cor`, for example a phylogenetic correlation matrix,
-  the one given to `gr(cov = )` when fitting) and between the two parameters
-  (`re_rho`). The arguments it shares with `freqTLS::simulate_tls()` have the
-  same names, and for the same values the two give the same survival
-  probabilities.
+  the one given to `gr(cov = )` when fitting), with an independent part added
+  on top (`re_sd_ind`, `re_sd_z_ind`, `re_rho_ind`, for example species effects
+  unrelated to the phylogeny), and between the two parameters within a group
+  (`re_rho`, `re_rho_ind`). For one population, the arguments it shares with
+  `freqTLS::simulate_tls()` (freqTLS 1.3.0) give the same survival
+  probabilities for the same values. The two draw group deviations in a
+  different order, so grouped datasets differ even with the same seed. Some
+  defaults differ (`tref`, 60 minutes here and 1 minute in freqTLS, `times`, `z`
+  and `re_group_name`). Every scalar argument must be one finite number, so a
+  vector is refused rather than recycled along the rows.
 * `bayes_R2_tls()` now asks `brms` for the residual-based R^2 by name
   (`method = "residual"`) when the installed `brms` has that argument (2.24.0
   on), so its value no longer follows the default `brms` chooses. The
