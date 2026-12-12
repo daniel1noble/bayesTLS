@@ -1095,9 +1095,9 @@ For real data, it is important to compare binomial and beta-binomial fits rather
 compare_table <- tibble::tibble(
   quantity   = c("z (°C)", "CTmax at 1 hr (°C)"),
   truth      = c(true_z, true_CTmax),
-  ts_bin     = c(stage2_bin$summary$z, stage2_bin$summary$CTmax_1hr),
+  ts_bin     = c(stage2_bin$summary$z, stage2_bin$summary$CTmax),
   joint_bin  = tl_bin$summary$median[match(c("z", "CTmax"), tl_bin$summary$quantity)],
-  ts_bb      = c(stage2_bb$summary$z, stage2_bb$summary$CTmax_1hr),
+  ts_bb      = c(stage2_bb$summary$z, stage2_bb$summary$CTmax),
   joint_bb   = tl_bb$summary$median[match(c("z", "CTmax"), tl_bb$summary$quantity)]
 )
 
@@ -1620,7 +1620,7 @@ ggplot2::ggplot(hi_trace, ggplot2::aes(time, temp)) +
 
 ### Posterior HI and survival via `predict_heat_injury()`
 
-`predict_heat_injury()` takes a temperature trace plus a fitted workflow, propagates the full posterior of $(\text{low}, \text{up}, k, \beta_0, \beta_1)$ through the HI integral, and returns the median and 95% credible band of cumulative HI and predicted survival at every time point. We supply `T_c` to enforce zero damage accumulation below the threshold (matching the heat-injury integral, Equation 10 of the manuscript). The model time units here are minutes (because `standardize_data()` was called with `duration_unit = "minutes"`), so the trace's `time` is in hours and damage rates are computed accordingly internally.
+`predict_heat_injury()` takes a fitted workflow plus a temperature trace, propagates the full posterior of $(\text{low}, \text{up}, k, \beta_0, \beta_1)$ through the HI integral, and returns the median and 95% credible band of cumulative HI and predicted survival at every time point. We supply `T_c` to enforce zero damage accumulation below the threshold (matching the heat-injury integral, Equation 10 of the manuscript). The model time units here are minutes (because `standardize_data()` was called with `duration_unit = "minutes"`), so the trace's `time` is in hours and damage rates are computed accordingly internally.
 
 ```{r hi-predict}
 #| label: hi-predict
@@ -1632,8 +1632,8 @@ ggplot2::ggplot(hi_trace, ggplot2::aes(time, temp)) +
 # the model's own time unit (minutes here) internally, so we pass `trace_unit`
 # rather than rescaling the trace by hand.
 hi <- predict_heat_injury(
+  object       = wf_bb,
   trace        = hi_trace,
-  workflow     = wf_bb,
   target_surv  = 0.5,
   T_c          = hi_T_c,
   trace_unit   = "hours",
@@ -1689,8 +1689,8 @@ planted <- purrr::map(val_scens, planted_dose_from_trace,
 # 300, so the table is the same on every render.
 predicted <- purrr::map(val_scens, function(sc) {
   predict_heat_injury(
+    object      = wf_bb,
     trace       = sc,
-    workflow    = wf_bb,
     target_surv = 0.5,
     T_c         = val_T_c,
     trace_unit  = "hours",
@@ -2535,7 +2535,7 @@ aphid_trace <- readr::read_csv(
                 as.integer(format(datetime, "%m")) <= 6) |>   # May-June only
   dplyr::transmute(time = time_h, temp = temp_c)        # hours, degrees C
 
-aphid_hi <- predict_heat_injury(aphid_trace, wf_aphid, target_surv = "relative",
+aphid_hi <- predict_heat_injury(wf_aphid, aphid_trace, target_surv = "relative",
                                 trace_unit = "hours", by = "species")
 plot_heat_injury(aphid_hi)
 ```
@@ -6168,7 +6168,7 @@ for (sx in c("Female", "Male")) {
   wf <- if (sx == "Female") wf_dros_mort_F else wf_dros_mort_M
   Tc <- if (sx == "Female") Tc_F else Tc_M
   for (rep in c(FALSE, TRUE)) {
-    hi <- predict_heat_injury(fly_trace[, c("time", "temp")], wf,
+    hi <- predict_heat_injury(wf, fly_trace[, c("time", "temp")],
             target_surv = "relative", T_c = Tc, trace_unit = "hours",
             ndraws = ND, repair = rep,
             repair_pars = if (rep) fly_repair else NULL, save_draws = TRUE)
@@ -6202,7 +6202,7 @@ aphid_Tc <- aphid_tls$summary |> dplyr::filter(quantity == "Tcrit") |>
   dplyr::transmute(species = as.character(species), Tc = median)
 aphid_rows <- list()
 for (rep in c(FALSE, TRUE)) {
-  hi <- predict_heat_injury(aphid_trace[, c("time", "temp")], wf_aphid,
+  hi <- predict_heat_injury(wf_aphid, aphid_trace[, c("time", "temp")],
           target_surv = "relative", trace_unit = "hours", by = "species",
           ndraws = ND, repair = rep,
           repair_pars = if (rep) aphid_repair else NULL, save_draws = TRUE)
@@ -6382,11 +6382,11 @@ case_contrasts$fly_r2 <- c(Female = bayes_R2_tls(wf_dros_mort_F)$estimate,
 .repk <- list(TA = 14065, TAL = 50000, TAH = 100000, TL = 15 + 273.15,
               TH = 35 + 273.15, TREF = 25 + 273.15, r_ref = 0.005)
 set.seed(7)
-.h0 <- predict_heat_injury(aphid_trace[, c("time", "temp")], wf_aphid, target_surv = "relative",
+.h0 <- predict_heat_injury(wf_aphid, aphid_trace[, c("time", "temp")], target_surv = "relative",
                            trace_unit = "hours", by = "species", ndraws = 400,
                            repair = FALSE, save_draws = TRUE)
 set.seed(7)
-.h1 <- predict_heat_injury(aphid_trace[, c("time", "temp")], wf_aphid, target_surv = "relative",
+.h1 <- predict_heat_injury(wf_aphid, aphid_trace[, c("time", "temp")], target_surv = "relative",
                            trace_unit = "hours", by = "species", ndraws = 400,
                            repair = TRUE, repair_pars = .repk, save_draws = TRUE)
 .ts <- max(.h0$draws$time)
@@ -6406,7 +6406,7 @@ case_contrasts$aphid_repair <- lapply(split(.rep$d, .rep$species),
 # the width of a credible interval changes a management decision. Same call as
 # the Figure 5 chunk above, but with 1,000 draws because 95% limits are unstable
 # with the figure's 150.
-.h_end <- predict_heat_injury(aphid_trace[, c("time", "temp")], wf_aphid, target_surv = "relative",
+.h_end <- predict_heat_injury(wf_aphid, aphid_trace[, c("time", "temp")], target_surv = "relative",
                               trace_unit = "hours", by = "species", ndraws = 1000, seed = 2026,
                               repair = TRUE, repair_pars = .repk)
 .end <- .h_end$summary[.h_end$summary$time == max(.h_end$summary$time), ]
