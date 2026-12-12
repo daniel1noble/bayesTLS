@@ -223,3 +223,144 @@ test_that("fit_4pl rejects a count family with a non-identity link override", {
   expect_error(fit_4pl(std, family = binomial(link = "logit"), fit = FALSE),
                "requires link = \"identity\"")
 })
+
+# ---- Arguments that reach `...` ---------------------------------------------
+# `...` goes to brms::brm(). Before, a misspelled argument (`tref`) or a
+# freqTLS-only one (`fixed_low`) landed there too, and with fit = FALSE it was
+# dropped without a message, so the model was built as if it had not been given.
+dots_test_data <- function() {
+  raw <- data.frame(
+    temperature_C = rep(c(34, 38, 42), each = 3),
+    exposure_h    = rep(c(1, 2, 4), times = 3),
+    n             = 20L,
+    alive         = c(19, 14, 3, 20, 10, 1, 18, 6, 0)
+  )
+  standardize_data(raw, temp = "temperature_C", duration = "exposure_h",
+                   n_total = "n", n_surv = "alive")
+}
+# The model a brms formula describes, as text: the main formula and every
+# sub-formula. (Two formula objects are never identical() as objects, because
+# each keeps the environment of the call that built it.)
+formula_text <- function(f) {
+  txt <- function(x) paste(deparse(x), collapse = " ")
+  c(main = txt(f$formula), vapply(f$pforms, txt, character(1)),
+    family = paste(f$family$family, f$family$link))
+}
+
+test_that("a misspelled fitter argument is refused, with the right name suggested", {
+  std <- dots_test_data()
+  expect_error(fit_4pl(std, ctmax = ~ 1, z = ~ 1, tref = 240, fit = FALSE),
+               "Unknown argument: `tref`. Did you mean `t_ref`", fixed = TRUE)
+  expect_error(fit_4pl(std, ctmax = ~ 1, z = ~ 1, T_ref = 240, fit = FALSE), "`t_ref`")
+  expect_error(fit_4pl(std, CTmax = ~ 1, fit = FALSE), "Did you mean `ctmax`")
+  expect_error(fit_4pl(std, ctmax = ~ 1, Z = ~ 1, fit = FALSE), "Did you mean `z`")
+  expect_error(fit_4pl(std, fix.asymptotes = TRUE, fit = FALSE), "`fix_asymptotes`")
+  expect_error(fit_4pl(std, tref = 240, Lower = 0.1, fit = FALSE),
+               "Unknown arguments: `tref`, `Lower`. Did you mean `t_ref`, `lower`", fixed = TRUE)
+  # every fitter shares the check
+  expect_error(fit_lognormal(std, ctmax = ~ 1, z = ~ 1, tref = 240, fit = FALSE), "`t_ref`")
+  expect_error(fit_weibull(std, type = 2, ctmax = ~ 1, z = ~ 1, tref = 240, fit = FALSE), "`t_ref`")
+  # the correctly spelled argument does what the misspelled one was meant to
+  expect_equal(fit_4pl(std, ctmax = ~ 1, z = ~ 1, t_ref = 240, fit = FALSE)$meta$t_ref, 240)
+})
+
+test_that("freqTLS-only arguments are refused with what to use instead", {
+  std <- dots_test_data()
+  f <- function(...) fit_4pl(std, ctmax = ~ 1, z = ~ 1, fit = FALSE, ...)
+  expect_error(f(fixed_low = 0.02), "fix_asymptotes = c(low = <value>)", fixed = TRUE)
+  expect_error(f(fixed_up = 0.98),  "fix_asymptotes = c(up = <value>)",  fixed = TRUE)
+  expect_error(f(compat = "bayesTLS_1.3.0"), "`compat` is not an argument")
+  expect_error(f(method = "wald", start = list(CTmax = 36)),
+               "`method`, `start` are not arguments")
+  for (nm in c("trace", "quiet", "curve", "group", "left_censored", "censor_limit", "formula"))
+    expect_error(do.call(f, stats::setNames(list(1), nm)), paste0("`", nm, "`"), info = nm)
+  # the bayesTLS equivalent of fixed_low still works
+  expect_equal(unname(f(fix_asymptotes = c(low = 0.02))$meta$fix_asymptotes[["low"]]), 0.02)
+})
+
+test_that("arguments for brms and Stan still pass through `...` untouched", {
+  std   <- dots_test_data()
+  plain <- fit_4pl(std, ctmax = ~ 1, z = ~ 1, fit = FALSE)
+  extra <- fit_4pl(std, ctmax = ~ 1, z = ~ 1, fit = FALSE, refresh = 0, silent = 2,
+                   adapt_delta = 0.99, save_pars = brms::save_pars(all = TRUE),
+                   file_compress = TRUE, an_argument_nobody_has = 1)
+  expect_identical(formula_text(extra$formula), formula_text(plain$formula))
+  expect_identical(extra$prior,   plain$prior)
+  expect_identical(extra$meta,    plain$meta)
+  expect_silent(fit_lognormal(std, ctmax = ~ 1, z = ~ 1, fit = FALSE, refresh = 0))
+  expect_silent(fit_weibull(std, type = 1, ctmax = ~ 1, z = ~ 1, fit = FALSE, silent = 2))
+
+  # No argument of brms::brm(), of rstan's sampler or of cmdstanr's methods is
+  # refused. This guards the two rules in tdt_check_dots() against a name that a
+  # later brms or cmdstanr might add (their arguments are read from the
+  # installed versions; rstan is not a declared dependency of this package, so
+  # its sampler arguments are listed by hand).
+  own   <- setdiff(names(formals(tdt_fit)), c("model", "..."))
+  legit <- c(names(formals(brms::brm)),
+             "pars", "include", "thin", "algorithm", "verbose", "show_messages",
+             "sample_file", "diagnostic_file", "check_data", "open_progress",
+             "refresh", "save_warmup", "chain_id", "init_r", "test_grad",
+             "append_samples", "enable_random_init", "tol_rel_obj", "eval_elbo",
+             "output_samples", "importance_resampling", "keep_every", "draws")
+  if (requireNamespace("cmdstanr", quietly = TRUE)) {
+    m <- tryCatch(get("CmdStanModel", envir = asNamespace("cmdstanr"))$public_methods,
+                  error = function(e) NULL)
+    for (meth in c("sample", "variational", "pathfinder", "laplace", "optimize"))
+      if (is.function(m[[meth]])) legit <- c(legit, names(formals(m[[meth]])))
+  }
+  legit <- setdiff(unique(legit), c(own, "...", "formula", "object"))
+  expect_gt(length(legit), 20)
+  for (nm in legit) expect_silent(tdt_check_dots(nm, own))
+  expect_silent(tdt_check_dots(character(0), own))
+  expect_silent(tdt_check_dots(NULL, own))
+  expect_silent(tdt_check_dots(c("", NA), own))
+})
+
+# ---- temp_effects in the direct parameterisation ---------------------------
+# It is a midpoint-parameterisation argument. With ctmax or z it was ignored
+# without a message: temp_effects = "mid" (constant shapes) still gave low, up
+# and k a temperature slope.
+test_that("temp_effects that cannot be honoured in the direct form gives a warning", {
+  std   <- dots_test_data()
+  plain <- fit_4pl(std, ctmax = ~ 1, z = ~ 1, fit = FALSE)
+  expect_warning(w <- fit_4pl(std, ctmax = ~ 1, z = ~ 1, temp_effects = "mid", fit = FALSE),
+                 "`temp_effects` is not used when `ctmax` or `z` is given", fixed = TRUE)
+  expect_identical(formula_text(w$formula), formula_text(plain$formula))  # same model
+  expect_identical(w$prior, plain$prior)
+  expect_warning(fit_4pl(std, ctmax = ~ 1, z = ~ 1, temp_effects = c("k", "mid"), fit = FALSE),
+                 "low, up still get a temperature slope", fixed = TRUE)
+  expect_warning(fit_4pl(std, z = ~ 1, temp_effects = c("low", "up", "mid"), fit = FALSE),
+                 "k still gets a temperature slope", fixed = TRUE)
+  expect_warning(fit_lognormal(std, ctmax = ~ 1, z = ~ 1, temp_effects = "mid", fit = FALSE),
+                 "temp_effects")
+  expect_warning(fit_weibull(std, type = 2, ctmax = ~ 1, z = ~ 1, temp_effects = "mid", fit = FALSE),
+                 "temp_effects")
+  expect_warning(make_4pl_formula(ctmax = ~ 1, z = ~ 1, temp_effects = "mid"), "temp_effects")
+  expect_warning(make_tdt_formula(model = "weibull1", ctmax = ~ 1, temp_effects = "mid"),
+                 "temp_effects")
+})
+
+test_that("temp_effects gives no warning when nothing is being ignored", {
+  std <- dots_test_data()
+  # the default, and the full set written out
+  expect_silent(fit_4pl(std, ctmax = ~ 1, z = ~ 1, fit = FALSE))
+  expect_silent(fit_4pl(std, ctmax = ~ 1, z = ~ 1, fit = FALSE,
+                        temp_effects = c("low", "up", "k", "mid")))
+  # every shape left out of temp_effects has its own formula
+  expect_silent(wf <- fit_4pl(std, ctmax = ~ 1, z = ~ 1, temp_effects = "mid",
+                              low = ~ 1, up = ~ 1, k = ~ 1, fit = FALSE))
+  expect_identical(formula_text(wf$formula),
+                   formula_text(fit_4pl(std, ctmax = ~ 1, z = ~ 1, low = ~ 1, up = ~ 1,
+                                        k = ~ 1, fit = FALSE)$formula))
+  # fixed asymptotes are dropped from temp_effects inside the fitter; that is
+  # not a request the user made, so it must not warn
+  expect_silent(fit_4pl(std, ctmax = ~ 1, z = ~ 1, fix_asymptotes = TRUE, fit = FALSE))
+  expect_silent(fit_4pl(std, ctmax = ~ 1, z = ~ 1, fix_asymptotes = "up", fit = FALSE))
+  expect_silent(fit_4pl(std, ctmax = ~ 1, z = ~ 1, fix_asymptotes = c(low = 0.02), fit = FALSE))
+  expect_silent(fit_weibull(std, type = 1, ctmax = ~ 1, z = ~ 1, fix_asymptotes = TRUE, fit = FALSE))
+  # the midpoint form uses temp_effects, as before
+  expect_silent(mid <- fit_4pl(std, temp_effects = "mid", fit = FALSE))
+  expect_setequal(mid$meta$temp_effects, "mid")
+  expect_silent(make_4pl_formula(temp_effects = "mid"))
+  expect_silent(make_4pl_formula(ctmax = ~ 1, z = ~ 1))
+})

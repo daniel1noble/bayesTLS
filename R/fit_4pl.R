@@ -63,7 +63,12 @@
 #'                       *constant-shape* TDT model (asymptotes and slope shared
 #'                       across temperature), which is the right choice for sparse
 #'                       designs where the richer all-four model over-fits.
-#'                       Ignored in the direct CTmax/z parameterisation.
+#'                       Not used in the direct CTmax/z parameterisation, where
+#'                       `low`, `up` and `k` without a formula of their own get a
+#'                       temperature slope (see `up,low,k`). Leaving one of them
+#'                       out of `temp_effects` there gives a warning, because
+#'                       the request cannot be honoured; write `low = ~ 1`,
+#'                       `up = ~ 1`, `k = ~ 1` instead.
 #' @param bounds         Length-2 numeric `c(lower, upper)` giving the
 #'                       response-scale asymptote interval. Defaults to
 #'                       `c(lower, upper)`. Preferred over the separate
@@ -307,6 +312,12 @@ make_tdt_formula <- function(model = "log-logistic",
   }
 
   ## ---- direct CTmax/z parameterisation ----
+  # `temp_effects` is not used here; warn when it asked for something that
+  # cannot be honoured. (Done in a helper so that this frame, which every
+  # formula built below keeps as its environment, holds the same variables as
+  # before.)
+  tdt_warn_unused_temp_effects(temp_effects, low = low, up = up, k = k)
+
   # CTmaxdev and logz are estimated; low/up/k and mid are nlf-derived. mid is the
   # relative backbone, minus C(T) under threshold = "absolute".
   ctmax_rhs <- formula_rhs(ctmax, "1")
@@ -351,6 +362,31 @@ make_tdt_formula <- function(model = "log-logistic",
     nl = TRUE, family = family)
 }
 
+# `temp_effects` belongs to the midpoint parameterisation. In the direct
+# CTmax/z parameterisation it is not used: low, up and k without a formula of
+# their own inherit the ctmax/z fixed effects crossed with temp_c
+# (resolve_shape()). A request to leave one of them out of `temp_effects`
+# therefore cannot be honoured. Say so, instead of dropping it without a
+# message. A shape with its own formula is built as asked, so it is not
+# reported; that includes an asymptote pinned by `fix_asymptotes`, which
+# tdt_fit() gives the formula `~ 1` and removes from `temp_effects` itself.
+#' @noRd
+tdt_warn_unused_temp_effects <- function(temp_effects, low = NULL, up = NULL,
+                                         k = NULL) {
+  has_formula <- c(low = !is.null(low), up = !is.null(up), k = !is.null(k))
+  unused <- setdiff(names(has_formula), temp_effects)
+  unused <- unused[!has_formula[unused]]
+  if (length(unused))
+    warning(sprintf(paste0(
+      "`temp_effects` is not used when `ctmax` or `z` is given (the direct ",
+      "parameterisation): %s still get%s a temperature slope. For a shape ",
+      "that is constant in temperature give it its own formula, e.g. %s."),
+      paste(unused, collapse = ", "),
+      if (length(unused) == 1L) "s" else "",
+      paste0(unused, " = ~ 1", collapse = ", ")), call. = FALSE)
+  invisible(NULL)
+}
+
 #' Fit the joint Bayesian 4PL to standardised TDT data
 #'
 #' Wraps [make_4pl_formula()] + [make_4pl_priors()] + [brms::brm()]. Returns
@@ -386,7 +422,11 @@ make_tdt_formula <- function(model = "log-logistic",
 #'                       and shares the asymptotes and steepness across
 #'                       temperature. Passed to the formula builder
 #'                       ([make_4pl_formula()] for `fit_4pl()`,
-#'                       [make_tdt_formula()] for the other models).
+#'                       [make_tdt_formula()] for the other models). Midpoint
+#'                       parameterisation only: with `ctmax` or `z` it is not
+#'                       used, and leaving `low`, `up` or `k` out of it gives a
+#'                       warning (write `low = ~ 1`, `up = ~ 1`, `k = ~ 1`
+#'                       there instead).
 #' @param lower,upper    Response-scale bounds for the asymptotes. Default
 #'                       `0, 1`; pass `lower = 0.85, upper = 1` for sublethal
 #'                       data bounded above zero.
@@ -465,7 +505,15 @@ make_tdt_formula <- function(model = "log-logistic",
 #'                       are pinned at the edge of the padded window (`0.001` /
 #'                       `0.999` with the defaults; see [compute_4pl_bounds()]).
 #'                       The effective values are stored in `meta$fix_asymptotes`.
-#' @param ...            Further arguments passed to [brms::brm()].
+#' @param ...            Further arguments passed to [brms::brm()], and by it
+#'                       to Stan (e.g. `refresh`, `silent`). Two kinds of name
+#'                       are refused here, because nothing would act on them
+#'                       and with `fit = FALSE` they were dropped without a
+#'                       message: a misspelling of one of this function's own
+#'                       arguments that differs only in case or separators
+#'                       (`tref` for `t_ref`), and an argument of the 'freqTLS'
+#'                       fitters that this function does not have (such as
+#'                       `fixed_low`; the error names what to use instead).
 #' @return A list of class `"bayes_tls"` with elements `fit`, `data`,
 #'         `formula`, `prior`, `meta`. See [print.bayes_tls()],
 #'         [summary.bayes_tls()], and [plot.bayes_tls()] for the available
@@ -555,6 +603,65 @@ fit_4pl <- function(data,
           ...)
 }
 
+# Names that reach the `...` of a fitter are passed to brms::brm(), and by it to
+# Stan. Two kinds do not belong there. With `fit = FALSE` they were dropped
+# without a message, so the model was built as if they had not been written
+# (`tref = 240` gave a 60-minute reference); with `fit = TRUE` they went on to
+# brms.
+#   1. A misspelling of one of the fitter's own arguments that differs only in
+#      case or separators (`tref`, `T_ref`, `t.ref` for `t_ref`; `CTmax` for
+#      `ctmax`).
+#   2. An argument of the freqTLS fitters that bayesTLS does not have, and
+#      `formula`, which the fitter builds itself.
+# Every other name passes through as before. No argument of brms::brm(), of
+# rstan's sampler or of cmdstanr's methods is refused: none of them matches a
+# fitter argument under rule 1, and none is in the list for rule 2 (checked in
+# tests/testthat/test-fit_4pl.R).
+#' @noRd
+tdt_check_dots <- function(dots_names, own_args) {
+  dn <- unique(dots_names[!is.na(dots_names) & nzchar(dots_names)])
+  if (!length(dn)) return(invisible(NULL))
+
+  squash <- function(x) gsub("[^a-z0-9]", "", tolower(x))
+  hit    <- match(squash(dn), squash(own_args))
+  if (any(!is.na(hit))) {
+    bad <- !is.na(hit)
+    stop(sprintf(
+      "Unknown argument%s: %s. Did you mean %s? %s",
+      if (sum(bad) > 1L) "s" else "",
+      paste0("`", dn[bad], "`", collapse = ", "),
+      paste0("`", own_args[hit[bad]], "`", collapse = ", "),
+      "(Nothing would have acted on it, so the model would have been built without it.)"),
+      call. = FALSE)
+  }
+
+  other <- c(
+    fixed_low     = "use `fix_asymptotes = c(low = <value>)`",
+    fixed_up      = "use `fix_asymptotes = c(up = <value>)`",
+    compat        = "a freqTLS preset that selects bayesTLS's defaults; leave it out",
+    method        = "the freqTLS interval method; here intervals come from the posterior, see tls()",
+    start         = "freqTLS starting values; here use `init`",
+    trace         = "freqTLS optimiser output; here use `refresh` or `silent`",
+    quiet         = "here use `silent` (and `refresh = 0`)",
+    curve         = "use fit_lognormal() or fit_weibull() for another curve",
+    group         = "use `ctmax = ~ 0 + <column>` (and `z`), or `by` in the midpoint form",
+    left_censored = "use `detection_limit` in standardize_data()",
+    censor_limit  = "use `detection_limit` in standardize_data()",
+    formula       = "the formula is built from `ctmax`, `z`, `low`, `up`, `k` (or `mid`, `by`)")
+  bad <- intersect(dn, names(other))
+  if (length(bad)) {
+    many <- length(bad) > 1L
+    stop(sprintf(
+      "%s %s of this function, and nothing here would act on %s:\n%s",
+      paste0("`", bad, "`", collapse = ", "),
+      if (many) "are not arguments" else "is not an argument",
+      if (many) "them" else "it",
+      paste0("  `", bad, "`: ", other[bad], collapse = "\n")),
+      call. = FALSE)
+  }
+  invisible(NULL)
+}
+
 # Internal engine behind fit_4pl(), fit_lognormal() and fit_weibull(): the
 # whole fitting workflow with the curve chosen by `model`. Kept unexported so
 # that each exported function's name says which curve it fits.
@@ -594,6 +701,10 @@ tdt_fit <- function(model = "log-logistic",
                     fix_asymptotes = NULL,
                     ...) {
 
+  # Refuse misspelled and freqTLS-only arguments before anything is built.
+  # (Written without a local variable, so this frame holds what it did before.)
+  tdt_check_dots(names(substitute(list(...)))[-1L],
+                 setdiff(names(formals(tdt_fit)), c("model", "...")))
   threshold <- match.arg(threshold)
   model     <- tdt_match_model(model)
   if (!is.null(bounds)) { lower <- bounds[1]; upper <- bounds[2] }

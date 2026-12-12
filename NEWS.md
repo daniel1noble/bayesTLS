@@ -18,6 +18,23 @@
   the caller's stream. The help page of `make_temperature_scenarios()` now
   says that it sets the seed (`diurnal_seed`) and leaves the stream there;
   that behaviour is unchanged.
+* `fit_4pl()`, `fit_lognormal()` and `fit_weibull()` now stop on two kinds of
+  argument that nothing would act on. Before, these went into `...` and, with
+  `fit = FALSE`, were dropped without a message. The first kind is a
+  misspelling of one of the function's own arguments that differs only in case
+  or separators, such as `tref` for `t_ref` (which gave a 60-minute reference
+  whatever value was written). The second is an argument of the 'freqTLS'
+  fitters that these functions do not have (`fixed_low`, `fixed_up`, `compat`,
+  `method`, `start`, `trace`, `quiet`, `curve`, `group`, `left_censored`,
+  `censor_limit`) and `formula`. The error names what to use instead. Other
+  names still pass through `...` to `brms::brm()` and Stan as before
+  (`refresh`, `silent`, `adapt_delta`, ...).
+* `temp_effects` now gives a warning when it cannot be honoured. It belongs to
+  the midpoint parameterisation. With `ctmax` or `z` (the direct
+  parameterisation) it is not used, so `temp_effects = "mid"` there still gave
+  `low`, `up` and `k` a temperature slope, without a message. The fitted model
+  is unchanged. For shapes that are constant in temperature write
+  `low = ~ 1, up = ~ 1, k = ~ 1`.
 * Printing `summary()` of a fitted workflow now ends with a one-line note
   giving the centring temperature `T_bar`. For a direct fit it reads
   "Note: CTmax = CTmaxdev + T_bar, with T_bar = 36 °C.", so a `CTmaxdev` near

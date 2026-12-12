@@ -58,7 +58,11 @@ estimates only the midpoint's temperature slope (= -1/z)
 and shares the asymptotes and steepness across
 temperature. Passed to the formula builder
 (\code{\link[=make_4pl_formula]{make_4pl_formula()}} for \code{fit_4pl()},
-\code{\link[=make_tdt_formula]{make_tdt_formula()}} for the other models).}
+\code{\link[=make_tdt_formula]{make_tdt_formula()}} for the other models). Midpoint
+parameterisation only: with \code{ctmax} or \code{z} it is not
+used, and leaving \code{low}, \code{up} or \code{k} out of it gives a
+warning (write \code{low = ~ 1}, \code{up = ~ 1}, \code{k = ~ 1}
+there instead).}
 
 \item{lower, upper}{Response-scale bounds for the asymptotes. Default
 \verb{0, 1}; pass \verb{lower = 0.85, upper = 1} for sublethal
@@ -156,7 +160,15 @@ are pinned at the edge of the padded window (\code{0.001} /
 \code{0.999} with the defaults; see \code{\link[=compute_4pl_bounds]{compute_4pl_bounds()}}).
 The effective values are stored in \code{meta$fix_asymptotes}.}
 
-\item{...}{Further arguments passed to \code{\link[brms:brm]{brms::brm()}}.}
+\item{...}{Further arguments passed to \code{\link[brms:brm]{brms::brm()}}, and by it
+to Stan (e.g. \code{refresh}, \code{silent}). Two kinds of name
+are refused here, because nothing would act on them
+and with \code{fit = FALSE} they were dropped without a
+message: a misspelling of one of this function's own
+arguments that differs only in case or separators
+(\code{tref} for \code{t_ref}), and an argument of the 'freqTLS'
+fitters that this function does not have (such as
+\code{fixed_low}; the error names what to use instead).}
 }
 \value{
 A list of class \code{"bayes_tls"} with elements \code{fit}, \code{data},

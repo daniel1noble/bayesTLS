@@ -65,7 +65,12 @@ quantity). Restricting to \code{"mid"} gives the classical
 \emph{constant-shape} TDT model (asymptotes and slope shared
 across temperature), which is the right choice for sparse
 designs where the richer all-four model over-fits.
-Ignored in the direct CTmax/z parameterisation.}
+Not used in the direct CTmax/z parameterisation, where
+\code{low}, \code{up} and \code{k} without a formula of their own get a
+temperature slope (see \verb{up,low,k}). Leaving one of them
+out of \code{temp_effects} there gives a warning, because
+the request cannot be honoured; write \code{low = ~ 1},
+\code{up = ~ 1}, \code{k = ~ 1} instead.}
 
 \item{ctmax, z}{One-sided formulas for the \strong{direct} parameterisation.
 Supplying either switches \code{make_4pl_formula()} to fit
