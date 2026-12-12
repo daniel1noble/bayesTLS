@@ -86,7 +86,7 @@ print.bayes_tls <- function(x, ...) {
 #' asymptote bounds, random-effect grouping, draw count) is available via
 #' [print.bayes_tls()]. For natural-scale 4PL parameters (`low`, `up`,
 #' `k`, `z`), use [tdt_parameter_table()]. For the TDT quantities
-#' (`z`, `CTmax_1hr`, optionally `T_crit`), use [tls()].
+#' (`z`, `CTmax`, optionally `T_crit`), use [tls()].
 #'
 #' @param object A fitted `bayes_tls` workflow.
 #' @param ...    Passed through to [brms::summary.brmsfit()] (e.g.
@@ -120,10 +120,10 @@ print.summary.bayes_tls <- function(x, ...) {
 
 # The one-line note printed after the brms summary. Empty when the workflow has
 # no centring temperature (an object built by hand).
-tdt_summary_note <- function(workflow) {
-  tbar <- workflow$meta$temp_mean
+tdt_summary_note <- function(object) {
+  tbar <- object$meta$temp_mean
   if (!is.numeric(tbar) || length(tbar) != 1L || !is.finite(tbar)) return(character())
-  lhs <- if (identical(workflow$meta$parameterization, "direct")) "CTmax = CTmaxdev + T_bar"
+  lhs <- if (identical(object$meta$parameterization, "direct")) "CTmax = CTmaxdev + T_bar"
          else "temp_c = temp - T_bar"
   sprintf("Note: %s, with T_bar = %s \u00b0C.", lhs, format(round(tbar, 3), nsmall = 0))
 }

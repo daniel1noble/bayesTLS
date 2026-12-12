@@ -63,8 +63,12 @@ random effects, e.g. \code{c("Date", "Tank")}. These
 columns are converted to factors and stored in
 metadata for the fitter to read.}
 
-\item{duration_unit}{Label for the unit of \code{duration}, stored in metadata.
-Default \code{"hours"}.}
+\item{duration_unit}{The unit of \code{duration}: \code{"seconds"}, \code{"minutes"},
+\code{"hours"} or \code{"days"}. Default \code{"hours"}. It is
+stored with the data. The model is fitted on this
+unit. After fitting, every function takes and returns
+durations in minutes, and uses this unit to convert,
+so give the unit your data are really in.}
 
 \item{temp_mean}{Value to subtract from \code{temp} to form \code{temp_c}.
 \code{NULL} (default) uses \code{mean(temp)}. Supply a fixed

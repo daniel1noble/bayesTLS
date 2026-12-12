@@ -90,8 +90,12 @@
 #'                       random effects, e.g. `c("Date", "Tank")`. These
 #'                       columns are converted to factors and stored in
 #'                       metadata for the fitter to read.
-#' @param duration_unit  Label for the unit of `duration`, stored in metadata.
-#'                       Default `"hours"`.
+#' @param duration_unit  The unit of `duration`: `"seconds"`, `"minutes"`,
+#'                       `"hours"` or `"days"`. Default `"hours"`. It is
+#'                       stored with the data. The model is fitted on this
+#'                       unit. After fitting, every function takes and returns
+#'                       durations in minutes, and uses this unit to convert,
+#'                       so give the unit your data are really in.
 #' @param temp_mean      Value to subtract from `temp` to form `temp_c`.
 #'                       `NULL` (default) uses `mean(temp)`. Supply a fixed
 #'                       value to align multiple datasets to a common centre.

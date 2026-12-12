@@ -68,6 +68,88 @@ tdt_with_seed <- function(seed, expr) {
   force(expr)   # R runs `expr` only here, so it runs after set.seed()
 }
 
+# ---- things worth saying once per R session ---------------------------------
+# An old argument name, or a change of time unit, is worth a note the first time
+# and not on every call. `tdt_session` remembers which notes have been given.
+tdt_session <- new.env(parent = emptyenv())
+
+#' Give a warning or a message once per R session
+#'
+#' @param id A short label for the note. A note with the same label is given
+#'   only the first time.
+#' @param text The text of the note.
+#' @param type `"warning"` or `"message"`.
+#' @return `TRUE`, invisibly, if the note was given now, and `FALSE` if it had
+#'   been given before.
+#' @keywords internal
+#' @noRd
+tdt_say_once <- function(id, text, type = c("warning", "message")) {
+  type <- match.arg(type)
+  if (isTRUE(tdt_session[[id]])) return(invisible(FALSE))
+  assign(id, TRUE, envir = tdt_session)
+  if (type == "warning") warning(text, call. = FALSE) else message(text)
+  invisible(TRUE)
+}
+
+# Forget which notes have been given, so that each is given again (for tests).
+tdt_say_again <- function() {
+  rm(list = ls(tdt_session, all.names = TRUE), envir = tdt_session)
+}
+
+#' Minutes per unit of the durations a model was fitted on
+#'
+#' After fitting, every duration that goes into or comes out of a function is
+#' in minutes (bayesTLS 1.4.0), as `t_ref` always was. The model itself keeps
+#' the unit of the user's data, the `duration_unit` given to
+#' [standardize_data()]. This helper gives the number that converts between the
+#' two. It is 1 for data in minutes, so nothing changes for such a fit. For
+#' data in another unit it also says, once per session and function, that the
+#' durations of the calling function are in minutes, because earlier versions
+#' read them in the unit of the data.
+#'
+#' @param object   A fitted `bayes_tls`.
+#' @param fn Name of the calling function, for the note.
+#' @return Minutes per unit of the model's durations (60 for data in hours).
+#'   It is 1 when the fit records no unit (a hand-built object). The durations
+#'   of such a fit stay in the model's own unit, as before.
+#' @keywords internal
+#' @noRd
+tdt_minutes_per_unit <- function(object, fn) {
+  unit <- object$meta$duration_unit
+  m <- tryCatch(tdt_unit_to_minutes(unit), error = function(e) NA_real_)
+  if (is.na(m)) return(1)
+  if (!isTRUE(all.equal(m, 1)))
+    tdt_say_once(paste0("minutes:", fn), paste0(
+      "Durations that go into and come out of ", fn, "() are in minutes ",
+      "(bayesTLS 1.4.0). This model was fitted to durations in ", unit,
+      ", and one of those is ", format(m), " minutes. Earlier versions used ",
+      "the unit of the data here."), type = "message")
+  m
+}
+
+#' Observed durations in minutes, to lay over predictions
+#'
+#' Predictions are in minutes. Observed data keep the unit they were recorded
+#' in. Before points are drawn over predicted curves, their durations are put
+#' into minutes here. The unit is read from the data ([standardize_data()]
+#' stores it), or else from the predictions, which remember the unit of the
+#' data the model was fitted to. Data in minutes are returned untouched.
+#'
+#' @param observed Observed data with a `duration` column, or `NULL`.
+#' @param pred A result of [predict_survival_curves()] or
+#'   [derive_tdt_landscape()].
+#' @return `observed`, with `duration` in minutes.
+#' @keywords internal
+#' @noRd
+tdt_observed_in_minutes <- function(observed, pred = NULL) {
+  if (is.null(observed) || !("duration" %in% names(observed))) return(observed)
+  unit <- attr(observed, "tdt_meta")$duration_unit
+  m <- tryCatch(tdt_unit_to_minutes(unit), error = function(e) NA_real_)
+  if (is.na(m)) m <- attr(pred, "minutes_per_unit") %||% 1
+  if (!isTRUE(all.equal(m, 1))) observed$duration <- observed$duration * m
+  observed
+}
+
 #' Convert various clock formats to minutes
 #'
 #' Accepts POSIXt, hms / difftime, numeric fractions of a day (Excel time) or
@@ -463,11 +545,11 @@ tdt_format_hours <- function(minutes) {
 # coefficient-count fallback covers hand-wrapped brmsfits lacking that metadata.
 # Used by tdt_resolve_by() as a safety net: a fit that looks grouped but has no
 # recorded moderators must not be silently extracted at its reference level.
-tdt_is_grouped <- function(workflow) {
-  g <- workflow$meta$grouped
+tdt_is_grouped <- function(object) {
+  g <- object$meta$grouped
   if (!is.null(g)) return(isTRUE(g))
-  if (!inherits(workflow, "bayes_tls") || is.null(workflow$fit)) return(FALSE)
-  nms <- names(posterior::as_draws_df(workflow$fit))
+  if (!inherits(object, "bayes_tls") || is.null(object$fit)) return(FALSE)
+  nms <- names(posterior::as_draws_df(object$fit))
   ndirect <- max(sum(grepl("^b_CTmaxdev_", nms)), sum(grepl("^b_logz_", nms)))
   if (ndirect > 0) return(ndirect > 1)
   any(grepl("^b_mid_", nms) & !grepl("_(Intercept|temp_c)$", nms))

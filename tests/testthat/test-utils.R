@@ -154,3 +154,65 @@ test_that("tdt_with_seed uses the seed, then resets the random-number generator"
 
   if (had_seed) assign(".Random.seed", keep, envir = globalenv())
 })
+
+# ---- the fitted model is the first argument, called `object` ----------------
+# Up to bayesTLS 1.3.0 twelve functions called the fitted model `workflow`, and
+# predict_heat_injury() took the trace before it. From 1.4.0 the fitted model
+# is the first argument everywhere and is called `object`, as in freqTLS. The
+# old name is gone.
+# `unfitted` stands in for a model object: these checks need no sampling.
+unfitted <- function() structure(list(fit = NULL), class = "bayes_tls")
+
+test_that("every function that takes a fitted model takes it first, as `object`", {
+  fns <- c("bayes_R2_tls", "derive_tdt_curve", "derive_tdt_landscape",
+           "derive_temperature_for_duration", "derive_z", "diagnose_tdt_fit",
+           "extract_4pl_pars", "get_4pl_est", "get_brmsfit", "has_fit",
+           "predict_survival_curves", "tdt_parameter_table", "predict_heat_injury",
+           "tls", "tls_z", "tls_ctmax", "tls_tcrit")
+  for (f in fns) expect_identical(names(formals(get(f)))[1], "object", info = f)
+  expect_identical(names(formals(predict_heat_injury))[2], "trace")
+  # no function of the package, exported or internal, has an argument `workflow`
+  ns  <- asNamespace("bayesTLS")
+  has <- Filter(function(n) is.function(get(n, ns)) &&
+                  "workflow" %in% names(formals(get(n, ns))), ls(ns, all.names = TRUE))
+  expect_identical(has, character(0))
+})
+
+test_that("the old name `workflow` is refused, and `object` works with or without its name", {
+  fit <- structure(list(fit = 1), class = "bayes_tls")
+  expect_true(has_fit(fit))
+  expect_true(has_fit(object = fit))
+  expect_false(has_fit(unfitted()))
+  expect_error(has_fit(workflow = fit), "unused argument")
+  expect_error(get_brmsfit(workflow = fit), "unused argument")
+  expect_error(derive_z(workflow = fit), "unused argument")
+  expect_error(predict_survival_curves(workflow = fit), "unused argument")
+  # an object without a fitted model is refused with a message that names `object`
+  expect_error(derive_z(unfitted()), "`object` holds no fitted model")
+  expect_error(get_brmsfit(unfitted()), "`object` holds no fitted model")
+})
+
+test_that("predict_heat_injury() takes the fitted model first, and says so when given the old order", {
+  tr <- data.frame(time = 0:2, temp = 30)
+  # the old order, trace first: stopped, with a message that says what to write
+  expect_error(predict_heat_injury(tr, unfitted()), "fitted model first")
+  expect_error(predict_heat_injury(tr, unfitted()), "predict_heat_injury\\(object, trace\\)")
+  # the old names: refused by R itself
+  expect_error(predict_heat_injury(trace = tr, workflow = unfitted()), "unused argument")
+  # the new order gets past that check (and stops later here, because nothing is fitted)
+  expect_error(predict_heat_injury(unfitted(), tr), "holds no fitted model")
+  expect_error(predict_heat_injury(object = unfitted(), trace = tr), "holds no fitted model")
+  expect_error(predict_heat_injury(trace = tr, object = unfitted()), "holds no fitted model")
+})
+
+test_that("tdt_say_once gives a note once, as a warning or as a message", {
+  tdt_say_again()
+  expect_warning(first <- tdt_say_once("a", "note A"), "note A")
+  expect_true(first)
+  expect_no_warning(second <- tdt_say_once("a", "note A"))
+  expect_false(second)
+  expect_message(tdt_say_once("b", "note B", type = "message"), "note B")
+  expect_no_message(tdt_say_once("b", "note B", type = "message"))
+  expect_warning(tdt_say_once("c", "note C"), "note C")   # another label is another note
+  tdt_say_again()
+})

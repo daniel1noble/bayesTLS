@@ -16,7 +16,9 @@ plot_tdt_landscape(
 \arguments{
 \item{landscape}{Output of \code{\link[=derive_tdt_landscape]{derive_tdt_landscape()}}.}
 
-\item{observed}{Optional standardised data tibble to overlay.}
+\item{observed}{Optional standardised data tibble to overlay. Its durations
+are put into minutes, the unit of the landscape, if the data
+were recorded in another unit.}
 
 \item{contours}{Numeric vector of survival levels to draw contours at.
 Default \code{c(0.25, 0.5, 0.75)}.}

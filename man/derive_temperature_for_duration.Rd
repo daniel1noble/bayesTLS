@@ -5,7 +5,7 @@
 \title{Temperature at which survival equals a target after a fixed exposure}
 \usage{
 derive_temperature_for_duration(
-  workflow,
+  object,
   exposure_duration,
   temp_grid = NULL,
   target_surv = "relative",
@@ -16,9 +16,12 @@ derive_temperature_for_duration(
 )
 }
 \arguments{
-\item{workflow}{Fitted \code{bayes_tls}.}
+\item{object}{Fitted \code{bayes_tls}.}
 
-\item{exposure_duration}{Numeric scalar — the fixed duration (model units).}
+\item{exposure_duration}{Numeric scalar. The fixed duration, in minutes,
+whatever unit the data were in (up to bayesTLS
+1.3.0 the unit of the data was used). For data in
+hours, one hour is \code{exposure_duration = 60}.}
 
 \item{temp_grid}{Numeric vector of temperatures (°C) to search over
 when the curve bends; it is extended beyond each end
@@ -84,7 +87,7 @@ treated as zero or infinite, so a crossing next to it is still found.
 \examples{
 \dontrun{
 wf <- fit_4pl(std)
-# Temperature giving the relative midpoint threshold after a 60-unit exposure:
+# Temperature giving the relative midpoint threshold after 60 minutes:
 tt <- derive_temperature_for_duration(wf, exposure_duration = 60,
                                        temp_grid = seq(36, 44, by = 0.1))
 tt$summary

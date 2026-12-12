@@ -18,7 +18,10 @@ plot_survival_curves(
 \item{pred}{Output of \code{\link[=predict_survival_curves]{predict_survival_curves()}}.}
 
 \item{observed}{Optional standardised data tibble (from \code{\link[=standardize_data]{standardize_data()}})
-to overlay as points (jittered, transparent).}
+to overlay as points (jittered, transparent). The
+predictions are in minutes. If the data were recorded in
+another unit, their durations are put into minutes here so
+that points and curves line up.}
 
 \item{log_time}{Logical. If \code{TRUE}, the exposure-duration axis is log10.
 Default \code{FALSE} (linear).}

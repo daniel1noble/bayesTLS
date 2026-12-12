@@ -26,7 +26,7 @@ test_that("get_hi_draws and get_surv_draws round-trip with predict_heat_injury",
                                       n_hours = 24,
                                       spike_times_single = 12,
                                       spike_times_multi  = c(12, 18))
-  hi <- predict_heat_injury(scens$single_spike, wf,
+  hi <- predict_heat_injury(wf, scens$single_spike,
                             T_c = 24, ndraws = 100, save_draws = TRUE)
 
   hd <- get_hi_draws(hi)
@@ -45,7 +45,7 @@ test_that("get_surv_draws round-trips with predict_survival_curves", {
   wf  <- load_fixture_workflow()
   psc <- predict_survival_curves(wf,
                                  temps     = c(32, 34),
-                                 durations = c(0.5, 1),
+                                 durations = hours(c(0.5, 1)),
                                  ndraws    = 100)
 
   sd <- get_surv_draws(psc)

@@ -108,7 +108,7 @@ test_that("varying shape follows the per-individual rule when low, up and k chan
     for (rep_on in c(FALSE, TRUE)) {
       for (tg in list("relative", 0.5)) {
         for (irr in c(TRUE, FALSE)) {
-          o <- predict_heat_injury(tr, wf, target_surv = tg, T_c = 30.5, repair = rep_on,
+          o <- predict_heat_injury(wf, tr, target_surv = tg, T_c = 30.5, repair = rep_on,
                                    repair_pars = if (rep_on) rp,
                                    irreversible_mortality = irr, shape = "varying",
                                    save_draws = TRUE)
@@ -146,7 +146,7 @@ test_that("the surviving rank is exact when low rises with temperature (kinks in
   tr <- data.frame(time = tm, temp = round(33 + 1.95 * sin(2 * pi * tm / 24 + 2), 2))
   for (m in c("log-normal", "weibull1")) {
     wf <- local_synthetic_wf(spec_kink, model = m)
-    o  <- predict_heat_injury(tr, wf, irreversible_mortality = FALSE, shape = "varying",
+    o  <- predict_heat_injury(wf, tr, irreversible_mortality = FALSE, shape = "varying",
                               save_draws = TRUE)$draws
     for (d in 1:2) {
       want <- ref_individual(tr$time, tr$temp, draw_P(spec_kink[[1]], d, tr$temp),
@@ -167,14 +167,14 @@ test_that("every model: exact at a constant temperature and after a change of te
   hot <- data.frame(time = 0:60, temp = 36)
   for (m in c("log-logistic", "log-normal", "weibull1", "weibull2")) {
     wf <- local_synthetic_wf(spec_tail, model = m)
-    o  <- predict_heat_injury(tr, wf, shape = "varying", save_draws = TRUE)
+    o  <- predict_heat_injury(wf, tr, shape = "varying", save_draws = TRUE)
     for (d in 1:3) {
       want <- ref_individual(tr$time, tr$temp, draw_P(spec_tail[[1]], d, tr$temp), model = m)
       got  <- o$draws[o$draws$.draw == d, ]
       expect_true(all(is.finite(got$survival)), info = m)
       expect_equal(got$survival, want$survival, tolerance = 1e-10, info = paste(m, d))
     }
-    oc <- predict_heat_injury(hot, wf, shape = "varying", save_draws = TRUE)$draws
+    oc <- predict_heat_injury(wf, hot, shape = "varying", save_draws = TRUE)$draws
     P  <- draw_P(spec_tail[[1]], 1, hot$temp)
     curve_1 <- tdt_model_spec(m)$curve(P$low, P$up,
                                       P$k * log10(pmax(hot$time / 10^P$mid, 1e-12)))
@@ -203,7 +203,7 @@ test_that("individuals with their own TDT lines and fixed ranks: survival is exa
     truth[j] <- stats::pnorm(stats::uniroot(f, c(-40, 40), tol = 1e-14)$root,
                              lower.tail = FALSE)
   }
-  o <- predict_heat_injury(tr, wf, shape = "varying", save_draws = TRUE)$draws
+  o <- predict_heat_injury(wf, tr, shape = "varying", save_draws = TRUE)$draws
   expect_equal(o$survival[o$.draw == 1], truth, tolerance = 1e-9)
   expect_lt(tail(truth, 1), 0.5)               # the trace kills most of them
 })
@@ -212,7 +212,7 @@ test_that("without repair, neither the order of temperatures nor the start of th
   wf <- local_synthetic_wf(spec_moving)
   hot_first  <- data.frame(time = (0:144) / 6, temp = c(rep(36, 72), rep(31, 73)))
   cool_first <- data.frame(time = (0:144) / 6, temp = c(rep(31, 72), rep(36, 73)))
-  end_s <- function(tr) end_rows(predict_heat_injury(tr, wf, shape = "varying",
+  end_s <- function(tr) end_rows(predict_heat_injury(wf, tr, shape = "varying",
                                                      save_draws = TRUE))$survival
   expect_equal(end_s(hot_first), end_s(cool_first), tolerance = 1e-12)
   # whole daily cycles, logged from the coolest or the hottest hour
@@ -229,9 +229,9 @@ test_that("extra heat never raises survival", {
   week_hot <- data.frame(time = 0:171, temp = c(36, 36, 36, rep(31, 169)))
   afternoons <- data.frame(time = 0:168,
                            temp = ifelse((0:168) %% 24 >= 12 & (0:168) %% 24 < 15, 36, 31))
-  s_w  <- end_rows(predict_heat_injury(week, wf, shape = "varying", save_draws = TRUE))
-  s_wh <- end_rows(predict_heat_injury(week_hot, wf, shape = "varying", save_draws = TRUE))
-  s_af <- end_rows(predict_heat_injury(afternoons, wf, shape = "varying", save_draws = TRUE))
+  s_w  <- end_rows(predict_heat_injury(wf, week, shape = "varying", save_draws = TRUE))
+  s_wh <- end_rows(predict_heat_injury(wf, week_hot, shape = "varying", save_draws = TRUE))
+  s_af <- end_rows(predict_heat_injury(wf, afternoons, shape = "varying", save_draws = TRUE))
   expect_true(all(s_wh$survival < s_w$survival))
   expect_true(all(s_af$survival < s_w$survival))
 })
@@ -240,7 +240,7 @@ test_that("heat injury of an absolute target reaches 100% exactly when survival 
   wf <- local_synthetic_wf(spec_moving)
   tm <- seq(0, 96, by = 0.25)
   tr <- data.frame(time = tm, temp = round(33 + 3 * sin(2 * pi * tm / 24), 4))
-  o  <- predict_heat_injury(tr, wf, target_surv = 0.6, shape = "varying",
+  o  <- predict_heat_injury(wf, tr, target_surv = 0.6, shape = "varying",
                             save_draws = TRUE)$draws
   away <- abs(o$survival - 0.6) > 1e-9          # skip a step landing exactly on 0.6
   expect_true(any(o$hi >= 100) && any(o$hi < 100))
@@ -250,7 +250,7 @@ test_that("heat injury of an absolute target reaches 100% exactly when survival 
 test_that("varying shape starts at up(T_1) and never falls below the floor", {
   wf <- local_synthetic_wf(spec_moving)
   tr <- data.frame(time = 0:300, temp = c(36, rep(31, 300)))
-  o  <- predict_heat_injury(tr, wf, shape = "varying", save_draws = TRUE)
+  o  <- predict_heat_injury(wf, tr, shape = "varying", save_draws = TRUE)
   s  <- spec_moving[[1]]
   first <- o$draws[o$draws$time == 0, ]
   expect_equal(first$survival[order(first$.draw)], as.vector(s$up(36)), tolerance = 1e-9)
@@ -269,7 +269,7 @@ test_that("a start that accrues no injury sets nothing: survival starts where in
   dup_start  <- data.frame(time = c(0, 0:12), temp = c(20, rep(36, 13)))
   for (meth in c("individual", "cumulative")) {
     run <- function(tr, T_c = NULL) {
-      by_draw(predict_heat_injury(tr, wf, T_c = T_c, shape = "varying",
+      by_draw(predict_heat_injury(wf, tr, T_c = T_c, shape = "varying",
                                   varying_method = meth, save_draws = TRUE)$draws)
     }
     h <- run(hot)
@@ -286,7 +286,7 @@ test_that("a start that accrues no injury sets nothing: survival starts where in
     # a trace that accrues no injury at all keeps the constant shape's value
     none <- data.frame(time = 0:6, temp = c(20, 25, 36, 36, 22, 20, 20))
     nv <- run(none, T_c = 40)
-    nc <- by_draw(predict_heat_injury(none, wf, T_c = 40, save_draws = TRUE)$draws)
+    nc <- by_draw(predict_heat_injury(wf, none, T_c = 40, save_draws = TRUE)$draws)
     expect_equal(nv$survival, nc$survival, tolerance = 1e-12, info = meth)
     expect_true(all(nv$hi == 0), info = meth)
   }
@@ -295,7 +295,7 @@ test_that("a start that accrues no injury sets nothing: survival starts where in
 test_that("from a cool start below T_c, order still does not matter and added time never raises survival", {
   wf <- local_synthetic_wf(spec_up)
   end_s <- function(tr, irr = TRUE) {
-    end_rows(predict_heat_injury(tr, wf, T_c = 30, irreversible_mortality = irr,
+    end_rows(predict_heat_injury(wf, tr, T_c = 30, irreversible_mortality = irr,
                                  shape = "varying", save_draws = TRUE))$survival
   }
   a <- data.frame(time = 0:30, temp = c(rep(20, 6), rep(31, 12), rep(36, 13)))
@@ -320,7 +320,7 @@ test_that("deaths on exposure to a lower top are permanent, also when mortality 
   s  <- spec_dn[[1]]
   tr <- data.frame(time = 0:60, temp = c(rep(31, 5), rep(38, 5), rep(20, 51)))
   for (meth in c("individual", "cumulative")) {
-    d <- by_draw(predict_heat_injury(tr, wf, T_c = 25, repair = TRUE,
+    d <- by_draw(predict_heat_injury(wf, tr, T_c = 25, repair = TRUE,
                                      repair_pars = repair_pars_test(0.2),
                                      irreversible_mortality = FALSE, shape = "varying",
                                      varying_method = meth, save_draws = TRUE)$draws)
@@ -344,7 +344,7 @@ test_that("with reversible mortality, survival rebounds from deep in the tail (f
   wf <- local_synthetic_wf(flat)
   tr <- data.frame(time = 0:250, temp = c(rep(40, 50), rep(20, 201)))
   rp <- repair_pars_test(1)
-  args <- list(tr, wf, T_c = 30, repair = TRUE, repair_pars = rp,
+  args <- list(wf, tr, T_c = 30, repair = TRUE, repair_pars = rp,
                repair_scales_with_survival = FALSE, irreversible_mortality = FALSE,
                save_draws = TRUE)
   hc <- by_draw(do.call(predict_heat_injury, c(args, shape = "constant"))$draws)
@@ -363,7 +363,7 @@ test_that("a repeated time stamp adds nothing, even where the target is already 
   once  <- data.frame(time = c(0, 1, 2, 3, 4), temp = c(33, 37, 33, 33, 33))
   twice <- data.frame(time = c(0, 1, 1, 2, 3, 4), temp = c(33, 37, 37, 33, 33, 33))
   run <- function(tr) {
-    expect_warning(o <- predict_heat_injury(tr, wf, target_surv = 0.85,
+    expect_warning(o <- predict_heat_injury(wf, tr, target_surv = 0.85,
                                             shape = "varying", save_draws = TRUE),
                    "already passed")
     by_draw(o$draws)
@@ -384,11 +384,11 @@ test_that("a passed target warns only where its rate is used, and T_c silences i
                     k = lin_T(rep(6, 2), 0), m0 = c(1.4, 1.41), m1 = rep(-0.18, 2)))
   wf <- local_synthetic_wf(spec)
   last_only <- data.frame(time = 0:3, temp = c(33, 33, 33, 37))
-  expect_no_warning(o <- predict_heat_injury(last_only, wf, target_surv = 0.85,
+  expect_no_warning(o <- predict_heat_injury(wf, last_only, target_surv = 0.85,
                                              shape = "varying", save_draws = TRUE))
   expect_true(all(is.finite(o$draws$hi)))
   hot_below_tc <- data.frame(time = 0:4, temp = c(33, 37, 37, 33, 33))
-  expect_no_warning(o2 <- predict_heat_injury(hot_below_tc, wf, target_surv = 0.85,
+  expect_no_warning(o2 <- predict_heat_injury(wf, hot_below_tc, target_surv = 0.85,
                                               T_c = 37, shape = "varying",
                                               save_draws = TRUE))
   d1 <- o2$draws[o2$draws$.draw == 1, ]
@@ -401,9 +401,9 @@ test_that("a target below a temperature's low adds no heat injury there and leav
                     k = lin_T(rep(6, 2), 0), m0 = c(1.4, 1.41), m1 = rep(-0.18, 2)))
   wf <- local_synthetic_wf(spec)               # low(36) is 0.35, above 0.3
   tr <- data.frame(time = 0:6, temp = c(33, 36, 36, 33, 33, 36, 33))
-  ab  <- by_draw(predict_heat_injury(tr, wf, target_surv = 0.3, shape = "varying",
+  ab  <- by_draw(predict_heat_injury(wf, tr, target_surv = 0.3, shape = "varying",
                                      save_draws = TRUE)$draws)
-  rel <- by_draw(predict_heat_injury(tr, wf, shape = "varying", save_draws = TRUE)$draws)
+  rel <- by_draw(predict_heat_injury(wf, tr, shape = "varying", save_draws = TRUE)$draws)
   expect_equal(ab$survival, rel$survival, tolerance = 1e-12)
   d1 <- ab[ab$.draw == 1, ]
   expect_equal(diff(d1$hi)[tr$temp[-nrow(tr)] == 36], c(0, 0, 0))
@@ -414,7 +414,7 @@ test_that("dropped draws are blanked, counted in meta$ndraws, and reported", {
   tr <- data.frame(time = 0:12, temp = rep(c(33, 35), length.out = 13))
   # (a) a local curve invalid at a trace temperature
   wf <- local_synthetic_wf(spec_moving, drop_local = list(all = 2))
-  expect_warning(o <- predict_heat_injury(tr, wf, shape = "varying", save_draws = TRUE),
+  expect_warning(o <- predict_heat_injury(wf, tr, shape = "varying", save_draws = TRUE),
                  "1 of 3 posterior draws gave no prediction.*invalid local curve")
   expect_equal(o$meta$ndraws, 2L)
   expect_true(all(is.na(o$draws$survival[o$draws$.draw == 2])))
@@ -423,7 +423,7 @@ test_that("dropped draws are blanked, counted in meta$ndraws, and reported", {
   sp <- spec_moving
   sp[[1]]$bar <- list(up = c(0.40, 0.92, 0.93))
   wf <- local_synthetic_wf(sp)
-  expect_warning(o <- predict_heat_injury(tr, wf, target_surv = 0.5, repair = TRUE,
+  expect_warning(o <- predict_heat_injury(wf, tr, target_surv = 0.5, repair = TRUE,
                                           repair_pars = repair_pars_test(0.05),
                                           shape = "varying", save_draws = TRUE),
                  "could not be converted")
@@ -431,7 +431,7 @@ test_that("dropped draws are blanked, counted in meta$ndraws, and reported", {
   expect_true(all(is.na(o$draws$hi[o$draws$.draw == 1])))
   # (c) every draw dropped: an NA summary and a warning, not an error
   wf <- local_synthetic_wf(spec_moving, drop_local = list(all = 1:3))
-  expect_warning(o <- predict_heat_injury(tr, wf, shape = "varying"),
+  expect_warning(o <- predict_heat_injury(wf, tr, shape = "varying"),
                  "3 of 3 posterior draws gave no prediction")
   expect_equal(o$meta$ndraws, 0L)
   expect_true(all(is.na(o$summary$surv_median)))
@@ -443,7 +443,7 @@ test_that("the constant shape leaves a dropped draw out of the heat-injury summa
   sp[[1]]$bar <- list(up = c(0.80, 0.92, 0.93))   # 0.85 unreachable at T_bar on draw 1
   wf <- local_synthetic_wf(sp)
   tr <- data.frame(time = 0:12, temp = 34)
-  expect_warning(o <- predict_heat_injury(tr, wf, target_surv = 0.85,
+  expect_warning(o <- predict_heat_injury(wf, tr, target_surv = 0.85,
                                           repair_scales_with_survival = FALSE,
                                           save_draws = TRUE),
                  "gave no prediction")
@@ -457,18 +457,18 @@ test_that("grouped fits report meta$ndraws as the smallest group count, with eac
   spec2 <- list(A = spec_moving[[1]], B = spec_moving[[1]])
   tr <- data.frame(time = 0:12, temp = rep(c(33, 35), length.out = 13))
   wf <- local_synthetic_wf(spec2, drop_local = list(B = 2))
-  expect_warning(o <- predict_heat_injury(tr, wf, shape = "varying"), "gave no prediction")
+  expect_warning(o <- predict_heat_injury(wf, tr, shape = "varying"), "gave no prediction")
   expect_equal(o$meta$ndraws, 2L)
   expect_equal(o$meta$ndraws_by_group, c(A = 3L, B = 2L))
   wf <- local_synthetic_wf(spec2, drop_local = list(B = 1:3))
-  expect_warning(o <- predict_heat_injury(tr, wf, shape = "varying"),
+  expect_warning(o <- predict_heat_injury(wf, tr, shape = "varying"),
                  "No draw gave a prediction for B")
   expect_equal(o$meta$ndraws_by_group, c(A = 3L, B = 0L))
   expect_true(all(is.na(o$summary$surv_median[o$summary$grp == "B"])))
   expect_true(all(is.finite(o$summary$surv_median[o$summary$grp == "A"])))
   # nothing dropped: one count, the same for every group
   wf <- local_synthetic_wf(spec2)
-  expect_no_warning(o <- predict_heat_injury(tr, wf, shape = "varying"))
+  expect_no_warning(o <- predict_heat_injury(wf, tr, shape = "varying"))
   expect_equal(o$meta$ndraws, 3L)
 })
 
@@ -482,11 +482,11 @@ test_that("a grouped fit integrates each group with its own curves and repair co
                shape = "varying", save_draws = TRUE)
   for (meth in c("individual", "cumulative")) {
     wf_g <- local_synthetic_wf(list(A = spec_a, B = spec_b))
-    g <- do.call(predict_heat_injury, c(list(tr, wf_g, varying_method = meth), args))$draws
+    g <- do.call(predict_heat_injury, c(list(wf_g, tr, varying_method = meth), args))$draws
     for (grp in c("A", "B")) {
       wf_1 <- local_synthetic_wf(list(if (grp == "A") spec_a else spec_b))
       one  <- by_draw(do.call(predict_heat_injury,
-                              c(list(tr, wf_1, varying_method = meth), args))$draws)
+                              c(list(wf_1, tr, varying_method = meth), args))$draws)
       gg   <- by_draw(g[g$grp == grp, ])
       expect_equal(gg$survival, one$survival, tolerance = 1e-12, info = paste(meth, grp))
       expect_equal(gg$hi, one$hi, tolerance = 1e-12, info = paste(meth, grp))
@@ -502,9 +502,9 @@ test_that("a model fitted in minutes gives the same varying-shape prediction as 
                shape = "varying", save_draws = TRUE)
   for (meth in c("individual", "cumulative")) {
     wf_h <- local_synthetic_wf(spec_moving)
-    h <- by_draw(do.call(predict_heat_injury, c(list(tr, wf_h, varying_method = meth), args))$draws)
+    h <- by_draw(do.call(predict_heat_injury, c(list(wf_h, tr, varying_method = meth), args))$draws)
     wf_m <- local_synthetic_wf(sp_min, unit = "minutes")
-    m <- by_draw(do.call(predict_heat_injury, c(list(tr, wf_m, varying_method = meth), args))$draws)
+    m <- by_draw(do.call(predict_heat_injury, c(list(wf_m, tr, varying_method = meth), args))$draws)
     expect_equal(m$survival, h$survival, tolerance = 1e-10, info = meth)
     expect_equal(m$hi, h$hi, tolerance = 1e-10, info = meth)
   }
@@ -523,7 +523,7 @@ test_that("cumulative exposure follows its definition when low, up and k change 
     wf <- local_synthetic_wf(spec_moving, model = m)
     for (rep_on in c(FALSE, TRUE)) {
       for (irr in c(TRUE, FALSE)) {
-        o <- predict_heat_injury(tr, wf, T_c = 30.5, repair = rep_on,
+        o <- predict_heat_injury(wf, tr, T_c = 30.5, repair = rep_on,
                                  repair_pars = if (rep_on) rp,
                                  irreversible_mortality = irr, shape = "varying",
                                  varying_method = "cumulative", save_draws = TRUE)
@@ -575,7 +575,7 @@ test_that("cumulative exposure keeps its dose when one asymptote is the same at 
   for (cs in list(list(spec = top_eq, model = "weibull2", type = 2),
                   list(spec = bot_eq, model = "weibull1", type = 1))) {
     wf <- local_synthetic_wf(cs$spec, model = cs$model)
-    o  <- by_draw(predict_heat_injury(tr, wf, shape = "varying", varying_method = "cumulative",
+    o  <- by_draw(predict_heat_injury(wf, tr, shape = "varying", varying_method = "cumulative",
                                       save_draws = TRUE)$draws)
     for (d in 1:2) {
       want <- closed(draw_P(cs$spec[[1]], d, tr$temp), cs$type)
@@ -598,7 +598,7 @@ test_that("cumulative exposure: a state below a temperature's floor stays on its
   rp <- repair_pars_test(0.02); rr <- rep_rate_of(tr$temp, rp)
   for (rep_on in c(FALSE, TRUE)) {
     for (irr in c(TRUE, FALSE)) {
-      o <- by_draw(predict_heat_injury(tr, wf, repair = rep_on, repair_pars = if (rep_on) rp,
+      o <- by_draw(predict_heat_injury(wf, tr, repair = rep_on, repair_pars = if (rep_on) rp,
                                        repair_scales_with_survival = FALSE,
                                        irreversible_mortality = irr, shape = "varying",
                                        varying_method = "cumulative", save_draws = TRUE)$draws)
@@ -624,7 +624,7 @@ test_that("cumulative exposure: a state below a temperature's floor stays on its
   rp <- list(TA = 14065, TAL = 50000, TAH = 100000, TL = 15 + 273.15,
              TH = 22 + 273.15, TREF = 20 + 273.15, r_ref = 1)
   for (meth in c("individual", "cumulative")) {
-    d1 <- by_draw(predict_heat_injury(tr, wf, repair = TRUE, repair_pars = rp,
+    d1 <- by_draw(predict_heat_injury(wf, tr, repair = TRUE, repair_pars = rp,
                                       repair_scales_with_survival = FALSE,
                                       irreversible_mortality = FALSE, shape = "varying",
                                       varying_method = meth, save_draws = TRUE)$draws)
@@ -641,7 +641,7 @@ test_that("cumulative exposure: injury partly repaired below T_c follows the def
   wf <- local_synthetic_wf(spec_moving)
   for (scl in c(TRUE, FALSE)) {
     for (irr in c(TRUE, FALSE)) {
-      args <- list(tr, wf, T_c = 26, repair = TRUE, repair_pars = rp,
+      args <- list(wf, tr, T_c = 26, repair = TRUE, repair_pars = rp,
                    repair_scales_with_survival = scl, irreversible_mortality = irr,
                    shape = "varying", save_draws = TRUE)
       ce <- by_draw(do.call(predict_heat_injury, c(args, varying_method = "cumulative"))$draws)
@@ -672,7 +672,7 @@ test_that("cumulative exposure: exact at a constant temperature and for a shared
   hot <- data.frame(time = 0:60, temp = 36)
   for (m in c("log-logistic", "log-normal", "weibull1", "weibull2")) {
     wf <- local_synthetic_wf(spec_tail, model = m)
-    oc <- predict_heat_injury(hot, wf, shape = "varying", varying_method = "cumulative",
+    oc <- predict_heat_injury(wf, hot, shape = "varying", varying_method = "cumulative",
                               save_draws = TRUE)$draws
     P  <- draw_P(spec_tail[[1]], 1, hot$temp)
     curve_1 <- tdt_model_spec(m)$curve(P$low, P$up,
@@ -694,7 +694,7 @@ test_that("cumulative exposure: exact at a constant temperature and for a shared
   I <- numeric(nrow(tr))
   for (j in 2:nrow(tr)) I[j] <- (I[j - 1]^(1 / kap[j - 1]) + r[j - 1] * diff(tm)[j - 1])^kap[j - 1]
   truth <- stats::pnorm(log(pmax(I, 1e-300)), lower.tail = FALSE)
-  o <- predict_heat_injury(tr, wf, shape = "varying", varying_method = "cumulative",
+  o <- predict_heat_injury(wf, tr, shape = "varying", varying_method = "cumulative",
                            save_draws = TRUE)$draws
   expect_equal(o$survival[o$.draw == 1], truth, tolerance = 1e-9)
 })
@@ -710,7 +710,7 @@ test_that("both methods are the constant shape when the shape is flat (every mod
     for (meth in c("individual", "cumulative")) {
       for (irr in c(TRUE, FALSE)) {
         for (tg in list("relative", 0.5)) {
-          args <- list(tr, wf, target_surv = tg, T_c = 30, repair = TRUE, repair_pars = rp,
+          args <- list(wf, tr, target_surv = tg, T_c = 30, repair = TRUE, repair_pars = rp,
                        irreversible_mortality = irr, save_draws = TRUE)
           hc <- by_draw(do.call(predict_heat_injury, c(args, shape = "constant"))$draws)
           hv <- by_draw(do.call(predict_heat_injury,
@@ -731,7 +731,7 @@ test_that("heat injury is the same under both methods unless repair scales with 
   tm <- seq(0, 48, by = 0.25)
   tr <- data.frame(time = tm, temp = round(33 + 3 * sin(2 * pi * tm / 24), 4))
   run <- function(meth, ...) {
-    by_draw(predict_heat_injury(tr, wf, target_surv = 0.6, shape = "varying",
+    by_draw(predict_heat_injury(wf, tr, target_surv = 0.6, shape = "varying",
                                 varying_method = meth, save_draws = TRUE, ...)$draws)
   }
   i_d <- run("individual"); c_d <- run("cumulative")
@@ -769,7 +769,7 @@ test_that("temperature order matters for cumulative exposure, not for the per-in
   hot_first  <- data.frame(time = (0:144) / 6, temp = c(rep(36, 72), rep(31, 73)))
   cool_first <- data.frame(time = (0:144) / 6, temp = c(rep(31, 72), rep(36, 73)))
   end_s <- function(tr, meth) {
-    end_rows(predict_heat_injury(tr, wf, shape = "varying", varying_method = meth,
+    end_rows(predict_heat_injury(wf, tr, shape = "varying", varying_method = meth,
                                  save_draws = TRUE))$survival
   }
   expect_equal(end_s(hot_first, "individual"), end_s(cool_first, "individual"),
@@ -783,7 +783,7 @@ test_that("at or below T_c survival does not change, even where the curve's top 
   wf <- local_synthetic_wf(spec)                 # up(37) is lower than up(33)
   tr <- data.frame(time = 0:6, temp = c(33, 33, 37, 37, 33, 33, 33))
   for (meth in c("individual", "cumulative")) {
-    d <- predict_heat_injury(tr, wf, T_c = 37, shape = "varying", varying_method = meth,
+    d <- predict_heat_injury(wf, tr, T_c = 37, shape = "varying", varying_method = meth,
                              save_draws = TRUE)$draws
     d1 <- d[d$.draw == 1, ]
     expect_equal(d1$survival[4], d1$survival[3], tolerance = 1e-15, info = meth)

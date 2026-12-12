@@ -5,7 +5,7 @@
 \title{Posterior survival curves on a temperature × duration grid}
 \usage{
 predict_survival_curves(
-  workflow,
+  object,
   temps = NULL,
   durations = NULL,
   ndraws = NULL,
@@ -14,13 +14,16 @@ predict_survival_curves(
 )
 }
 \arguments{
-\item{workflow}{A fitted \code{bayes_tls}.}
+\item{object}{A fitted \code{bayes_tls}.}
 
 \item{temps}{Numeric vector of temperatures (°C). Default: unique assay
 temperatures in the training data.}
 
-\item{durations}{Numeric vector of durations. Default: 250 log-spaced values
-spanning 0.2× to 5× the observed range.}
+\item{durations}{Numeric vector of durations, in minutes. This holds
+whatever unit the data were in (up to bayesTLS 1.3.0 the
+unit of the data was used). For data in hours, one hour is
+\code{durations = 60}. Default: 250 log-spaced values spanning
+0.2× to 5× the observed range.}
 
 \item{ndraws}{Posterior draws to use; \code{NULL} (default) uses the full
 posterior. Pass an integer to subsample for speed.}
@@ -40,7 +43,9 @@ moderator column(s) for a grouped fit), \code{draws_matrix} (the raw
 posterior matrix \verb{[ndraws x grid points]} of survival
 probabilities), and \code{grid} (the prediction grid tibble from
 \code{\link[=new_tdt_grid]{new_tdt_grid()}}). Use \code{\link[=get_surv_draws]{get_surv_draws()}} for the long-tibble form
-of the draws.
+of the draws. \code{duration} is in minutes everywhere. In \code{grid}, the
+column \code{logd} is what the model reads, and stays on the unit of the
+data. \code{survival_median} is the posterior median.
 }
 \description{
 Predicts survival probability at every combination of \code{temps} × \code{durations}

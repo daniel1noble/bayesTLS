@@ -5,8 +5,8 @@
 \title{Predict heat injury and survival under a fluctuating temperature trace}
 \usage{
 predict_heat_injury(
+  object,
   trace,
-  workflow,
   target_surv = "relative",
   T_c = NULL,
   trace_unit = "hours",
@@ -23,11 +23,14 @@ predict_heat_injury(
 )
 }
 \arguments{
+\item{object}{Fitted \code{bayes_tls}. The fitted model comes first and the
+trace second, as in freqTLS. (Up to bayesTLS 1.3.0 the
+trace came first. A call in that order now stops with
+a message that says so.)}
+
 \item{trace}{Tibble with columns \code{time} (numeric time from start,
 in \code{trace_unit}) and \code{temp} (°C), in time order.
 Requires >= 2 rows.}
-
-\item{workflow}{Fitted \code{bayes_tls}.}
 
 \item{target_surv}{Threshold defining "1 dose". \code{"relative"} (default;
 \code{(low + up)/2}), \code{"absolute"} (= 0.5), or a numeric in
@@ -241,7 +244,7 @@ example to 0.1 °C) speeds it up.
 \examples{
 \dontrun{
 scens <- make_temperature_scenarios()
-hi    <- predict_heat_injury(scens$single_spike, wf)
+hi    <- predict_heat_injury(wf, scens$single_spike)
 hi$summary
 }
 }

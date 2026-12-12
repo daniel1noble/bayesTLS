@@ -36,7 +36,7 @@
 #' a linear `mid_int`/`mid_temp`) now lives in the internal helper
 #' [hi_pars()], which [predict_heat_injury()] calls for `shape = "constant"`.
 #'
-#' @param workflow Fitted `bayes_tls`.
+#' @param object   Fitted `bayes_tls`.
 #' @param temps Numeric vector of assay temperatures (°C, uncentred) to
 #'   evaluate the curve parameters at. `NULL` (default) uses the fit's observed
 #'   unique assay temperatures.
@@ -64,14 +64,14 @@
 #' head(pars)
 #' }
 #' @export
-extract_4pl_pars <- function(workflow, temps = NULL, by = NULL,
+extract_4pl_pars <- function(object, temps = NULL, by = NULL,
                              re_formula = NA, ndraws = NULL) {
-  if (!has_fit(workflow))
-    stop("workflow$fit is NULL. Fit the model first.", call. = FALSE)
+  if (!has_fit(object))
+    stop("`object` holds no fitted model (object$fit is NULL). Fit the model first.", call. = FALSE)
 
-  fit       <- get_brmsfit(workflow)
-  by        <- tdt_resolve_by(workflow, by)
-  temp_mean <- workflow$meta$temp_mean %||% 0
+  fit       <- get_brmsfit(object)
+  by        <- tdt_resolve_by(object, by)
+  temp_mean <- object$meta$temp_mean %||% 0
 
   # Default to the fit's observed unique assay temperatures (uncentred °C).
   if (is.null(temps)) {
@@ -81,7 +81,7 @@ extract_4pl_pars <- function(workflow, temps = NULL, by = NULL,
 
   draw_ids <- if (is.null(ndraws)) NULL else tls_draw_ids(fit, ndraws)
   nd <- tls_build_grid(fit$data, by = by, temp = "temp_c", temp_grid = temp_grid)
-  sp <- tls_eval_subpars(fit, nd, tdt_workflow_bounds(workflow), mode = "relative",
+  sp <- tls_eval_subpars(fit, nd, tdt_workflow_bounds(object), mode = "relative",
                          re_formula = re_formula, draw_ids = draw_ids)
 
   ndr <- nrow(sp$mid)
@@ -127,16 +127,16 @@ extract_4pl_pars <- function(workflow, temps = NULL, by = NULL,
 #' otherwise it is the same approximation the classical HI framework makes
 #' (see `shape = "varying"` for the slope-aware alternative).
 #'
-#' @param workflow Fitted `bayes_tls`.
+#' @param object   Fitted `bayes_tls`.
 #' @param by Resolved moderator column(s) (already through `tdt_resolve_by()`),
 #'   or `NULL` for a single-condition fit.
 #' @return A tibble with `(.draw, low, up, k, mid_int, mid_temp)` (plus the
 #'   moderator column(s) for a grouped fit), filtered to valid draws.
 #' @keywords internal
-hi_pars <- function(workflow, by = NULL) {
-  fit <- get_brmsfit(workflow)
+hi_pars <- function(object, by = NULL) {
+  fit <- get_brmsfit(object)
   nd  <- tls_build_grid(fit$data, by = by, temp = "temp_c", temp_grid = c(0, 1))
-  sp  <- tls_eval_subpars(fit, nd, tdt_workflow_bounds(workflow), mode = "relative")
+  sp  <- tls_eval_subpars(fit, nd, tdt_workflow_bounds(object), mode = "relative")
 
   per_group <- lapply(unique(nd$.grp), function(g) {
     gi <- which(nd$.grp == g)
@@ -164,7 +164,7 @@ hi_pars <- function(workflow, by = NULL) {
 #' the shape-varying heat-injury integrator: each trace point's temperature maps
 #' to a column, each posterior draw to a row.
 #'
-#' @param workflow Fitted `bayes_tls`.
+#' @param object   Fitted `bayes_tls`.
 #' @param by Resolved moderator column(s), or `NULL` for a single-condition fit.
 #' @param temps_unique Numeric vector of unique (uncentred °C) temperatures to
 #'   evaluate the curves at -- typically `unique(trace$temp)`.
@@ -177,12 +177,12 @@ hi_pars <- function(workflow, by = NULL) {
 #'   `up > low`) at every temperature, so the integrator never hits a partial
 #'   draw.
 #' @keywords internal
-hi_local_curves <- function(workflow, by = NULL, temps_unique) {
-  fit       <- get_brmsfit(workflow)
-  temp_mean <- workflow$meta$temp_mean %||% 0
+hi_local_curves <- function(object, by = NULL, temps_unique) {
+  fit       <- get_brmsfit(object)
+  temp_mean <- object$meta$temp_mean %||% 0
   temp_grid <- temps_unique - temp_mean
   nd <- tls_build_grid(fit$data, by = by, temp = "temp_c", temp_grid = temp_grid)
-  sp <- tls_eval_subpars(fit, nd, tdt_workflow_bounds(workflow), mode = "relative")
+  sp <- tls_eval_subpars(fit, nd, tdt_workflow_bounds(object), mode = "relative")
   ndr <- nrow(sp$mid)
 
   out <- lapply(unique(nd$.grp), function(g) {
@@ -573,10 +573,13 @@ hi_rank_integrate <- function(L, U, K, MID, bin, dt, below, unit_h, mod,
 #' Optionally adds a temperature-dependent repair rate via
 #' [repair_rate_schoolfield()].
 #'
+#' @param object       Fitted `bayes_tls`. The fitted model comes first and the
+#'                     trace second, as in freqTLS. (Up to bayesTLS 1.3.0 the
+#'                     trace came first. A call in that order now stops with
+#'                     a message that says so.)
 #' @param trace        Tibble with columns `time` (numeric time from start,
 #'                     in `trace_unit`) and `temp` (°C), in time order.
 #'                     Requires >= 2 rows.
-#' @param workflow     Fitted `bayes_tls`.
 #' @param target_surv  Threshold defining "1 dose". `"relative"` (default;
 #'                     `(low + up)/2`), `"absolute"` (= 0.5), or a numeric in
 #'                     `(0, 1)`. The default coincides with the classical LT50
@@ -758,11 +761,11 @@ hi_rank_integrate <- function(L, U, K, MID, bin, dt, below, unit_h, mod,
 #' @examples
 #' \dontrun{
 #' scens <- make_temperature_scenarios()
-#' hi    <- predict_heat_injury(scens$single_spike, wf)
+#' hi    <- predict_heat_injury(wf, scens$single_spike)
 #' hi$summary
 #' }
 #' @export
-predict_heat_injury <- function(trace, workflow,
+predict_heat_injury <- function(object, trace,
                                 target_surv = "relative",
                                 T_c         = NULL,
                                 trace_unit  = "hours",
@@ -776,10 +779,17 @@ predict_heat_injury <- function(trace, workflow,
                                 by                          = NULL,
                                 shape = c("constant", "varying"),
                                 varying_method = c("individual", "cumulative")) {
+  # Up to bayesTLS 1.3.0 the trace came first and the fitted model second. A
+  # trace is a data frame and a fitted model is not, so a call in the old order
+  # is easy to recognise. It stops here and says what to write.
+  if (is.data.frame(object) && !missing(trace) && !is.data.frame(trace))
+    stop("predict_heat_injury() takes the fitted model first and the trace ",
+         "second (bayesTLS 1.4.0): predict_heat_injury(object, trace). The two ",
+         "were given the other way round.", call. = FALSE)
   shape <- match.arg(shape)
   varying_method <- match.arg(varying_method)
-  if (!has_fit(workflow))
-    stop("workflow$fit is NULL. Fit the model first.", call. = FALSE)
+  if (!has_fit(object))
+    stop("`object` holds no fitted model (object$fit is NULL). Fit the model first.", call. = FALSE)
   tdt_check_ndraws(ndraws)
   if (nrow(trace) < 2L)
     stop("trace must have at least 2 rows.", call. = FALSE)
@@ -799,10 +809,10 @@ predict_heat_injury <- function(trace, workflow,
 
   trace     <- trace[order(trace$time), , drop = FALSE]
   n         <- nrow(trace)
-  temp_mean <- workflow$meta$temp_mean
+  temp_mean <- object$meta$temp_mean
   # The fitted dose-response model, resolved once: the integrators below call
   # its threshold and dose-to-survival maps for every draw and time step.
-  mod       <- tdt_model_spec(tdt_model(workflow))
+  mod       <- tdt_model_spec(tdt_model(object))
 
   # Reconcile BOTH time units to a common base (hours), so the integral is
   # correct no matter how the model was fit OR how the trace is labelled:
@@ -816,14 +826,14 @@ predict_heat_injury <- function(trace, workflow,
                    stop(sprintf(
                      "predict_heat_injury(): unsupported time unit '%s'; expected one of seconds/minutes/hours/days.",
                      u), call. = FALSE))
-  unit_h <- to_hours(workflow$meta$duration_unit %||% "hours")               # model -> hours
+  unit_h <- to_hours(object$meta$duration_unit %||% "hours")               # model -> hours
   # Per-interval widths (hours). Using diff() rather than reusing a single first
   # step is what makes irregular / gappy traces integrate correctly; dt_vec[j-1]
   # is the width of the interval ending at point j.
   dt_vec <- diff(trace$time) * to_hours(trace_unit)                          # trace -> hours
 
-  by       <- tdt_resolve_by(workflow, by)
-  pars_all <- hi_pars(workflow, by = by)
+  by       <- tdt_resolve_by(object, by)
+  pars_all <- hi_pars(object, by = by)
   # ndraws = NULL (default) uses the FULL posterior -- keeps the integral
   # consistent with the model and the other derivation functions; pass an
   # integer to subsample for speed on long traces.
@@ -893,7 +903,7 @@ predict_heat_injury <- function(trace, workflow,
   temps_unique <- sort(unique(trace$temp))
   tcol         <- match(trace$temp, temps_unique)
   curves_by_grp <- if (shape == "varying")
-    hi_local_curves(workflow, by = by, temps_unique = temps_unique) else NULL
+    hi_local_curves(object, by = by, temps_unique = temps_unique) else NULL
   relative_target <- is.character(ts_arg) && length(ts_arg) == 1L &&
     ts_arg == "relative"
   below_tc <- if (is.null(T_c)) rep(FALSE, n) else trace$temp <= T_c

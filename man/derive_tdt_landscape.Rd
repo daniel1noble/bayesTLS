@@ -5,7 +5,7 @@
 \title{Posterior survival landscape across the temperature × duration plane}
 \usage{
 derive_tdt_landscape(
-  workflow,
+  object,
   temp_grid = NULL,
   duration_grid = NULL,
   ndraws = NULL,
@@ -14,12 +14,14 @@ derive_tdt_landscape(
 )
 }
 \arguments{
-\item{workflow}{Fitted \code{bayes_tls}.}
+\item{object}{Fitted \code{bayes_tls}.}
 
 \item{temp_grid}{Numeric vector of temperatures (°C). Default: 120
 equally spaced values across the training-data range.}
 
-\item{duration_grid}{Numeric vector of durations. Default: 120 equally
+\item{duration_grid}{Numeric vector of durations, in minutes, whatever unit
+the data were in (up to bayesTLS 1.3.0 the unit of the
+data was used). Default: 120 equally
 spaced values across the training-data range. A linear
 (rather than log-spaced) default keeps the grid regular
 on the linear duration axis that \code{\link[=plot_tdt_landscape]{plot_tdt_landscape()}}
@@ -39,7 +41,7 @@ single-condition fit returns one ungrouped landscape.}
 A list with the same shape as \code{\link[=predict_survival_curves]{predict_survival_curves()}} (a
 \code{summary} tibble with \code{temp}, \code{duration}, \code{survival_median},
 \code{survival_lower}, \code{survival_upper}, plus any moderator columns for
-grouped fits, \code{draws_matrix} and \code{grid}).
+grouped fits, \code{draws_matrix} and \code{grid}). \code{duration} is in minutes.
 }
 \description{
 Returns the posterior median (and 95\% credible band) of survival probability

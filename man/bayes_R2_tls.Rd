@@ -4,10 +4,10 @@
 \alias{bayes_R2_tls}
 \title{Bayesian \eqn{R^2} for a fitted TDT workflow}
 \usage{
-bayes_R2_tls(workflow, ...)
+bayes_R2_tls(object, ...)
 }
 \arguments{
-\item{workflow}{A fitted \code{bayes_tls} workflow returned by \code{\link[=fit_4pl]{fit_4pl()}}.}
+\item{object}{A fitted \code{bayes_tls} workflow returned by \code{\link[=fit_4pl]{fit_4pl()}}.}
 
 \item{...}{Further arguments passed to \code{\link[brms:bayes_R2]{brms::bayes_R2()}}. With \code{brms}
 2.24.0 or later, \code{method = "residual"} is added unless \code{method} is given.}

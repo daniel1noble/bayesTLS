@@ -28,7 +28,7 @@ psc <- predict_survival_curves(wf, temps = c(32, 34),
                                durations = c(0.5, 1))
 get_surv_draws(psc)
 
-hi <- predict_heat_injury(trace, wf, save_draws = TRUE)
+hi <- predict_heat_injury(wf, trace, save_draws = TRUE)
 get_surv_draws(hi)
 }
 }

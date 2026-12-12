@@ -51,7 +51,7 @@ test_that("downstream helpers run on a Beta fit (no n_total)", {
   # derive_tdt_landscape: finite survival surface, no NAs.
   ls <- derive_tdt_landscape(wf,
                              temp_grid     = seq(30, 36, length.out = 15),
-                             duration_grid = seq(0.05, 50, length.out = 15),
+                             duration_grid = hours(seq(0.05, 50, length.out = 15)),
                              ndraws        = 150)
   expect_false(any(is.na(ls$summary$survival_median)))
 

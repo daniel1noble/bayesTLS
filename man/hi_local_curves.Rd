@@ -4,10 +4,10 @@
 \alias{hi_local_curves}
 \title{Temperature-local 4PL curves per posterior draw (internal, for shape="varying")}
 \usage{
-hi_local_curves(workflow, by = NULL, temps_unique)
+hi_local_curves(object, by = NULL, temps_unique)
 }
 \arguments{
-\item{workflow}{Fitted \code{bayes_tls}.}
+\item{object}{Fitted \code{bayes_tls}.}
 
 \item{by}{Resolved moderator column(s), or \code{NULL} for a single-condition fit.}
 

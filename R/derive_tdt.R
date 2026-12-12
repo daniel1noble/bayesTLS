@@ -66,7 +66,7 @@ resolve_target_surv <- function(target_surv) {
 #' This is the **horizontal** read of the survival surface: fix a survival
 #' threshold, read off the time required to reach it at each temperature.
 #'
-#' @param workflow         Fitted `bayes_tls`.
+#' @param object           Fitted `bayes_tls`.
 #' @param temp_grid        Numeric vector of temperatures (°C).
 #' @param duration_grid    Deprecated and ignored, with a message if supplied
 #'                         (in either threshold mode): absolute crossings are
@@ -104,7 +104,7 @@ resolve_target_surv <- function(target_surv) {
 #' crv$summary
 #' }
 #' @export
-derive_tdt_curve <- function(workflow,
+derive_tdt_curve <- function(object,
                              temp_grid,
                              duration_grid    = NULL,
                              target_surv      = "relative",
@@ -113,8 +113,8 @@ derive_tdt_curve <- function(workflow,
                              time_multiplier  = NULL,
                              output_time_unit = "min",
                              by               = NULL) {
-  if (!has_fit(workflow))
-    stop("workflow$fit is NULL. Fit the model first.", call. = FALSE)
+  if (!has_fit(object))
+    stop("`object` holds no fitted model (object$fit is NULL). Fit the model first.", call. = FALSE)
   tdt_check_ndraws(ndraws)
   temp_grid <- tdt_finite_grid(temp_grid)
   if (!is.null(duration_grid))
@@ -127,19 +127,19 @@ derive_tdt_curve <- function(workflow,
   # absolute branch subsamples through tls_draw_ids(), which uses all draws
   # when `ndraws` is at least the posterior size.
   if (!is.null(ndraws)) {
-    total <- tryCatch(brms::ndraws(workflow$fit), error = function(e) NA_integer_)
+    total <- tryCatch(brms::ndraws(object$fit), error = function(e) NA_integer_)
     if (is.finite(total)) ndraws <- min(ndraws, total)
   }
 
-  time_multiplier <- tdt_resolve_time_multiplier(time_multiplier, workflow$meta,
+  time_multiplier <- tdt_resolve_time_multiplier(time_multiplier, object$meta,
                                                  output_time_unit)
   ts <- resolve_target_surv(target_surv)
-  by <- tdt_resolve_by(workflow, by)
+  by <- tdt_resolve_by(object, by)
 
   if (ts$mode == "relative") {
     # Direct shortcut: log10(t_relative) = mid(T) per draw. No grid search.
-    nd <- new_tdt_grid(workflow, temps = temp_grid, durations = 1, by = by)
-    pp_mid <- brms::posterior_linpred(workflow$fit, newdata = nd,
+    nd <- new_tdt_grid(object, temps = temp_grid, durations = 1, by = by)
+    pp_mid <- brms::posterior_linpred(object$fit, newdata = nd,
                                        nlpar = "mid", re_formula = NA,
                                        ndraws = ndraws)
     # pp_mid is [ndraws x nrow(nd)] of log10(t) in model time units.
@@ -168,10 +168,10 @@ derive_tdt_curve <- function(workflow,
     # derive_temperature_for_duration() read. The old numerical search on a
     # duration grid silently dropped every draw whose crossing lay beyond the
     # grid, so cool temperatures were summarised from a biased few draws.
-    fit <- workflow$fit
-    nd  <- new_tdt_grid(workflow, temps = temp_grid, durations = 1, by = by)
+    fit <- object$fit
+    nd  <- new_tdt_grid(object, temps = temp_grid, durations = 1, by = by)
     did <- tls_draw_ids(fit, ndraws)   # one subsample for all four sub-parameters
-    sp  <- tls_eval_subpars(fit, nd, tdt_workflow_bounds(workflow), draw_ids = did,
+    sp  <- tls_eval_subpars(fit, nd, tdt_workflow_bounds(object), draw_ids = did,
                             mode = "absolute", p = ts$prob)
     duration_model_mat <- 10 ^ sp$logLT   # NA where p lies outside the asymptotes
 
@@ -251,8 +251,11 @@ derive_tdt_curve <- function(workflow,
 #' treated as zero or infinite, so a crossing next to it is still found.
 #' [tls()] reads `CTmax` at `t_ref` the same way.
 #'
-#' @param workflow         Fitted `bayes_tls`.
-#' @param exposure_duration Numeric scalar — the fixed duration (model units).
+#' @param object           Fitted `bayes_tls`.
+#' @param exposure_duration Numeric scalar. The fixed duration, in minutes,
+#'                         whatever unit the data were in (up to bayesTLS
+#'                         1.3.0 the unit of the data was used). For data in
+#'                         hours, one hour is `exposure_duration = 60`.
 #' @param temp_grid        Numeric vector of temperatures (°C) to search over
 #'                         when the curve bends; it is extended beyond each end
 #'                         by the data's temperature range (or its own width,
@@ -277,13 +280,13 @@ derive_tdt_curve <- function(workflow,
 #' @examples
 #' \dontrun{
 #' wf <- fit_4pl(std)
-#' # Temperature giving the relative midpoint threshold after a 60-unit exposure:
+#' # Temperature giving the relative midpoint threshold after 60 minutes:
 #' tt <- derive_temperature_for_duration(wf, exposure_duration = 60,
 #'                                        temp_grid = seq(36, 44, by = 0.1))
 #' tt$summary
 #' }
 #' @export
-derive_temperature_for_duration <- function(workflow,
+derive_temperature_for_duration <- function(object,
                                             exposure_duration,
                                             temp_grid   = NULL,
                                             target_surv = "relative",
@@ -291,14 +294,17 @@ derive_temperature_for_duration <- function(workflow,
                                             probs       = c(0.025, 0.5, 0.975),
                                             seed        = NULL,
                                             by          = NULL) {
-  if (!has_fit(workflow))
-    stop("workflow$fit is NULL. Fit the model first.", call. = FALSE)
+  if (!has_fit(object))
+    stop("`object` holds no fitted model (object$fit is NULL). Fit the model first.", call. = FALSE)
   ts     <- resolve_target_surv(target_surv)
-  by     <- tdt_resolve_by(workflow, by)
-  tbar   <- workflow$meta$temp_mean
-  target <- log10(exposure_duration)
+  by     <- tdt_resolve_by(object, by)
+  tbar   <- object$meta$temp_mean
+  # `exposure_duration` is in minutes. The model's curve is on the unit of its
+  # data, so the target is put on that unit (m is 1 for data in minutes).
+  m      <- tdt_minutes_per_unit(object, "derive_temperature_for_duration")
+  target <- log10(exposure_duration / m)
   if (!is.null(seed)) set.seed(seed)   # reproducible draw subsample
-  fit <- get_brmsfit(workflow)
+  fit <- get_brmsfit(object)
   did <- tls_draw_ids(fit, ndraws)
 
   # Evaluate logLT per group at temp_c = 0 and 1 (the closed-form anchor and
@@ -309,9 +315,9 @@ derive_temperature_for_duration <- function(workflow,
   # (tls_build_grid()), so columns 1-3 are temp_c = 0, 1 and 0.5 and the rest
   # the grid.
   if (is.null(temp_grid))
-    temp_grid <- seq(min(workflow$data$temp), max(workflow$data$temp), length.out = 11)
+    temp_grid <- seq(min(object$data$temp), max(object$data$temp), length.out = 11)
   tg <- sort(unique(tdt_finite_grid(temp_grid) - tbar))
-  bounds <- tdt_workflow_bounds(workflow)
+  bounds <- tdt_workflow_bounds(object)
   pp     <- if (is.na(ts$prob)) 0.5 else ts$prob
   width  <- diff(range(fit$data$temp_c, na.rm = TRUE))
   nd <- tls_build_grid(fit$data, by = by, temp = "temp_c", temp_grid = c(0, 1, 0.5, tg))
@@ -422,7 +428,7 @@ derive_temperature_for_duration <- function(workflow,
 #' time-multiplier shifts the LT intercept, not its slope), so no
 #' `time_multiplier` is needed here.
 #'
-#' @param workflow    Fitted `bayes_tls`.
+#' @param object      Fitted `bayes_tls`.
 #' @param target_surv Threshold mode: `"relative"` (default; = `(low + up)/2`),
 #'                    `"absolute"` (= 0.5), or a numeric in `(0, 1)`.
 #' @param temp_grid   Temperatures at which to evaluate local z and over which
@@ -455,7 +461,7 @@ derive_temperature_for_duration <- function(workflow,
 #' derive_z(wf, target_surv = "absolute")$local_summary  # local z(T)
 #' }
 #' @export
-derive_z <- function(workflow,
+derive_z <- function(object,
                      target_surv = "relative",
                      temp_grid   = NULL,
                      ndraws      = NULL,
@@ -463,18 +469,18 @@ derive_z <- function(workflow,
                      h           = 1e-3,
                      seed        = NULL,
                      by          = NULL) {
-  if (!has_fit(workflow))
-    stop("workflow$fit is NULL. Fit the model first.", call. = FALSE)
+  if (!has_fit(object))
+    stop("`object` holds no fitted model (object$fit is NULL). Fit the model first.", call. = FALSE)
   ts   <- resolve_target_surv(target_surv)
-  by   <- tdt_resolve_by(workflow, by)
-  tbar <- workflow$meta$temp_mean
+  by   <- tdt_resolve_by(object, by)
+  tbar <- object$meta$temp_mean
 
-  if (is.null(temp_grid)) temp_grid <- sort(unique(workflow$data$temp))
+  if (is.null(temp_grid)) temp_grid <- sort(unique(object$data$temp))
   temp_grid <- temp_grid[is.finite(temp_grid)]
   if (length(temp_grid) < 1L) stop("temp_grid is empty.", call. = FALSE)
 
   if (!is.null(seed)) set.seed(seed)   # reproducible draw subsample (when ndraws set)
-  fit  <- get_brmsfit(workflow)
+  fit  <- get_brmsfit(object)
   did  <- tls_draw_ids(fit, ndraws)
   L    <- length(temp_grid)
   tc   <- temp_grid - tbar
@@ -482,7 +488,7 @@ derive_z <- function(workflow,
   # z(T) = -1 / central-difference. Linear (relative) mid -> exact; absolute ->
   # local slope of the bent curve. Same maths as before, posterior_linpred source.
   nd <- tls_build_grid(fit$data, by = by, temp = "temp_c", temp_grid = c(tc - h, tc + h))
-  sp <- tls_eval_subpars(fit, nd, tdt_workflow_bounds(workflow), draw_ids = did,
+  sp <- tls_eval_subpars(fit, nd, tdt_workflow_bounds(object), draw_ids = did,
                          mode = if (ts$mode == "relative") "relative" else "absolute",
                          p = ts$prob %||% 0.5)
 

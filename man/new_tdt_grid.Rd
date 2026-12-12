@@ -4,15 +4,23 @@
 \alias{new_tdt_grid}
 \title{Build a prediction grid for a fitted TDT workflow}
 \usage{
-new_tdt_grid(workflow, temps, durations, n_total = NULL, by = NULL)
+new_tdt_grid(
+  object,
+  temps,
+  durations,
+  n_total = NULL,
+  by = NULL,
+  minutes_per_unit = 1
+)
 }
 \arguments{
-\item{workflow}{A \code{bayes_tls} object.}
+\item{object}{A \code{bayes_tls} object.}
 
 \item{temps}{Numeric vector of assay temperatures (°C).}
 
-\item{durations}{Numeric vector of exposure durations (same unit as the
-training data, typically hours).}
+\item{durations}{Numeric vector of exposure durations, in the unit of the
+training data, or in minutes when \code{minutes_per_unit} is
+given.}
 
 \item{n_total}{Integer trials count for count families. \code{NULL} (default)
 uses the median of the training data. Ignored for a
@@ -21,6 +29,13 @@ continuous-proportion (Beta) fit, which has no denominator.}
 \item{by}{Optional moderator column(s) to cross with the temp x
 duration grid (one block of rows per group, tagged in
 \code{.grp}). \code{NULL} (default) builds the ungrouped grid.}
+
+\item{minutes_per_unit}{Minutes per unit of the training data's durations.
+1 (default) means \code{durations} are already in the unit of
+the training data. Give 60 for data in hours to pass
+\code{durations} in minutes. \code{duration} is returned as given,
+and \code{logd}, which the model reads, is put on the unit of
+the training data.}
 }
 \value{
 A tibble with one row per \verb{(temp, duration)} pair (per group when

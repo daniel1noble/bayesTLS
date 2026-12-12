@@ -19,7 +19,9 @@ returns all available quantities.}
 }
 \value{
 A tibble. For \code{what = "summary"}: columns \code{quantity}, \code{median},
-\code{lower}, \code{upper} (plus grouping columns for a grouped fit). For
+\code{lower}, \code{upper} (plus grouping columns for a grouped fit), where \code{median}
+is the posterior median and \code{lower} and \code{upper} bound the credible
+interval. For
 \code{what = "draws"}: columns \code{quantity}, \code{.draw}, \code{value} (plus grouping
 columns).
 }

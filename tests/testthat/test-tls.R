@@ -292,7 +292,7 @@ test_that("tls() reads a direct fit's relative CTmax in closed form, with no dra
     expect_equal(v, cf, tolerance = 1e-9)
     if (tr == 6) expect_gt(max(cf), max(wd$data$temp))   # some draws lie off the grid
   }
-  tt <- derive_temperature_for_duration(wd, exposure_duration = 1)$draws$temp
+  tt <- derive_temperature_for_duration(wd, exposure_duration = 60)$draws$temp
   expect_equal(tt, tls(wd, params = "ctmax", t_ref = 60)$draws$value, tolerance = 1e-9)
 })
 
@@ -343,7 +343,7 @@ test_that("tls() and derive_temperature_for_duration() agree per draw on a bent 
   skip_unless_brms()
   wb <- load_fixture_workflow_beta()
   a <- suppressWarnings(tls(wb, params = "ctmax", target_surv = 0.3, t_ref = 6))$draws$value
-  expect_warning(b <- derive_temperature_for_duration(wb, exposure_duration = 6 / 60,
+  expect_warning(b <- derive_temperature_for_duration(wb, exposure_duration = 6,
                                                       target_surv = 0.3),
                  "no single crossing of the exposure")
   bb <- rep(NA_real_, length(a)); bb[b$draws$.draw] <- b$draws$temp
@@ -430,7 +430,7 @@ test_that("tls() finds CTmax next to an asymptote, matching a survival-curve ref
     # would exceed 0.01, from draws crossing next to the asymptote)
     expect_lt(max(abs(stats::quantile(got, c(.025, .5, .975)) -
                       stats::quantile(ref, c(.025, .5, .975)))), 0.02)
-    dd <- suppressWarnings(derive_temperature_for_duration(ws, 1, target_surv = p))$draws
+    dd <- suppressWarnings(derive_temperature_for_duration(ws, 60, target_surv = p))$draws
     expect_equal(dd$temp, got[dd$.draw], tolerance = 1e-8)
   }
   wb  <- load_fixture_workflow_beta()           # upper asymptote below 0.9 at the hot end
@@ -449,7 +449,7 @@ test_that("T_crit's 1-hour anchor gets the same outward search, and the warning 
   # TC_rate_range = c(100, 100) makes the rate term zero, so T_crit = its anchor
   a <- muffle_uncrossed(tls(wb, params = "tcrit", lethal = TRUE, target_surv = 0.3,
                             t_ref = 6, TC_rate_range = c(100, 100)))$draws$value
-  d <- muffle_uncrossed(derive_temperature_for_duration(wb, 1, target_surv = 0.3))$draws
+  d <- muffle_uncrossed(derive_temperature_for_duration(wb, 60, target_surv = 0.3))$draws
   full <- rep(NA_real_, length(a)); full[d$.draw] <- d$temp
   expect_equal(a, full, tolerance = 1e-8)
   ref <- ref_surv_ctmax(wb, 0.3, 60)                    # the anchor is the 1-hour CTmax
@@ -486,21 +486,21 @@ test_that("the outward search reaches the data's range from a narrow grid, and d
   expect_gt(sum(reach & wide > tm + 3), 100)            # beyond the grid's own width of 2 C
   expect_gt(mean(is.finite(narrow[reach])), 0.99)
   expect_true(all(abs(narrow - tm) <= 7 + 1e-8, na.rm = TRUE))
-  dn <- muffle_uncrossed(derive_temperature_for_duration(wb, 0.1, target_surv = 0.3,
+  dn <- muffle_uncrossed(derive_temperature_for_duration(wb, 6, target_surv = 0.3,
                                                          temp_grid = c(32, 33, 34)))$draws
   expect_equal(dn$temp, narrow[dn$.draw], tolerance = 1e-8)
-  expect_warning(derive_temperature_for_duration(wb, 0.1, target_surv = 0.3,
+  expect_warning(derive_temperature_for_duration(wb, 6, target_surv = 0.3,
                                                  temp_grid = c(32, 33, 34)),
                  "within 26 to 40 degrees C", fixed = TRUE)   # -1..1 +/- 6 (data range)
   # a reversed grid gives the same result; ndraws keeps the right draws
   rev_g <- muffle_uncrossed(derive_temperature_for_duration(
-    wb, 0.1, target_surv = 0.3, temp_grid = rev(seq(30, 36, length.out = 11))))$draws
+    wb, 6, target_surv = 0.3, temp_grid = rev(seq(30, 36, length.out = 11))))$draws
   fwd_g <- muffle_uncrossed(derive_temperature_for_duration(
-    wb, 0.1, target_surv = 0.3, temp_grid = seq(30, 36, length.out = 11)))$draws
+    wb, 6, target_surv = 0.3, temp_grid = seq(30, 36, length.out = 11)))$draws
   expect_equal(rev_g, fwd_g)
-  sub  <- muffle_uncrossed(derive_temperature_for_duration(wb, 0.1, target_surv = 0.3,
+  sub  <- muffle_uncrossed(derive_temperature_for_duration(wb, 6, target_surv = 0.3,
                                                            ndraws = 80, seed = 11))$draws
-  full <- muffle_uncrossed(derive_temperature_for_duration(wb, 0.1, target_surv = 0.3))$draws
+  full <- muffle_uncrossed(derive_temperature_for_duration(wb, 6, target_surv = 0.3))$draws
   set.seed(11); ids <- tls_draw_ids(fit, 80)
   fv <- rep(NA_real_, brms::ndraws(fit)); fv[full$.draw] <- full$temp
   sv <- rep(NA_real_, 80); sv[sub$.draw] <- sub$temp
@@ -520,12 +520,12 @@ test_that("more readers work on a workflow without meta$bounds (gated)", {
   wf <- load_fixture_workflow_beta()
   wrap <- wf
   wrap$meta$bounds <- NULL
-  expect_equal(muffle_uncrossed(derive_temperature_for_duration(wrap, 1, target_surv = 0.5))$summary,
-               muffle_uncrossed(derive_temperature_for_duration(wf,   1, target_surv = 0.5))$summary)
+  expect_equal(muffle_uncrossed(derive_temperature_for_duration(wrap, 60, target_surv = 0.5))$summary,
+               muffle_uncrossed(derive_temperature_for_duration(wf,   60, target_surv = 0.5))$summary)
   expect_equal(extract_4pl_pars(wrap), extract_4pl_pars(wf))
   tr <- data.frame(time = seq(0, 2, by = 0.25), temp = 33)
-  expect_equal(predict_heat_injury(tr, wrap, ndraws = 50, seed = 1)$summary,
-               predict_heat_injury(tr, wf,   ndraws = 50, seed = 1)$summary)
+  expect_equal(predict_heat_injury(wrap, tr, ndraws = 50, seed = 1)$summary,
+               predict_heat_injury(wf, tr,   ndraws = 50, seed = 1)$summary)
 })
 
 test_that("the batched outward search keeps each group's own extension (gated)", {
@@ -555,7 +555,7 @@ test_that("derive_temperature_for_duration() inverts grouped bent curves like tl
   skip_unless_brms()
   wg  <- load_fixture_workflow_shape_grouped()
   d   <- muffle_uncrossed(suppressWarnings(
-    derive_temperature_for_duration(wg, 1, target_surv = 0.8, by = "grp")))$draws
+    derive_temperature_for_duration(wg, 60, target_surv = 0.8, by = "grp")))$draws
   r   <- muffle_uncrossed(suppressWarnings(tls(wg, params = "ctmax", target_surv = 0.8,
                                                t_ref = 60)))$draws
   ref <- ref_surv_ctmax(wg, 0.8, 60, by = "grp")
@@ -571,7 +571,7 @@ test_that("derive_temperature_for_duration() inverts grouped bent curves like tl
   # no crossing in any group: an NA row per group and the warning, not an error
   w <- character(0)
   none <- withCallingHandlers(
-    derive_temperature_for_duration(wg, 1e8, target_surv = 0.5, by = "grp"),
+    derive_temperature_for_duration(wg, hours(1e8), target_surv = 0.5, by = "grp"),
     warning = function(c) { w <<- c(w, conditionMessage(c)); invokeRestart("muffleWarning") })
   expect_true(any(grepl("no single crossing", w, fixed = TRUE)))
   expect_equal(nrow(none$draws), 0L)
@@ -586,7 +586,7 @@ test_that("derive_temperature_for_duration() is not fooled by a grid at temp_mea
   ref <- ref_surv_ctmax(ws, 0.8, 600)           # 10 h: crossings inside the data
   for (g in list(tm, tm + 1, c(tm, tm + 1))) {
     d <- muffle_uncrossed(suppressWarnings(
-      derive_temperature_for_duration(ws, 10, target_surv = 0.8, temp_grid = g)))$draws
+      derive_temperature_for_duration(ws, 600, target_surv = 0.8, temp_grid = g)))$draws
     got <- rep(NA_real_, length(ref)); got[d$.draw] <- d$temp
     ok  <- is.finite(got) & is.finite(ref)
     lab <- paste("temp_grid", paste(g, collapse = ", "))

@@ -102,7 +102,7 @@ test_that("derive_z and derive_temperature_for_duration are wired for direct fit
 
   # derive_temperature_for_duration(): finite CTmax at the 1 h reference.
   tg <- seq(min(wf$data$temp) - 2, max(wf$data$temp) + 2, by = 0.05)
-  dd <- derive_temperature_for_duration(wf, exposure_duration = 1, temp_grid = tg,
+  dd <- derive_temperature_for_duration(wf, exposure_duration = 60, temp_grid = tg,
                                         target_surv = "relative")
   expect_true(is.finite(dd$summary$temp_median))
   expect_lt(abs(dd$summary$temp_median - g("CTmax")), 1.0)
@@ -116,8 +116,8 @@ test_that("predict_heat_injury runs on a direct fit and agrees with midpoint", {
   trace <- data.frame(time = 0:8,
                       temp = c(28, 30, 32, 34, 35, 34, 32, 30, 28))
 
-  hd <- suppressMessages(predict_heat_injury(trace, wf_d, ndraws = 1500))$summary
-  hm <- suppressMessages(predict_heat_injury(trace, wf_m, ndraws = 1500))$summary
+  hd <- suppressMessages(predict_heat_injury(wf_d, trace, ndraws = 1500))$summary
+  hm <- suppressMessages(predict_heat_injury(wf_m, trace, ndraws = 1500))$summary
 
   expect_equal(nrow(hd), nrow(trace))          # non-empty (was 0-row before fix)
   expect_true(all(is.finite(hd$surv_median)))

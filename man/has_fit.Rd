@@ -4,10 +4,10 @@
 \alias{has_fit}
 \title{Whether a workflow has been fitted}
 \usage{
-has_fit(workflow)
+has_fit(object)
 }
 \arguments{
-\item{workflow}{Object returned by \code{\link[=fit_4pl]{fit_4pl()}}.}
+\item{object}{Object returned by \code{\link[=fit_4pl]{fit_4pl()}}.}
 }
 \value{
 Logical scalar.

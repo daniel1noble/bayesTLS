@@ -4,10 +4,10 @@
 \alias{tdt_parameter_table}
 \title{Posterior parameter table on the natural scale}
 \usage{
-tdt_parameter_table(workflow, by = NULL)
+tdt_parameter_table(object, by = NULL)
 }
 \arguments{
-\item{workflow}{A fitted \code{bayes_tls}.}
+\item{object}{A fitted \code{bayes_tls}.}
 
 \item{by}{Optional character vector of moderator columns to report per group.
 \code{NULL} (default) uses the fit's moderators (\code{meta$group_vars}); a
@@ -15,7 +15,8 @@ single-condition fit then returns one block (no group column).}
 }
 \value{
 A tibble with columns \code{parameter}, \code{median}, \code{lower}, \code{upper}
-(plus the moderator column(s) for a grouped fit).
+(plus the moderator column(s) for a grouped fit). \code{median} is the
+posterior median, and \code{lower} and \code{upper} bound the 95\% credible interval.
 The fit's dose-response model is attached as attribute \code{"model"}:
 \code{k} is the steepness on log10 time for every model, but its value is not
 comparable across models (see \code{\link[=fit_lognormal]{fit_lognormal()}}, \code{\link[=fit_weibull]{fit_weibull()}}).

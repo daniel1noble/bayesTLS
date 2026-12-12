@@ -215,11 +215,11 @@ test_that("prediction and heat injury run on every model without warnings", {
     expect_no_warning(predict_survival_curves(wf, temps = c(30, 33, 36)))
     expect_no_warning(tls(wf, params = c("z", "ctmax"), t_ref = 60, target_surv = 0.3))
     for (tg in list("relative", 0.3)) {
-      expect_no_warning(o <- predict_heat_injury(trace, wf, target_surv = tg, T_c = 29,
+      expect_no_warning(o <- predict_heat_injury(wf, trace, target_surv = tg, T_c = 29,
                                                  ndraws = 100, seed = 1))
       expect_equal(o$meta$ndraws, 100L)
       for (meth in c("individual", "cumulative")) {
-        expect_no_warning(o <- predict_heat_injury(trace, wf, target_surv = tg, T_c = 29,
+        expect_no_warning(o <- predict_heat_injury(wf, trace, target_surv = tg, T_c = 29,
                                                    ndraws = 100, seed = 1, shape = "varying",
                                                    varying_method = meth))
         expect_equal(o$meta$ndraws, 100L)

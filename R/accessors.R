@@ -22,7 +22,9 @@
 #'   case-insensitively against `"z"`, `"CTmax"`, `"Tcrit"`. `NULL` (default)
 #'   returns all available quantities.
 #' @return A tibble. For `what = "summary"`: columns `quantity`, `median`,
-#'   `lower`, `upper` (plus grouping columns for a grouped fit). For
+#'   `lower`, `upper` (plus grouping columns for a grouped fit), where `median`
+#'   is the posterior median and `lower` and `upper` bound the credible
+#'   interval. For
 #'   `what = "draws"`: columns `quantity`, `.draw`, `value` (plus grouping
 #'   columns).
 #' @seealso [tls()], which produces the object this reads.
@@ -62,7 +64,7 @@ get_tls_est <- function(x, what = c("summary", "draws"), params = NULL) {
 #' derived from. A thin wrapper: `"summary"` calls [tdt_parameter_table()],
 #' `"draws"` calls [extract_4pl_pars()].
 #'
-#' @param workflow A fitted [fit_4pl()] workflow (`workflow$fit` not `NULL`).
+#' @param object   A fitted [fit_4pl()] workflow (`workflow$fit` not `NULL`).
 #' @param what `"summary"` (default; one row per parameter with median + 95% CrI
 #'   at the centring temperature `T_bar`, via [tdt_parameter_table()] -- this
 #'   also includes the derived `z` slope row) or `"draws"` (per-draw natural-
@@ -75,8 +77,9 @@ get_tls_est <- function(x, what = c("summary", "draws"), params = NULL) {
 #'   `NULL` (default) uses the fit's observed unique assay temperatures.
 #'   Ignored for `what = "summary"` (which always reports the `T_bar` slice).
 #' @return A tibble (plus the moderator column(s) for a grouped fit): for
-#'   `"summary"`, one row per parameter with median and credible bounds at
-#'   `T_bar`; for `"draws"`, one row per posterior draw × temperature with
+#'   `"summary"`, one row per parameter with the posterior median (`median`)
+#'   and credible bounds at `T_bar`; for `"draws"`, one row per posterior draw
+#'   × temperature with
 #'   `temp`, `low`, `up`, `k`, `mid` (and `.draw`).
 #' @seealso [get_tls_est()] for the derived TLS quantities; [tdt_parameter_table()]
 #'   and [extract_4pl_pars()], which this wraps.
@@ -88,11 +91,11 @@ get_tls_est <- function(x, what = c("summary", "draws"), params = NULL) {
 #' get_4pl_est(wf, "draws", by = "species")   # per-draw params, per group
 #' }
 #' @export
-get_4pl_est <- function(workflow, what = c("summary", "draws"), by = NULL,
+get_4pl_est <- function(object, what = c("summary", "draws"), by = NULL,
                         temps = NULL) {
   what <- match.arg(what)
-  if (what == "summary") tdt_parameter_table(workflow, by = by)
-  else extract_4pl_pars(workflow, temps = temps, by = by)
+  if (what == "summary") tdt_parameter_table(object, by = by)
+  else extract_4pl_pars(object, temps = temps, by = by)
 }
 
 #' Posterior draws of heat-injury trajectory
@@ -106,7 +109,7 @@ get_4pl_est <- function(workflow, what = c("summary", "draws"), by = NULL,
 #'         `survival`, `mortality`.
 #' @examples
 #' \dontrun{
-#' hi <- predict_heat_injury(trace, wf, save_draws = TRUE)
+#' hi <- predict_heat_injury(wf, trace, save_draws = TRUE)
 #' get_hi_draws(hi)
 #' }
 #' @export
@@ -140,7 +143,7 @@ get_hi_draws <- function(hi) {
 #'                                durations = c(0.5, 1))
 #' get_surv_draws(psc)
 #'
-#' hi <- predict_heat_injury(trace, wf, save_draws = TRUE)
+#' hi <- predict_heat_injury(wf, trace, save_draws = TRUE)
 #' get_surv_draws(hi)
 #' }
 #' @export

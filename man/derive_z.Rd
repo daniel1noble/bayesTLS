@@ -5,7 +5,7 @@
 \title{Per-draw thermal sensitivity z directly from the joint posterior}
 \usage{
 derive_z(
-  workflow,
+  object,
   target_surv = "relative",
   temp_grid = NULL,
   ndraws = NULL,
@@ -16,7 +16,7 @@ derive_z(
 )
 }
 \arguments{
-\item{workflow}{Fitted \code{bayes_tls}.}
+\item{object}{Fitted \code{bayes_tls}.}
 
 \item{target_surv}{Threshold mode: \code{"relative"} (default; = \code{(low + up)/2}),
 \code{"absolute"} (= 0.5), or a numeric in \verb{(0, 1)}.}

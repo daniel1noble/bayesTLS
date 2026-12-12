@@ -22,18 +22,18 @@
 #' saturations. Per-chain BFMI is computed from the energy diagnostic in
 #' `brms::nuts_params(.)` following the standard Stan definition (Var(Delta E)/Var(E)).
 #'
-#' @param workflow A fitted `bayes_tls`.
+#' @param object   A fitted `bayes_tls`.
 #' @return A tibble with one row of diagnostic statistics.
 #' @examples
 #' \dontrun{
 #' diagnose_tdt_fit(wf)
 #' }
 #' @export
-diagnose_tdt_fit <- function(workflow) {
-  if (!has_fit(workflow))
-    stop("workflow$fit is NULL. Fit the model first.", call. = FALSE)
+diagnose_tdt_fit <- function(object) {
+  if (!has_fit(object))
+    stop("`object` holds no fitted model (object$fit is NULL). Fit the model first.", call. = FALSE)
 
-  fit <- workflow$fit
+  fit <- object$fit
   np  <- brms::nuts_params(fit)
 
   divs    <- sum(subset(np, Parameter == "divergent__")$Value)
@@ -128,12 +128,13 @@ tdt_max_treedepth <- function(fit) {
 #' parsing). For a fit whose CTmax/z vary by a moderator the table is returned
 #' per group, with the moderator column(s) prepended.
 #'
-#' @param workflow A fitted `bayes_tls`.
+#' @param object   A fitted `bayes_tls`.
 #' @param by Optional character vector of moderator columns to report per group.
 #'   `NULL` (default) uses the fit's moderators (`meta$group_vars`); a
 #'   single-condition fit then returns one block (no group column).
 #' @return A tibble with columns `parameter`, `median`, `lower`, `upper`
-#'   (plus the moderator column(s) for a grouped fit).
+#'   (plus the moderator column(s) for a grouped fit). `median` is the
+#'   posterior median, and `lower` and `upper` bound the 95% credible interval.
 #'   The fit's dose-response model is attached as attribute `"model"`:
 #'   `k` is the steepness on log10 time for every model, but its value is not
 #'   comparable across models (see [fit_lognormal()], [fit_weibull()]).
@@ -142,20 +143,20 @@ tdt_max_treedepth <- function(fit) {
 #' tdt_parameter_table(wf)
 #' }
 #' @export
-tdt_parameter_table <- function(workflow, by = NULL) {
-  if (!has_fit(workflow))
-    stop("workflow$fit is NULL. Fit the model first.", call. = FALSE)
+tdt_parameter_table <- function(object, by = NULL) {
+  if (!has_fit(object))
+    stop("`object` holds no fitted model (object$fit is NULL). Fit the model first.", call. = FALSE)
 
-  fit    <- get_brmsfit(workflow)
-  by     <- tdt_resolve_by(workflow, by)
-  direct <- identical(workflow$meta$parameterization, "direct")
-  l10    <- workflow$meta$log10_tref %||% 0
-  tbar   <- workflow$meta$temp_mean  %||% 0
+  fit    <- get_brmsfit(object)
+  by     <- tdt_resolve_by(object, by)
+  direct <- identical(object$meta$parameterization, "direct")
+  l10    <- object$meta$log10_tref %||% 0
+  tbar   <- object$meta$temp_mean  %||% 0
 
   # Evaluate low/up/k/mid at temp_c = 0 (constant-shape asymptotes + midpoint
   # intercept) and temp_c = 1 (for the linear midpoint slope), per group.
   nd <- tls_build_grid(fit$data, by = by, temp = "temp_c", temp_grid = c(0, 1))
-  sp <- tls_eval_subpars(fit, nd, tdt_workflow_bounds(workflow), mode = "relative")
+  sp <- tls_eval_subpars(fit, nd, tdt_workflow_bounds(object), mode = "relative")
 
   summary_row <- function(x, name) {
     # Non-finite per-draw values (e.g. +/-Inf z/CTmax from a near-zero midpoint
@@ -193,7 +194,7 @@ tdt_parameter_table <- function(workflow, by = NULL) {
   })
   out <- dplyr::bind_rows(per_group)
   # k's meaning (its slope factor) is model-specific; carry the model along.
-  attr(out, "model") <- tdt_model(workflow)
+  attr(out, "model") <- tdt_model(object)
   out
 }
 
@@ -242,7 +243,7 @@ brms_r2_has_method <- function() {
 #' about censored models on a censored fit, which the warning described above
 #' replaces.
 #'
-#' @param workflow A fitted `bayes_tls` workflow returned by [fit_4pl()].
+#' @param object   A fitted `bayes_tls` workflow returned by [fit_4pl()].
 #' @param ... Further arguments passed to [brms::bayes_R2()]. With `brms`
 #'   2.24.0 or later, `method = "residual"` is added unless `method` is given.
 #' @return A one-row tibble with columns `estimate`, `est_error`, `lower`, and
@@ -258,9 +259,9 @@ brms_r2_has_method <- function() {
 #'                 ~ cbind(model = .y, bayes_R2_tls(.x)))
 #' }
 #' @export
-bayes_R2_tls <- function(workflow, ...) {
-  fit <- get_brmsfit(workflow)            # clear error if the workflow is unfitted
-  censored <- inherits(workflow, "bayes_tls") && isTRUE(workflow$meta$censored)
+bayes_R2_tls <- function(object, ...) {
+  fit <- get_brmsfit(object)            # clear error if the workflow is unfitted
+  censored <- inherits(object, "bayes_tls") && isTRUE(object$meta$censored)
   # Name the residual-based R^2 where brms lets us, so the value does not follow
   # brms's default if that changes. A `method` the caller gives is passed on.
   name_method <- brms_r2_has_method() && !"method" %in% names(list(...))
@@ -277,7 +278,7 @@ bayes_R2_tls <- function(workflow, ...) {
       if (fallback || (censored && grepl("censored", msg, fixed = TRUE)))
         invokeRestart("muffleWarning")
     })
-  if (censored && any(workflow$data$censored %in% c("left", "right")))
+  if (censored && any(object$data$censored %in% c("left", "right")))
     warning("bayes_R2_tls(): this fit has censored readings, which enter R^2 at ",
             "their detection limit rather than at their unknown true value, so ",
             "R^2 is only a rough guide here.", call. = FALSE)

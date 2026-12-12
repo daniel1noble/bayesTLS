@@ -5,7 +5,7 @@
 \title{Posterior LT_x curve: time to reach a survival target at each temperature}
 \usage{
 derive_tdt_curve(
-  workflow,
+  object,
   temp_grid,
   duration_grid = NULL,
   target_surv = "relative",
@@ -17,7 +17,7 @@ derive_tdt_curve(
 )
 }
 \arguments{
-\item{workflow}{Fitted \code{bayes_tls}.}
+\item{object}{Fitted \code{bayes_tls}.}
 
 \item{temp_grid}{Numeric vector of temperatures (°C).}
 

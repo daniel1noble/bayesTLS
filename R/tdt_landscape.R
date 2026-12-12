@@ -9,10 +9,12 @@
 #' heatmap or contour with [plot_tdt_landscape()] (Phase 1d). For curves at a
 #' handful of temperatures, use [predict_survival_curves()] instead.
 #'
-#' @param workflow      Fitted `bayes_tls`.
+#' @param object        Fitted `bayes_tls`.
 #' @param temp_grid     Numeric vector of temperatures (°C). Default: 120
 #'                      equally spaced values across the training-data range.
-#' @param duration_grid Numeric vector of durations. Default: 120 equally
+#' @param duration_grid Numeric vector of durations, in minutes, whatever unit
+#'                      the data were in (up to bayesTLS 1.3.0 the unit of the
+#'                      data was used). Default: 120 equally
 #'                      spaced values across the training-data range. A linear
 #'                      (rather than log-spaced) default keeps the grid regular
 #'                      on the linear duration axis that [plot_tdt_landscape()]
@@ -27,7 +29,7 @@
 #' @return A list with the same shape as [predict_survival_curves()] (a
 #'         `summary` tibble with `temp`, `duration`, `survival_median`,
 #'         `survival_lower`, `survival_upper`, plus any moderator columns for
-#'         grouped fits, `draws_matrix` and `grid`).
+#'         grouped fits, `draws_matrix` and `grid`). `duration` is in minutes.
 #' @examples
 #' \dontrun{
 #' wf  <- fit_4pl(d, ...)
@@ -35,31 +37,28 @@
 #' lsp$summary
 #' }
 #' @export
-derive_tdt_landscape <- function(workflow,
+derive_tdt_landscape <- function(object,
                                  temp_grid     = NULL,
                                  duration_grid = NULL,
                                  ndraws        = NULL,
                                  probs         = c(0.025, 0.5, 0.975),
                                  by            = NULL) {
-  if (!has_fit(workflow))
-    stop("workflow$fit is NULL. Fit the model first.", call. = FALSE)
+  if (!has_fit(object))
+    stop("`object` holds no fitted model (object$fit is NULL). Fit the model first.", call. = FALSE)
 
-  data <- workflow$data
+  data <- object$data
   if (is.null(temp_grid)) {
     trange    <- range(data$temp, na.rm = TRUE)
     temp_grid <- seq(trange[1], trange[2], length.out = 120)
   }
+  # Durations are in minutes, as in predict_survival_curves(). `m` is the
+  # minutes per unit of the data (1 for data in minutes).
+  m <- tdt_minutes_per_unit(object, "derive_tdt_landscape")
   if (is.null(duration_grid)) {
-    drange        <- range(data$duration, na.rm = TRUE)
+    drange        <- range(data$duration, na.rm = TRUE) * m
     duration_grid <- seq(drange[1], drange[2], length.out = 120)
   }
 
-  predict_survival_curves(
-    workflow  = workflow,
-    temps     = temp_grid,
-    durations = duration_grid,
-    ndraws    = ndraws,
-    probs     = probs,
-    by        = by
-  )
+  tdt_survival_grid(object, temps = temp_grid, durations = duration_grid,
+                    ndraws = ndraws, probs = probs, by = by, minutes_per_unit = m)
 }

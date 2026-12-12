@@ -979,14 +979,14 @@ tdt_check_cached_censoring <- function(fit_formula, censored, file = NULL) {
 
 #' Whether a workflow has been fitted
 #'
-#' @param workflow Object returned by [fit_4pl()].
+#' @param object   Object returned by [fit_4pl()].
 #' @return Logical scalar.
 #' @examples
 #' wf <- list(fit = NULL); class(wf) <- "bayes_tls"
 #' has_fit(wf)
 #' @export
-has_fit <- function(workflow) {
-  inherits(workflow, "bayes_tls") && !is.null(workflow$fit)
+has_fit <- function(object) {
+  inherits(object, "bayes_tls") && !is.null(object$fit)
 }
 
 #' Extract the fitted brms model from a workflow
@@ -998,7 +998,7 @@ has_fit <- function(workflow) {
 #' on an unfitted workflow instead of silently returning `NULL`. Pairs with
 #' the predicate [has_fit()].
 #'
-#' @param workflow A fitted `bayes_tls` workflow returned by [fit_4pl()].
+#' @param object   A fitted `bayes_tls` workflow returned by [fit_4pl()].
 #' @return The `brmsfit` object stored in the workflow.
 #' @examples
 #' \dontrun{
@@ -1007,10 +1007,10 @@ has_fit <- function(workflow) {
 #' brms::bayes_R2(fit)
 #' }
 #' @export
-get_brmsfit <- function(workflow) {
-  if (!has_fit(workflow))
-    stop("workflow has no fit; call fit_4pl() first.", call. = FALSE)
-  workflow$fit
+get_brmsfit <- function(object) {
+  if (!has_fit(object))
+    stop("`object` holds no fitted model; call fit_4pl() first.", call. = FALSE)
+  object$fit
 }
 
 # --- internal: family validation -------------------------------------------

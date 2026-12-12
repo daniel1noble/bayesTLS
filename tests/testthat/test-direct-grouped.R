@@ -55,13 +55,13 @@ test_that("per-group z is invariant to cell-means (~ 0 + grp) vs treatment (~ gr
 test_that("plot helpers facet grouped output instead of pooling across groups", {
   skip_unless_brms()
   wf <- load_fixture_workflow_grouped()
-  sc <- predict_survival_curves(wf, temps = c(33, 36), durations = c(1, 8), ndraws = 100)
+  sc <- predict_survival_curves(wf, temps = c(33, 36), durations = hours(c(1, 8)), ndraws = 100)
   p_sc <- plot_survival_curves(sc)
   expect_s3_class(p_sc, "ggplot")
   expect_s3_class(p_sc$facet, "FacetWrap")                 # per-group panels
   tg <- seq(min(wf$data$temp) - 2, max(wf$data$temp) + 2, by = 0.1)
   td <- plot_temperature_density(
-    derive_temperature_for_duration(wf, exposure_duration = 1, temp_grid = tg,
+    derive_temperature_for_duration(wf, exposure_duration = 60, temp_grid = tg,
                                     by = "grp", seed = 1))
   expect_s3_class(td$facet, "FacetWrap")
   ltx <- derive_tdt_curve(wf, temp_grid = c(33, 36), by = "grp", ndraws = 100)
@@ -81,7 +81,7 @@ test_that("grouped derived-quantity and survival draws carry grp (no .draw key c
   expect_equal(nrow(dplyr::distinct(dd, grp, quantity, .draw)), nrow(dd))
 
   sd <- get_surv_draws(predict_survival_curves(wf, temps = c(33, 36),
-                                               durations = c(1, 8), ndraws = 100))
+                                               durations = hours(c(1, 8)), ndraws = 100))
   expect_true("grp" %in% names(sd))
   expect_equal(nrow(dplyr::distinct(sd, grp, temp, duration, .draw)), nrow(sd))
 
@@ -94,13 +94,13 @@ test_that("grouped derived-quantity and survival draws carry grp (no .draw key c
 test_that("predict_survival_curves(by=) and predict_heat_injury(by=) return per-group output", {
   skip_unless_brms()
   wf <- load_fixture_workflow_grouped()
-  sc <- predict_survival_curves(wf, temps = c(33, 36), durations = c(1, 8), ndraws = 300)$summary
+  sc <- predict_survival_curves(wf, temps = c(33, 36), durations = hours(c(1, 8)), ndraws = 300)$summary
   expect_true("grp" %in% names(sc))
   expect_setequal(unique(sc$grp), c("A", "B"))
   expect_true(all(is.finite(sc$survival_median)))
 
   hi <- suppressMessages(predict_heat_injury(
-    data.frame(time = 0:5, temp = seq(33, 38, length.out = 6)), wf, ndraws = 300, seed = 1))$summary
+    wf, data.frame(time = 0:5, temp = seq(33, 38, length.out = 6)), ndraws = 300, seed = 1))$summary
   expect_true("grp" %in% names(hi))
   expect_setequal(unique(hi$grp), c("A", "B"))
   expect_true(all(is.finite(hi$surv_median)))

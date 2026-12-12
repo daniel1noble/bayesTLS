@@ -5,7 +5,7 @@
 \title{Per-draw natural-scale 4PL parameters from a fitted workflow}
 \usage{
 extract_4pl_pars(
-  workflow,
+  object,
   temps = NULL,
   by = NULL,
   re_formula = NA,
@@ -13,7 +13,7 @@ extract_4pl_pars(
 )
 }
 \arguments{
-\item{workflow}{Fitted \code{bayes_tls}.}
+\item{object}{Fitted \code{bayes_tls}.}
 
 \item{temps}{Numeric vector of assay temperatures (°C, uncentred) to
 evaluate the curve parameters at. \code{NULL} (default) uses the fit's observed

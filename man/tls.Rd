@@ -138,7 +138,11 @@ T_crit rate draws for reproducibility. \code{NULL} (default) leaves the RNG alon
 }
 \value{
 A \code{tls} object: \verb{$summary} (per-group, per-quantity median + interval),
-\verb{$draws} (per-group, per-quantity posterior draws), and \verb{$meta}.
+\verb{$draws} (per-group, per-quantity posterior draws), and \verb{$meta}. In
+\verb{$summary}, the column \code{median} is the posterior median, and \code{lower} and
+\code{upper} are the bounds of the credible interval (95\% with the default
+\code{probs}). 'freqTLS' uses the same column name, \code{median}, for its
+maximum-likelihood estimate, so that the same code reads both.
 }
 \description{
 One call that derives the classical TDT quantities — thermal sensitivity

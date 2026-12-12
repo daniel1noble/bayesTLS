@@ -20,7 +20,7 @@ time step of the supplied temperature trace. Requires that
 }
 \examples{
 \dontrun{
-hi <- predict_heat_injury(trace, wf, save_draws = TRUE)
+hi <- predict_heat_injury(wf, trace, save_draws = TRUE)
 get_hi_draws(hi)
 }
 }

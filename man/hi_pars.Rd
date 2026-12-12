@@ -4,10 +4,10 @@
 \alias{hi_pars}
 \title{Constant-shape 4PL parameters for the heat-injury integral (internal)}
 \usage{
-hi_pars(workflow, by = NULL)
+hi_pars(object, by = NULL)
 }
 \arguments{
-\item{workflow}{Fitted \code{bayes_tls}.}
+\item{object}{Fitted \code{bayes_tls}.}
 
 \item{by}{Resolved moderator column(s) (already through \code{tdt_resolve_by()}),
 or \code{NULL} for a single-condition fit.}

@@ -4,10 +4,10 @@
 \alias{get_4pl_est}
 \title{Posterior estimates of the natural-scale 4PL parameters (draws or summary)}
 \usage{
-get_4pl_est(workflow, what = c("summary", "draws"), by = NULL, temps = NULL)
+get_4pl_est(object, what = c("summary", "draws"), by = NULL, temps = NULL)
 }
 \arguments{
-\item{workflow}{A fitted \code{\link[=fit_4pl]{fit_4pl()}} workflow (\code{workflow$fit} not \code{NULL}).}
+\item{object}{A fitted \code{\link[=fit_4pl]{fit_4pl()}} workflow (\code{workflow$fit} not \code{NULL}).}
 
 \item{what}{\code{"summary"} (default; one row per parameter with median + 95\% CrI
 at the centring temperature \code{T_bar}, via \code{\link[=tdt_parameter_table]{tdt_parameter_table()}} -- this
@@ -25,8 +25,9 @@ Ignored for \code{what = "summary"} (which always reports the \code{T_bar} slice
 }
 \value{
 A tibble (plus the moderator column(s) for a grouped fit): for
-\code{"summary"}, one row per parameter with median and credible bounds at
-\code{T_bar}; for \code{"draws"}, one row per posterior draw × temperature with
+\code{"summary"}, one row per parameter with the posterior median (\code{median})
+and credible bounds at \code{T_bar}; for \code{"draws"}, one row per posterior draw
+× temperature with
 \code{temp}, \code{low}, \code{up}, \code{k}, \code{mid} (and \code{.draw}).
 }
 \description{

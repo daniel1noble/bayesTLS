@@ -114,11 +114,11 @@ test_that("predict_heat_injury is invariant to the trace time unit (dt reconcili
   skip_unless_brms()
   wf <- load_fixture_workflow()                       # fit in hours
   hi_h <- predict_heat_injury(
-    data.frame(time = 0:6, temp = seq(30, 36, length.out = 7)),
-    wf, trace_unit = "hours", ndraws = 200, seed = 1)$summary
+    wf, data.frame(time = 0:6, temp = seq(30, 36, length.out = 7)),
+    trace_unit = "hours", ndraws = 200, seed = 1)$summary
   hi_m <- predict_heat_injury(
-    data.frame(time = (0:6) * 60, temp = seq(30, 36, length.out = 7)),
-    wf, trace_unit = "minutes", ndraws = 200, seed = 1)$summary
+    wf, data.frame(time = (0:6) * 60, temp = seq(30, 36, length.out = 7)),
+    trace_unit = "minutes", ndraws = 200, seed = 1)$summary
   expect_equal(hi_h$hi_median,   hi_m$hi_median,   tolerance = 1e-8)
   expect_equal(hi_h$surv_median, hi_m$surv_median, tolerance = 1e-8)
 })
@@ -128,8 +128,8 @@ test_that("predict_heat_injury absolute target yields finite summaries without w
   wf <- load_fixture_workflow()
   expect_no_warning(
     hi <- predict_heat_injury(
-      data.frame(time = 0:6, temp = seq(30, 36, length.out = 7)),
-      wf, target_surv = "absolute", ndraws = 200, seed = 1)
+      wf, data.frame(time = 0:6, temp = seq(30, 36, length.out = 7)),
+      target_surv = "absolute", ndraws = 200, seed = 1)
   )
   expect_true(all(is.finite(hi$summary$surv_median)))
   expect_true(all(is.finite(hi$summary$hi_median)))
@@ -138,7 +138,7 @@ test_that("predict_heat_injury absolute target yields finite summaries without w
 test_that("predict_heat_injury errors on an unsupported time unit", {
   wf <- fake_hi_workflow("minutes")
   expect_error(
-    predict_heat_injury(data.frame(time = c(0, 1), temp = 30), wf,
+    predict_heat_injury(wf, data.frame(time = c(0, 1), temp = 30),
                         trace_unit = "fortnights", ndraws = 5),
     "unsupported time unit")
 })
@@ -146,7 +146,7 @@ test_that("predict_heat_injury errors on an unsupported time unit", {
 test_that("predict_heat_injury rejects an unknown shape", {
   wf <- fake_hi_workflow("hours")
   expect_error(
-    predict_heat_injury(data.frame(time = c(0, 1), temp = 30), wf,
+    predict_heat_injury(wf, data.frame(time = c(0, 1), temp = 30),
                         ndraws = 5, shape = "nonlinear"),
     "should be one of")
 })
@@ -170,9 +170,9 @@ test_that("shape='varying' reduces to 'constant' when low/up/k are flat in T", {
                                       spike_times_multi  = c(24, 48, 72))
   for (tr in c("flat", "single_spike", "multi_spike")) {
     for (mode in c("relative", "absolute")) {
-      hc <- predict_heat_injury(scens[[tr]], wf, target_surv = mode, T_c = 24,
+      hc <- predict_heat_injury(wf, scens[[tr]], target_surv = mode, T_c = 24,
                                 ndraws = 200, seed = 7, shape = "constant")$summary
-      hv <- predict_heat_injury(scens[[tr]], wf, target_surv = mode, T_c = 24,
+      hv <- predict_heat_injury(wf, scens[[tr]], target_surv = mode, T_c = 24,
                                 ndraws = 200, seed = 7, shape = "varying")$summary
       expect_equal(hc$hi_median,   hv$hi_median,   tolerance = 1e-8,
                    info = paste(tr, mode, "HI"))
@@ -188,9 +188,9 @@ test_that("shape='varying' differs from 'constant' under genuine T-structure, an
   # Hot spikes (above T_bar = 33) so the local asymptotes/steepness genuinely bite.
   scens <- make_temperature_scenarios(baseline = 30, spike_temp = 38, n_hours = 96,
                                       spike_times_multi = c(24, 48, 72))
-  hc <- predict_heat_injury(scens$multi_spike, wf, target_surv = "relative",
+  hc <- predict_heat_injury(wf, scens$multi_spike, target_surv = "relative",
                             T_c = 32, ndraws = 300, seed = 7, shape = "constant")
-  hv <- predict_heat_injury(scens$multi_spike, wf, target_surv = "relative",
+  hv <- predict_heat_injury(wf, scens$multi_spike, target_surv = "relative",
                             T_c = 32, ndraws = 300, seed = 7, shape = "varying")
 
   # Varying-mode survival is monotone non-increasing.
@@ -207,7 +207,7 @@ test_that("shape='varying' does not jump survival when T changes with no added d
   # Below the damage threshold T_c everywhere: dose stays at zero, but T jumps
   # around. Varying mode must hold survival flat (no path-dependent rebound/drop).
   trace <- data.frame(time = 0:5, temp = c(20, 38, 22, 36, 24, 30))
-  hv <- predict_heat_injury(trace, wf, target_surv = "relative", T_c = 40,
+  hv <- predict_heat_injury(wf, trace, target_surv = "relative", T_c = 40,
                             ndraws = 100, seed = 7, shape = "varying")$summary
   expect_equal(hv$hi_median, rep(0, nrow(hv)))
   expect_equal(max(hv$surv_median) - min(hv$surv_median), 0, tolerance = 1e-9)
@@ -218,7 +218,7 @@ test_that("shape='varying' integrates per group on a grouped fit", {
   wf <- load_fixture_workflow_shape_grouped()
   scens <- make_temperature_scenarios(baseline = 30, spike_temp = 37, n_hours = 72,
                                       spike_times_multi = c(12, 36))
-  hv <- predict_heat_injury(scens$multi_spike, wf, target_surv = "relative",
+  hv <- predict_heat_injury(wf, scens$multi_spike, target_surv = "relative",
                             T_c = 32, ndraws = 150, seed = 7, shape = "varying")
   expect_true("grp" %in% names(hv$summary))
   expect_setequal(unique(as.character(hv$summary$grp)), c("A", "B"))
@@ -243,7 +243,7 @@ test_that("shape='varying' with repair does not charge re-accrued injury twice",
   for (meth in c("individual", "cumulative")) {
     for (irr in c(TRUE, FALSE)) {
       for (tg in list("relative", 0.5)) {
-        args <- list(tr, wf, target_surv = tg, T_c = 24, repair = TRUE,
+        args <- list(wf, tr, target_surv = tg, T_c = 24, repair = TRUE,
                      repair_pars = rp, irreversible_mortality = irr,
                      ndraws = 100, seed = 7, save_draws = TRUE)
         hc <- do.call(predict_heat_injury, c(args, shape = "constant"))$draws
@@ -271,7 +271,7 @@ test_that("shape='varying', varying_method='cumulative' follows its definition, 
   loc <- extract_4pl_pars(wf, temps = temps)
   for (rep_on in c(FALSE, TRUE)) {
     for (irr in c(TRUE, FALSE)) {
-      pk <- predict_heat_injury(tr, wf, repair = rep_on, repair_pars = if (rep_on) rp,
+      pk <- predict_heat_injury(wf, tr, repair = rep_on, repair_pars = if (rep_on) rp,
                                 irreversible_mortality = irr, shape = "varying",
                                 varying_method = "cumulative", ndraws = 20, seed = 3,
                                 save_draws = TRUE)$draws
@@ -294,7 +294,7 @@ test_that("shape='varying': the target sets heat injury only; a passed target is
   hot  <- data.frame(time = tm, temp = ifelse(tm %% 24 >= 12 & tm %% 24 < 15, 37, 33))
   base <- data.frame(time = tm, temp = 33)
   run  <- function(tr, tg) {
-    predict_heat_injury(tr, wf, target_surv = tg, shape = "varying",
+    predict_heat_injury(wf, tr, target_surv = tg, shape = "varying",
                         ndraws = 100, seed = 11, save_draws = TRUE)
   }
   rel <- run(hot, "relative")
@@ -323,7 +323,7 @@ test_that("shape='varying' keeps its floor, and ignores order and the start of t
   skip_unless_brms()
   wf <- load_fixture_workflow_shape()
   run_s <- function(tr) {
-    d <- predict_heat_injury(tr, wf, shape = "varying", ndraws = 100, seed = 5,
+    d <- predict_heat_injury(wf, tr, shape = "varying", ndraws = 100, seed = 5,
                              save_draws = TRUE)$draws
     d <- d[d$time == max(tr$time), ]
     d[order(d$.draw), ]
@@ -363,7 +363,7 @@ test_that("shape='varying' follows the per-individual rule, draw by draw", {
     for (irr in c(TRUE, FALSE)) {
       for (scl in c(TRUE, FALSE)) {
         pk <- suppressWarnings(predict_heat_injury(
-          tr, wf, target_surv = tg, repair = TRUE, repair_pars = rp,
+          wf, tr, target_surv = tg, repair = TRUE, repair_pars = rp,
           repair_scales_with_survival = scl, irreversible_mortality = irr,
           shape = "varying", ndraws = 20, seed = 3, save_draws = TRUE))$draws
         for (d in unique(pk$.draw)) {
@@ -385,7 +385,7 @@ test_that("shape='varying' follows the per-individual rule, draw by draw", {
       }
     }
   }
-  pk <- suppressWarnings(predict_heat_injury(tr, wf, target_surv = 0.85,
+  pk <- suppressWarnings(predict_heat_injury(wf, tr, target_surv = 0.85,
                                              shape = "varying", ndraws = 20, seed = 3,
                                              save_draws = TRUE))$draws
   expect_true(any(is.infinite(pk$hi)))
@@ -398,7 +398,7 @@ test_that("meta$ndraws counts the draws used, and a dropped draw warns", {
   # constant-shape prediction.
   p <- round(stats::median(extract_4pl_pars(wf, temps = 33)$up), 3)
   expect_warning(
-    o <- predict_heat_injury(data.frame(time = 0:24, temp = 34), wf,
+    o <- predict_heat_injury(wf, data.frame(time = 0:24, temp = 34),
                              target_surv = p, ndraws = 100, seed = 1,
                              save_draws = TRUE),
     "gave no prediction")
@@ -408,7 +408,7 @@ test_that("meta$ndraws counts the draws used, and a dropped draw warns", {
   # a dropped draw is blanked in the heat-injury columns too, even when the
   # repair term does not involve survival
   expect_warning(
-    o2 <- predict_heat_injury(data.frame(time = 0:24, temp = 34), wf,
+    o2 <- predict_heat_injury(wf, data.frame(time = 0:24, temp = 34),
                               target_surv = p, ndraws = 100, seed = 1,
                               repair_scales_with_survival = FALSE,
                               save_draws = TRUE),
@@ -439,9 +439,9 @@ test_that("predict_heat_injury recovers analytical planted dose within CrI", {
   # `seed = 1` fixes which 300 posterior draws are used, so this test gives the
   # same numbers on every run. (Up to bayesTLS 1.3.0 they were fixed by
   # accident: the seed inside make_temperature_scenarios() stayed in force.)
-  hi_single <- predict_heat_injury(scens$single_spike, wf,
+  hi_single <- predict_heat_injury(wf, scens$single_spike,
                                    T_c = T_c_val, ndraws = 300, seed = 1)
-  hi_multi  <- predict_heat_injury(scens$multi_spike,  wf,
+  hi_multi  <- predict_heat_injury(wf,  scens$multi_spike,
                                    T_c = T_c_val, ndraws = 300, seed = 1)
 
   truth_single <- tail(planted_single$hi_cumulative, 1)
@@ -460,7 +460,7 @@ test_that("predict_heat_injury recovers analytical planted dose within CrI", {
   expect_gte(final_multi$hi_upper,  truth_multi)
 
   # Flat trace at sub-T_c baseline -> zero HI by construction.
-  hi_flat <- predict_heat_injury(scens$flat, wf,
+  hi_flat <- predict_heat_injury(wf, scens$flat,
                                  T_c = T_c_val, ndraws = 100, seed = 1)
   expect_equal(tail(hi_flat$summary$hi_median, 1), 0)
 })

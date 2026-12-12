@@ -94,7 +94,11 @@
 #' @param ... Additional arguments passed on to [tls()] (used by the
 #'   `tls_z()`, `tls_ctmax()` and `tls_tcrit()` convenience wrappers).
 #' @return A `tls` object: `$summary` (per-group, per-quantity median + interval),
-#'   `$draws` (per-group, per-quantity posterior draws), and `$meta`.
+#'   `$draws` (per-group, per-quantity posterior draws), and `$meta`. In
+#'   `$summary`, the column `median` is the posterior median, and `lower` and
+#'   `upper` are the bounds of the credible interval (95% with the default
+#'   `probs`). 'freqTLS' uses the same column name, `median`, for its
+#'   maximum-likelihood estimate, so that the same code reads both.
 #' @details
 #' `tls()` derives `z`, `CTmax` and `T_crit` from the same posterior draws, so
 #' on a common temperature grid they are mutually consistent for every

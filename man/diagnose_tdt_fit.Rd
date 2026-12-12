@@ -4,10 +4,10 @@
 \alias{diagnose_tdt_fit}
 \title{Sampling diagnostics for a fitted TDT workflow}
 \usage{
-diagnose_tdt_fit(workflow)
+diagnose_tdt_fit(object)
 }
 \arguments{
-\item{workflow}{A fitted \code{bayes_tls}.}
+\item{object}{A fitted \code{bayes_tls}.}
 }
 \value{
 A tibble with one row of diagnostic statistics.

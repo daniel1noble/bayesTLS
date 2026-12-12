@@ -36,7 +36,10 @@ theme_tdt <- function(base_size = 13) {
 #'
 #' @param pred      Output of [predict_survival_curves()].
 #' @param observed  Optional standardised data tibble (from [standardize_data()])
-#'                  to overlay as points (jittered, transparent).
+#'                  to overlay as points (jittered, transparent). The
+#'                  predictions are in minutes. If the data were recorded in
+#'                  another unit, their durations are put into minutes here so
+#'                  that points and curves line up.
 #' @param log_time  Logical. If `TRUE`, the exposure-duration axis is log10.
 #'                  Default `FALSE` (linear).
 #' @param palette   Character. Viridis option for the temperature colour scale.
@@ -78,6 +81,9 @@ plot_survival_curves <- function(pred, observed = NULL,
                                  facet_scales = c("auto", "fixed", "free",
                                                   "free_x", "free_y")) {
   facet_scales <- match.arg(facet_scales)
+  # Predictions are in minutes. Observed data keep the unit they were recorded
+  # in, so their durations are put into minutes before they are laid over.
+  observed <- tdt_observed_in_minutes(observed, pred)
   df  <- pred$summary
   std <- c("temp", "duration", "survival_lower", "survival_median", "survival_upper")
   # By default restrict each (group x temperature) curve to its observed duration
@@ -337,7 +343,9 @@ plot_tdt_curve <- function(ltx,
 #' a single-condition fit returns the one ungrouped heatmap.
 #'
 #' @param landscape Output of [derive_tdt_landscape()].
-#' @param observed  Optional standardised data tibble to overlay.
+#' @param observed  Optional standardised data tibble to overlay. Its durations
+#'                  are put into minutes, the unit of the landscape, if the data
+#'                  were recorded in another unit.
 #' @param contours  Numeric vector of survival levels to draw contours at.
 #'                  Default `c(0.25, 0.5, 0.75)`.
 #' @param log_time  Logical. If `TRUE`, exposure-duration y-axis is log10.
@@ -368,6 +376,8 @@ plot_tdt_landscape <- function(landscape, observed = NULL,
                                facet_scales = c("auto", "fixed", "free",
                                                 "free_x", "free_y")) {
   facet_scales <- match.arg(facet_scales)
+  # As in plot_survival_curves(): observed durations are put into minutes.
+  observed <- tdt_observed_in_minutes(observed, landscape)
   df  <- landscape$summary
   std <- c("temp", "duration", "survival_lower", "survival_median", "survival_upper")
   # By default restrict each group's heatmap to the observed temperature x
@@ -517,7 +527,7 @@ plot_temperature_scenarios <- function(scens, T_c = NULL) {
 #' @return A ggplot object (combined via `patchwork`).
 #' @examples
 #' \dontrun{
-#' hi <- predict_heat_injury(scens$single_spike, wf)
+#' hi <- predict_heat_injury(wf, scens$single_spike)
 #' plot_heat_injury(hi)
 #' }
 #' @export

@@ -27,7 +27,7 @@ test_that("unification did not move tdt_parameter_table / derive_z / predict_sur
     # dt + no endpoint over-count), so it no longer matches the pre-fix values.
     # HI is covered by test-predict_heat_injury.R.
     new_sc <- predict_survival_curves(wfs[[nm]], temps = head(sort(unique(wfs[[nm]]$data$temp)), 3),
-                                      durations = c(0.5, 2, 8), ndraws = NULL)$summary
+                                      durations = hours(c(0.5, 2, 8)), ndraws = NULL)$summary
     expect_lt(max(abs(new_sc$survival_median - g[[nm]]$surv$survival_median)), 1e-6)
   }
 })

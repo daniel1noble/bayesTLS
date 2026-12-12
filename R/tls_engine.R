@@ -47,11 +47,11 @@ tls_build_grid <- function(mdata, by = NULL, temp = "temp_c", temp_grid = NULL,
 # but records no moderators (e.g. a hand-wrapped brmsfit) must not be silently
 # extracted at its reference level (tls_build_grid would fill the moderator from
 # row 1) — require the caller to name the moderator(s).
-tdt_resolve_by <- function(workflow, by) {
+tdt_resolve_by <- function(object, by) {
   if (!is.null(by)) return(by)
-  gv <- workflow$meta$group_vars
+  gv <- object$meta$group_vars
   if (length(gv)) return(gv)
-  if (tdt_is_grouped(workflow))
+  if (tdt_is_grouped(object))
     stop("This fit appears to vary CTmax/z (or mid) by a moderator, but its ",
          "moderator column(s) are not recorded in meta$group_vars. Pass ",
          "`by = <column(s)>` to extract per group (or use tls(object, by = ...)).",
@@ -101,9 +101,9 @@ tls_draw_ids <- function(fit, ndraws) {
 # the ones it was fitted with (meta$bounds), else rebuilt from its response
 # bounds (meta$lower / meta$upper, default 0 / 1), as tls() does. A workflow
 # from fit_4pl() always carries meta$bounds; a hand-built bayes_tls may not.
-tdt_workflow_bounds <- function(workflow) {
-  workflow$meta$bounds %||%
-    compute_4pl_bounds(workflow$meta$lower %||% 0, workflow$meta$upper %||% 1)
+tdt_workflow_bounds <- function(object) {
+  object$meta$bounds %||%
+    compute_4pl_bounds(object$meta$lower %||% 0, object$meta$upper %||% 1)
 }
 
 # Evaluate the four 4PL sub-parameters at `newdata`, returning per-draw matrices

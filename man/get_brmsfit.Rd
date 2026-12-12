@@ -4,10 +4,10 @@
 \alias{get_brmsfit}
 \title{Extract the fitted brms model from a workflow}
 \usage{
-get_brmsfit(workflow)
+get_brmsfit(object)
 }
 \arguments{
-\item{workflow}{A fitted \code{bayes_tls} workflow returned by \code{\link[=fit_4pl]{fit_4pl()}}.}
+\item{object}{A fitted \code{bayes_tls} workflow returned by \code{\link[=fit_4pl]{fit_4pl()}}.}
 }
 \value{
 The \code{brmsfit} object stored in the workflow.

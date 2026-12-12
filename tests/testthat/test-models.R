@@ -408,7 +408,7 @@ test_that("absolute thresholds and heat injury are wired to each model (no Stan)
                                                                  flat$time[-1]),
                                      transform = TRUE, re_formula = NA)
     for (shp in c("constant", "varying")) {
-      hi <- predict_heat_injury(trace, wf, target_surv = 0.3, ndraws = 20,
+      hi <- predict_heat_injury(wf, trace, target_surv = 0.3, ndraws = 20,
                                 seed = 1, shape = shp, save_draws = TRUE)$draws
       d   <- sort(unique(hi$.draw))
       spa <- tls_eval_subpars(fit, tr_nd, wf$meta$bounds, draw_ids = d,
@@ -424,7 +424,7 @@ test_that("absolute thresholds and heat injury are wired to each model (no Stan)
       got  <- t(sapply(d, function(i) hi$dose[hi$.draw == i]))
       expect_equal(got, want, tolerance = 1e-10, ignore_attr = TRUE,
                    info = paste(m, shp))
-      s <- predict_heat_injury(flat, wf, target_surv = 0.3, ndraws = 20,
+      s <- predict_heat_injury(wf, flat, target_surv = 0.3, ndraws = 20,
                                seed = 1, shape = shp, save_draws = TRUE)$draws
       for (i in unique(s$.draw))
         expect_equal(s$survival[s$.draw == i][-1], unname(cpp[i, ]),
@@ -583,10 +583,10 @@ test_that("each new model recovers z and CTmax from data simulated under it", {
       expect_true(is.finite(za))
       expect_equal(zb, za, tolerance = 1e-8)
       expect_true(all(is.finite(derive_z(wf, target_surv = p)$summary$z_median)))
-      # exposure in model units (these fits use hours): the temperature giving
+      # exposure in minutes (these fits use hours): the temperature giving
       # a 1 h LT, about 31.5 degC; edge draws may warn (asymptotes extrapolated)
       tf <- suppressWarnings(derive_temperature_for_duration(
-        wf, 1, temp_grid = seq(29, 37, 0.05), target_surv = p))
+        wf, 60, temp_grid = seq(29, 37, 0.05), target_surv = p))
       expect_true(all(is.finite(tf$summary$temp_median)))
     }
 
@@ -602,9 +602,9 @@ test_that("each new model recovers z and CTmax from data simulated under it", {
     off33 <- unname(10^(sp33$logLT - sp33$mid))
     last  <- function(x) x[x$time == max(x$time), ]
     for (shp in c("constant", "varying")) {
-      rel <- predict_heat_injury(trace, wf, ndraws = 40, seed = 1, shape = shp,
+      rel <- predict_heat_injury(wf, trace, ndraws = 40, seed = 1, shape = shp,
                                  save_draws = TRUE)$draws
-      ab  <- predict_heat_injury(trace, wf, target_surv = 0.3, ndraws = 40,
+      ab  <- predict_heat_injury(wf, trace, target_surv = 0.3, ndraws = 40,
                                  seed = 1, shape = shp, save_draws = TRUE)$draws
       for (d in unique(rel$.draw)) {
         r <- rel[rel$.draw == d, ][-1, ]; a <- ab[ab$.draw == d, ][-1, ]
@@ -623,7 +623,7 @@ test_that("each new model recovers z and CTmax from data simulated under it", {
     planted <- planted_dose_from_trace(ramp, z = truth[["z"]],
                                        CTmax_1hr = truth[["ctmax_1h"]], T_c = 20)
     for (shp in c("constant", "varying")) {
-      hi <- predict_heat_injury(ramp, wf, T_c = 20, ndraws = 200, seed = 1,
+      hi <- predict_heat_injury(wf, ramp, T_c = 20, ndraws = 200, seed = 1,
                                 shape = shp)$summary
       end <- hi[hi$time == max(hi$time), ]
       truth_hi <- utils::tail(planted$hi_cumulative, 1)

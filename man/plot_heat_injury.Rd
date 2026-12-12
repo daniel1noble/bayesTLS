@@ -21,7 +21,7 @@ fraction on the bottom, both with 95\% credible bands.
 }
 \examples{
 \dontrun{
-hi <- predict_heat_injury(scens$single_spike, wf)
+hi <- predict_heat_injury(wf, scens$single_spike)
 plot_heat_injury(hi)
 }
 }

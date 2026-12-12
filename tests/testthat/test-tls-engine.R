@@ -271,7 +271,7 @@ test_that("readers that pass ndraws on to brms validate it first", {
   wf0 <- structure(list(fit = structure(list(), class = "brmsfit")), class = "bayes_tls")
   expect_error(posterior_linpred_tdt(wf0, data.frame(), ndraws = 2.5), "whole number")
   tr <- data.frame(time = c(0, 1), temp = c(30, 30))
-  expect_error(predict_heat_injury(tr, wf0, ndraws = 0), "whole number")
+  expect_error(predict_heat_injury(wf0, tr, ndraws = 0), "whole number")
 })
 
 test_that("tls_refine_grid() keeps the grid points and fills each step to <= 0.05 C", {
