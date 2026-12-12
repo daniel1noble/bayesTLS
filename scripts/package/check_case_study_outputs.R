@@ -22,6 +22,10 @@
 #               absolute 50% threshold
 #   predict_heat_injury():  relative and absolute dose, constant and varying
 #               shape (100 draws, seed 1)
+#   predict_survival_curves():  survival at three temperatures and at 30 and
+#               120 (50 draws). These durations are in minutes from bayesTLS
+#               1.4.0 and in the unit of the data before. The paper's data are
+#               all in minutes, so the two must agree exactly.
 # Each output is computed on the centred scale (temp_mean = 0; the strictest
 # bit-level test, since adding ~30 absorbs ulp-level CTmax/T_crit differences)
 # and again with temp_mean = 30.5 (keys "<fit>@Tbar30.5"), which exposes
@@ -65,9 +69,17 @@ if (compute_mode) {
                                     stats::quantile(e$data$temp, 0.9),
                                     length.out = 61))
     keep <- function(x) x[intersect(names(x), c("summary", "draws", "local_summary"))]
+    # The fitted model comes first from bayesTLS 1.4.0 and second before that.
+    # This gate runs both versions, so it asks the loaded one which it is.
+    hi_args <- if ("object" %in% names(formals(predict_heat_injury))) {
+      list(wf, ramp)
+    } else {
+      list(ramp, wf)
+    }
     hi <- function(target, shape) {
-      run(predict_heat_injury(ramp, wf, target_surv = target, ndraws = 100,
-                              seed = 1, shape = shape)$summary)
+      run(do.call(predict_heat_injury,
+                  c(hi_args, list(target_surv = target, ndraws = 100,
+                                  seed = 1, shape = shape)))$summary)
     }
     res[[key]] <- list(
       status     = "ok",
@@ -84,6 +96,9 @@ if (compute_mode) {
       curve_abs  = run(keep(derive_tdt_curve(
                      wf, temp_grid = unname(stats::quantile(tc, c(0.1, 0.5, 0.9))),
                      target_surv = 0.5, by = by))),
+      surv_grid  = run(predict_survival_curves(
+                     wf, temps = unname(stats::quantile(tc, c(0.1, 0.5, 0.9))),
+                     durations = c(30, 120), ndraws = 50)$summary),
       hi_rel_const  = hi("relative", "constant"),
       hi_abs_const  = hi(0.5, "constant"),
       hi_rel_vary   = hi("relative", "varying"),
@@ -123,7 +138,7 @@ cat(sprintf("\nbaseline %s (bayesTLS %s) vs working tree (bayesTLS %s)\n",
             ref, base$.version, new$.version))
 fits <- setdiff(names(base), ".version")
 outputs <- c("tls_rel", "tls_abs", "par_table", "pars_draws", "z_abs", "temp_abs",
-             "curve_abs", "hi_rel_const", "hi_abs_const", "hi_rel_vary",
+             "curve_abs", "surv_grid", "hi_rel_const", "hi_abs_const", "hi_rel_vary",
              "hi_abs_vary")
 # Attributes other than the structural ones (names, class, row.names, dim),
 # at the top level and one list level down ("summary$model"), and the values
