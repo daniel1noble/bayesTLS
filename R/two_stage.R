@@ -122,12 +122,16 @@ ts_stage1 <- function(data, temp = "temp", duration = "duration",
 #'   simulation's looser rule).
 #' @return `list(fit, summary, settings)`; `fit` is `NULL` if fewer than 3 valid
 #'   Stage-1 estimates remain. `summary` has `intercept`, `slope_T`, `z`,
-#'   `CTmax_1hr`, `T_crit`, `r_squared`, `n_stage1`, `n_excluded`. Note that
-#'   despite its name `CTmax_1hr` reports CTmax at `t_ref` (the two coincide at
-#'   the default `t_ref = 60`); the 1 h anchor used for `T_crit` is computed
-#'   separately and is invariant to `t_ref`. `settings` records the `t_ref`,
-#'   `time_multiplier` and `TC_rate_range` used here, so that [ts_ci()] and
-#'   [ts_curve()] describe the same quantities.
+#'   `CTmax`, `t_ref`, `T_crit`, `r_squared`, `n_stage1`, `n_excluded`. `CTmax`
+#'   is CTmax at the reference duration `t_ref`, and the column `t_ref` (in
+#'   minutes) says which duration that is. The columns are the same at every
+#'   `t_ref`, so summaries made at different reference durations can be
+#'   stacked. (Up to bayesTLS 1.3.0 the value was called `CTmax_1hr` at every
+#'   `t_ref`, also when it was not a one-hour value. That column is gone: read
+#'   `CTmax`, and `t_ref` for the duration.) The 1 h anchor used for `T_crit`
+#'   is computed separately and does not depend on `t_ref`. `settings` records
+#'   the `t_ref`, `time_multiplier` and `TC_rate_range` used here, so that
+#'   [ts_ci()] and [ts_curve()] describe the same quantities.
 #' @examples
 #' d <- data.frame(
 #'   temp = rep(c(30, 32, 34, 36, 38), each = 12),
@@ -148,9 +152,11 @@ ts_stage2 <- function(stage1, t_ref = 60, time_multiplier = 1,
   # unit and rate range instead of falling back to their own defaults.
   settings <- list(t_ref = t_ref, time_multiplier = time_multiplier,
                    TC_rate_range = TC_rate_range)
+  # CTmax has one name at every t_ref, and the column t_ref says which duration
+  # it is for. The summary has the same columns whatever t_ref is.
   empty <- tibble::tibble(
     intercept = NA_real_, slope_T = NA_real_, z = NA_real_,
-    CTmax_1hr = NA_real_, T_crit = NA_real_, r_squared = NA_real_,
+    CTmax = NA_real_, t_ref = t_ref, T_crit = NA_real_, r_squared = NA_real_,
     n_stage1 = nrow(keep), n_excluded = n_excluded)
   if (nrow(keep) < 3)
     return(list(fit = NULL, summary = empty, settings = settings))
@@ -176,7 +182,7 @@ ts_stage2 <- function(stage1, t_ref = 60, time_multiplier = 1,
   list(
     fit = fit,
     summary = tibble::tibble(
-      intercept = intercept, slope_T = slope, z = z, CTmax_1hr = ctmax,
+      intercept = intercept, slope_T = slope, z = z, CTmax = ctmax, t_ref = t_ref,
       T_crit = ctmax_1hr + z * mean(log10(TC_rate_range / 100)),
       r_squared = summary(fit)$r.squared,
       n_stage1 = nrow(keep), n_excluded = n_excluded),
@@ -213,10 +219,10 @@ ts_stage2 <- function(stage1, t_ref = 60, time_multiplier = 1,
 #'   seed is used inside `ts_ci()` only. It does not change the random numbers
 #'   you draw after the call. With `NULL` the function sets no seed of its
 #'   own, and the simulation follows your own `set.seed()`.
-#' @return For `"delta"`, a list with `z` and `CTmax_1hr`, each
-#'   `list(point, lower, upper, lower_t, upper_t, se)`, plus `df_resid`. As in
-#'   [ts_stage2()], the `CTmax_1hr` block reports CTmax at `t_ref` despite its
-#'   name (the two coincide at the default `t_ref = 60`).
+#' @return For `"delta"`, a list with `z` and `CTmax`, each
+#'   `list(point, lower, upper, lower_t, upper_t, se)`, plus `df_resid`. `CTmax`
+#'   is CTmax at the `t_ref` of the Stage-2 fit (`stage2$settings$t_ref`). (Up
+#'   to bayesTLS 1.3.0 this block was called `CTmax_1hr` at every `t_ref`.)
 #'   For `"mvn"`, a list with `summary_ci` (z/CTmax/T_crit bounds) and
 #'   `curve_ci` (per-`temp_grid` line band).
 #' @examples
@@ -242,7 +248,7 @@ ts_ci <- function(stage2, method = c("delta", "mvn"), level = 0.95,
   if (method == "delta") {
     na_blk <- list(point = NA_real_, lower = NA_real_, upper = NA_real_,
                    lower_t = NA_real_, upper_t = NA_real_, se = NA_real_)
-    if (is.null(fit)) return(list(z = na_blk, CTmax_1hr = na_blk, df_resid = NA))
+    if (is.null(fit)) return(list(z = na_blk, CTmax = na_blk, df_resid = NA))
     co <- stats::coef(fit); V <- stats::vcov(fit)
     b0 <- co[["(Intercept)"]]; b1 <- co[["temp"]]
     log10_tr <- log10(t_ref) - log10(time_multiplier)
@@ -256,7 +262,7 @@ ts_ci <- function(stage2, method = c("delta", "mvn"), level = 0.95,
     qt    <- if (is.finite(df) && df > 0) stats::qt(1 - a, df = df) else NA_real_
     blk <- function(pt, se) list(point = pt, lower = pt - qn * se,
       upper = pt + qn * se, lower_t = pt - qt * se, upper_t = pt + qt * se, se = se)
-    return(list(z = blk(z_pt, z_se), CTmax_1hr = blk(ct_pt, ct_se), df_resid = df))
+    return(list(z = blk(z_pt, z_se), CTmax = blk(ct_pt, ct_se), df_resid = df))
   }
 
   # ---- method == "mvn" ----

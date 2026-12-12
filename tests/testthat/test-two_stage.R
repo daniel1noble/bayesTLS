@@ -31,10 +31,69 @@ test_that("ts_stage2 recovers z, CTmax and T_crit", {
   d  <- make_two_stage_data()
   s2 <- ts_stage2(ts_stage1(d, "temp", "dur", "surv", "tot"), t_ref = 60)
   expect_equal(s2$summary$z, 1 / 0.15, tolerance = 0.6)        # ~6.67
-  expect_true(is.finite(s2$summary$CTmax_1hr))
-  expect_true(s2$summary$T_crit < s2$summary$CTmax_1hr)        # T_crit below CTmax
+  expect_true(is.finite(s2$summary$CTmax))
+  expect_true(s2$summary$T_crit < s2$summary$CTmax)        # T_crit below CTmax
   expect_equal(s2$summary$n_stage1, 5L)
   expect_equal(s2$summary$n_excluded, 0L)
+})
+
+# ---- the name of the CTmax output ------------------------------------------
+# Up to bayesTLS 1.3.0 the two-stage helpers called CTmax "CTmax_1hr" at every
+# t_ref, also when it was a 4-hour value. Now it is "CTmax" at every t_ref, and
+# the summary says which duration it is for in a t_ref column. The columns are
+# the same whatever t_ref is, so that summaries can be stacked and subset alike.
+test_that("ts_stage2 and ts_ci call the value CTmax, with the same columns at every t_ref", {
+  s1   <- ts_stage1(make_two_stage_data(), "temp", "dur", "surv", "tot")
+  s60  <- ts_stage2(s1, t_ref = 60)
+  s240 <- ts_stage2(s1, t_ref = 240)
+  cols <- c("intercept", "slope_T", "z", "CTmax", "t_ref", "T_crit",
+            "r_squared", "n_stage1", "n_excluded")
+
+  # the same columns at 60 minutes, at 240 minutes and at the default
+  expect_named(s60$summary, cols)
+  expect_named(s240$summary, cols)
+  expect_named(ts_stage2(s1)$summary, cols)
+  expect_false("CTmax_1hr" %in% names(s60$summary))       # the old name is gone
+  # t_ref says which duration CTmax is for
+  expect_identical(s60$summary$t_ref, 60)
+  expect_identical(s240$summary$t_ref, 240)
+  expect_identical(ts_stage2(s1)$summary$t_ref, 60)       # the default
+  # the value is CTmax at t_ref: on the Stage-2 line, CTmax(t) = CTmax(60) - z * log10(t / 60)
+  expect_equal(s240$summary$CTmax,
+               s60$summary$CTmax - s60$summary$z * log10(240 / 60), tolerance = 1e-10)
+  # summaries at different reference durations stack into one table
+  both <- rbind(s60$summary, s240$summary)
+  expect_identical(dim(both), c(2L, length(cols)))
+  expect_identical(both$t_ref, c(60, 240))
+  expect_lt(both$CTmax[2], both$CTmax[1])                 # a longer exposure, a lower CTmax
+
+  # ts_ci(delta) uses the same name, and returns the same elements at every t_ref
+  d60 <- ts_ci(s60, method = "delta"); d240 <- ts_ci(s240, method = "delta")
+  expect_named(d60,  c("z", "CTmax", "df_resid"))
+  expect_named(d240, c("z", "CTmax", "df_resid"))
+  expect_equal(d60$CTmax$point,  s60$summary$CTmax,  tolerance = 1e-10)
+  expect_equal(d240$CTmax$point, s240$summary$CTmax, tolerance = 1e-10)
+  # ts_ci(mvn) already used one name, and still does
+  expect_true(all(c("CTmax_lower", "CTmax_upper") %in%
+                    names(ts_ci(s240, method = "mvn")$summary_ci)))
+
+  # the returns without a usable fit have the same columns
+  none60  <- ts_stage2(s1[1:2, ], t_ref = 60)        # fewer than 3 temperatures: no fit
+  none240 <- ts_stage2(s1[1:2, ], t_ref = 240)
+  expect_null(none60$fit)
+  expect_named(none60$summary,  cols)
+  expect_named(none240$summary, cols)
+  expect_identical(none240$summary$t_ref, 240)
+  expect_true(is.na(none240$summary$CTmax))
+  expect_named(ts_ci(none240, method = "delta"), c("z", "CTmax", "df_resid"))
+  flat <- s1; flat$log10_lt50 <- 1.5                 # a flat line: no valid slope
+  expect_named(ts_stage2(flat, t_ref = 240)$summary, cols)
+  expect_identical(nrow(rbind(s60$summary, none240$summary, ts_stage2(flat)$summary)), 3L)
+
+  # a Stage-2 object made by bayesTLS 1.3.0 (no settings): ts_ci() still works
+  old <- s60["fit"]; old$summary <- s60$summary
+  expect_named(ts_ci(old, method = "delta"), c("z", "CTmax", "df_resid"))
+  expect_named(ts_ci(old, method = "delta", t_ref = 240), c("z", "CTmax", "df_resid"))
 })
 
 test_that("ts_ci delta gives wider t-quantile than Normal intervals", {
@@ -90,7 +149,7 @@ test_that("T_crit is invariant to t_ref (anchored at 1 h); CTmax tracks t_ref", 
   expect_equal(s60$T_crit, s120$T_crit, tolerance = 1e-8)
   expect_equal(s60$T_crit, s240$T_crit, tolerance = 1e-8)
   # the reported CTmax does shift with t_ref (a later reference -> lower temp)
-  expect_lt(s120$CTmax_1hr, s60$CTmax_1hr)
+  expect_lt(s120$CTmax, s60$CTmax)
   # ts_ci T_crit bounds are likewise t_ref-invariant
   ci60  <- ts_ci(ts_stage2(s1, t_ref = 60),  method = "mvn", seed = 1)$summary_ci
   ci120 <- ts_ci(ts_stage2(s1, t_ref = 120), method = "mvn", seed = 1)$summary_ci
@@ -164,21 +223,21 @@ test_that("ts_ci and ts_curve take t_ref and time_multiplier from ts_stage2", {
   s2m <- ts_stage2(s1m, t_ref = 60)                        # minutes
   s2h <- ts_stage2(s1h, t_ref = 60, time_multiplier = 60)  # the same data in hours
   # Stage 2 itself agrees between the two units
-  expect_equal(s2h$summary$CTmax_1hr, s2m$summary$CTmax_1hr, tolerance = 1e-8)
+  expect_equal(s2h$summary$CTmax, s2m$summary$CTmax, tolerance = 1e-8)
 
   # delta: the interval is centred on the Stage-2 estimate, in either unit
   cim <- ts_ci(s2m, method = "delta"); cih <- ts_ci(s2h, method = "delta")
-  expect_equal(cih$CTmax_1hr$point, s2h$summary$CTmax_1hr, tolerance = 1e-10)
-  expect_equal(cih$CTmax_1hr$point, cim$CTmax_1hr$point,   tolerance = 1e-8)
-  expect_equal(cih$CTmax_1hr$se,    cim$CTmax_1hr$se,      tolerance = 1e-8)
+  expect_equal(cih$CTmax$point, s2h$summary$CTmax, tolerance = 1e-10)
+  expect_equal(cih$CTmax$point, cim$CTmax$point,   tolerance = 1e-8)
+  expect_equal(cih$CTmax$se,    cim$CTmax$se,      tolerance = 1e-8)
   expect_equal(cih$z$point, s2h$summary$z, tolerance = 1e-10)
 
   # mvn: CTmax and T_crit bounds bracket the Stage-2 estimates and agree
   # between units (same seed, same draws up to the constant unit shift)
   mh <- ts_ci(s2h, method = "mvn", temp_grid = c(30, 34, 38), seed = 1)
   mm <- ts_ci(s2m, method = "mvn", temp_grid = c(30, 34, 38), seed = 1)
-  expect_gt(s2h$summary$CTmax_1hr, mh$summary_ci$CTmax_lower)
-  expect_lt(s2h$summary$CTmax_1hr, mh$summary_ci$CTmax_upper)
+  expect_gt(s2h$summary$CTmax, mh$summary_ci$CTmax_lower)
+  expect_lt(s2h$summary$CTmax, mh$summary_ci$CTmax_upper)
   expect_gt(s2h$summary$T_crit, mh$summary_ci$Tcrit_lower)
   expect_lt(s2h$summary$T_crit, mh$summary_ci$Tcrit_upper)
   expect_equal(mh$summary_ci$CTmax_lower, mm$summary_ci$CTmax_lower, tolerance = 1e-6)
@@ -190,9 +249,9 @@ test_that("ts_ci and ts_curve take t_ref and time_multiplier from ts_stage2", {
 
   # another reference duration is carried over too
   s240 <- ts_stage2(s1h, t_ref = 240, time_multiplier = 60)
-  expect_equal(ts_ci(s240, method = "delta")$CTmax_1hr$point,
-               s240$summary$CTmax_1hr, tolerance = 1e-10)
-  expect_lt(ts_ci(s240)$CTmax_1hr$point, cih$CTmax_1hr$point)
+  expect_equal(ts_ci(s240, method = "delta")$CTmax$point,
+               s240$summary$CTmax, tolerance = 1e-10)
+  expect_lt(ts_ci(s240)$CTmax$point, cih$CTmax$point)
 })
 
 test_that("ts_ci takes TC_rate_range from ts_stage2", {
@@ -223,13 +282,13 @@ test_that("a Stage-2 object without stored settings behaves as in 1.3.0", {
   old <- s2["fit"]; old$summary <- s2$summary               # no $settings
   # nothing supplied: the historical defaults (60, 1)
   b0 <- stats::coef(old$fit)[["(Intercept)"]]; b1 <- stats::coef(old$fit)[["temp"]]
-  expect_equal(ts_ci(old)$CTmax_1hr$point, (log10(60) - b0) / b1, tolerance = 1e-10)
+  expect_equal(ts_ci(old)$CTmax$point, (log10(60) - b0) / b1, tolerance = 1e-10)
   expect_equal(ts_curve(old, 34)$duration_median, 10 ^ (b0 + b1 * 34), tolerance = 1e-10)
   # supplied values are used as given, as before
-  expect_equal(ts_ci(old, time_multiplier = 60)$CTmax_1hr$point,
-               s2$summary$CTmax_1hr, tolerance = 1e-10)
-  expect_equal(ts_ci(old, t_ref = 240, time_multiplier = 60)$CTmax_1hr$point,
-               ts_stage2(s1, t_ref = 240, time_multiplier = 60)$summary$CTmax_1hr,
+  expect_equal(ts_ci(old, time_multiplier = 60)$CTmax$point,
+               s2$summary$CTmax, tolerance = 1e-10)
+  expect_equal(ts_ci(old, t_ref = 240, time_multiplier = 60)$CTmax$point,
+               ts_stage2(s1, t_ref = 240, time_multiplier = 60)$summary$CTmax,
                tolerance = 1e-10)
   expect_equal(ts_curve(old, 34, time_multiplier = 60)$duration_median,
                ts_curve(s2, 34)$duration_median, tolerance = 1e-10)
