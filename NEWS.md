@@ -1,5 +1,23 @@
 # bayesTLS (development version)
 
+* `ts_ci()` and `ts_curve()` now take `t_ref`, `time_multiplier` and
+  `TC_rate_range` from the `ts_stage2()` result, which stores them in a new
+  `settings` element. Before, they used 60 minutes and a multiplier of 1
+  whatever `ts_stage2()` had been given, so with durations in hours the
+  interval described `CTmax` at 60 hours and `ts_curve()` returned hours
+  instead of minutes, unless the arguments were repeated. Results are
+  unchanged when the arguments were repeated, or when `ts_stage2()` was used
+  with its defaults. Giving `ts_ci()` or `ts_curve()` a value that differs
+  from the one `ts_stage2()` used is now an error. A Stage-2 object made by
+  an earlier version, which has no `settings`, behaves as before.
+* `ts_ci(method = "mvn")` no longer changes the random numbers drawn after it.
+  It still draws with its own `seed` (default 123), so its intervals are the
+  same as before, but it now puts the caller's random-number stream back
+  afterwards. Before, every call left the stream at one fixed state, so in a
+  loop the random numbers drawn after it repeated. `seed = NULL` now draws from
+  the caller's stream. The help page of `make_temperature_scenarios()` now
+  says that it sets the seed (`diurnal_seed`) and leaves the stream there;
+  that behaviour is unchanged.
 * Printing `summary()` of a fitted workflow now ends with a one-line note
   giving the centring temperature `T_bar`. For a direct fit it reads
   "Note: CTmax = CTmaxdev + T_bar, with T_bar = 36 °C.", so a `CTmaxdev` near

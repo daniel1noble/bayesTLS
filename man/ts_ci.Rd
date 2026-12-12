@@ -8,9 +8,9 @@ ts_ci(
   stage2,
   method = c("delta", "mvn"),
   level = 0.95,
-  t_ref = 60,
-  time_multiplier = 1,
-  TC_rate_range = c(0.1, 1),
+  t_ref = NULL,
+  time_multiplier = NULL,
+  TC_rate_range = NULL,
   temp_grid = NULL,
   n_sim = 1000,
   seed = 123
@@ -23,13 +23,22 @@ ts_ci(
 
 \item{level}{Confidence level. Default 0.95.}
 
-\item{t_ref, time_multiplier, TC_rate_range}{As in \code{\link[=ts_stage2]{ts_stage2()}}.}
+\item{t_ref, time_multiplier, TC_rate_range}{As in \code{\link[=ts_stage2]{ts_stage2()}}. \code{NULL}
+(default) takes the values that \code{\link[=ts_stage2]{ts_stage2()}} used, which it stores in
+\code{stage2$settings}, so the intervals describe the Stage-2 estimates. A
+value that differs from the stored one is an error; change it in
+\code{\link[=ts_stage2]{ts_stage2()}} instead. A Stage-2 object without stored settings (made by
+bayesTLS 1.3.0 or earlier, or built by hand) uses the values given here,
+and 60, 1 and \code{c(0.1, 1)} for those left out, as before.}
 
 \item{temp_grid}{Temperatures for the line band (\code{"mvn"} only).}
 
 \item{n_sim}{MVN draws (\code{"mvn"} only). Default 1000.}
 
-\item{seed}{RNG seed (\code{"mvn"} only). Default 123.}
+\item{seed}{RNG seed for the MVN draws (\code{"mvn"} only). Default 123. The
+caller's random-number stream is put back afterwards, so calling \code{ts_ci()}
+does not change the random numbers drawn after it. \code{NULL} draws from the
+caller's stream without setting a seed.}
 }
 \value{
 For \code{"delta"}, a list with \code{z} and \code{CTmax_1hr}, each

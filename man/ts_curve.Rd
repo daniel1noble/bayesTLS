@@ -4,14 +4,16 @@
 \alias{ts_curve}
 \title{Median LT-vs-temperature line from a two-stage fit}
 \usage{
-ts_curve(stage2, temp_grid, time_multiplier = 1)
+ts_curve(stage2, temp_grid, time_multiplier = NULL)
 }
 \arguments{
 \item{stage2}{Output of \code{\link[=ts_stage2]{ts_stage2()}}.}
 
 \item{temp_grid}{Temperatures (°C) to evaluate.}
 
-\item{time_multiplier}{Multiplier to minutes. Default 1.}
+\item{time_multiplier}{Multiplier to minutes. \code{NULL} (default) takes the
+value that \code{\link[=ts_stage2]{ts_stage2()}} used; see \code{\link[=ts_ci]{ts_ci()}} for a value that differs and
+for Stage-2 objects without stored settings.}
 }
 \value{
 A tibble with \code{temp} and \code{duration_median} (minutes).

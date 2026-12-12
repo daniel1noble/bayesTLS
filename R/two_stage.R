@@ -1,11 +1,12 @@
 # ============================================================================
 # Canonical classical two-stage TDT pipeline.
 #
-# One implementation, used by the manuscript tutorial, every case study, and the
-# bias simulation (via scripts/simulations/sim_functions.R). Stage 1 fits a
-# per-temperature dose-response curve and reads off log10(LT50); Stage 2
-# regresses those on temperature to give z, CTmax, and T_crit. Beta-binomial
-# Stage 1 uses glmmTMB (the maintained, standard tool) everywhere.
+# Used by the manuscript tutorial and the case studies. (The bias simulation
+# keeps its own copy of the same calculation, fit_two_stage() in
+# scripts/simulations/sim_functions.R, and does not call these functions.)
+# Stage 1 fits a per-temperature dose-response curve and reads off log10(LT50);
+# Stage 2 regresses those on temperature to give z, CTmax, and T_crit.
+# Beta-binomial Stage 1 uses glmmTMB (the maintained, standard tool) everywhere.
 #
 # See notes/package_design/2026-06-11-unify-two-stage.qmd for the consolidation decision.
 # ============================================================================
@@ -119,12 +120,14 @@ ts_stage1 <- function(data, temp = "temp", duration = "duration",
 #' @param rows Which Stage-1 rows to keep: `"stage1_ok"` (bracketing validation,
 #'   the case-study default) or `"finite_ok"` (finite/negative slope only, the
 #'   simulation's looser rule).
-#' @return `list(fit, summary)`; `fit` is `NULL` if fewer than 3 valid Stage-1
-#'   estimates remain. `summary` has `intercept`, `slope_T`, `z`, `CTmax_1hr`,
-#'   `T_crit`, `r_squared`, `n_stage1`, `n_excluded`. Note that despite its name
-#'   `CTmax_1hr` reports CTmax at `t_ref` (the two coincide at the default
-#'   `t_ref = 60`); the 1 h anchor used for `T_crit` is computed separately and
-#'   is invariant to `t_ref`.
+#' @return `list(fit, summary, settings)`; `fit` is `NULL` if fewer than 3 valid
+#'   Stage-1 estimates remain. `summary` has `intercept`, `slope_T`, `z`,
+#'   `CTmax_1hr`, `T_crit`, `r_squared`, `n_stage1`, `n_excluded`. Note that
+#'   despite its name `CTmax_1hr` reports CTmax at `t_ref` (the two coincide at
+#'   the default `t_ref = 60`); the 1 h anchor used for `T_crit` is computed
+#'   separately and is invariant to `t_ref`. `settings` records the `t_ref`,
+#'   `time_multiplier` and `TC_rate_range` used here, so that [ts_ci()] and
+#'   [ts_curve()] describe the same quantities.
 #' @examples
 #' d <- data.frame(
 #'   temp = rep(c(30, 32, 34, 36, 38), each = 12),
@@ -141,11 +144,16 @@ ts_stage2 <- function(stage1, t_ref = 60, time_multiplier = 1,
   keep <- stage1[stage1[[rows]] & is.finite(stage1$log10_lt50), , drop = FALSE]
   n_excluded <- nrow(stage1) - nrow(keep)
 
+  # Recorded so ts_ci() and ts_curve() reuse the same reference duration, time
+  # unit and rate range instead of falling back to their own defaults.
+  settings <- list(t_ref = t_ref, time_multiplier = time_multiplier,
+                   TC_rate_range = TC_rate_range)
   empty <- tibble::tibble(
     intercept = NA_real_, slope_T = NA_real_, z = NA_real_,
     CTmax_1hr = NA_real_, T_crit = NA_real_, r_squared = NA_real_,
     n_stage1 = nrow(keep), n_excluded = n_excluded)
-  if (nrow(keep) < 3) return(list(fit = NULL, summary = empty))
+  if (nrow(keep) < 3)
+    return(list(fit = NULL, summary = empty, settings = settings))
 
   fit <- stats::lm(log10_lt50 ~ temp, data = keep)
   co  <- stats::coef(fit)
@@ -156,7 +164,7 @@ ts_stage2 <- function(stage1, t_ref = 60, time_multiplier = 1,
   # rather than propagating garbage downstream.
   if (!is.finite(slope) || slope >= -1e-8) {
     empty$slope_T <- slope
-    return(list(fit = fit, summary = empty))
+    return(list(fit = fit, summary = empty, settings = settings))
   }
   intercept <- as.numeric(co[["(Intercept)"]] + log10(time_multiplier))
   z         <- -1 / slope
@@ -171,7 +179,8 @@ ts_stage2 <- function(stage1, t_ref = 60, time_multiplier = 1,
       intercept = intercept, slope_T = slope, z = z, CTmax_1hr = ctmax,
       T_crit = ctmax_1hr + z * mean(log10(TC_rate_range / 100)),
       r_squared = summary(fit)$r.squared,
-      n_stage1 = nrow(keep), n_excluded = n_excluded))
+      n_stage1 = nrow(keep), n_excluded = n_excluded),
+    settings = settings)
 }
 
 #' Uncertainty for the classical two-stage TDT quantities
@@ -191,10 +200,19 @@ ts_stage2 <- function(stage1, t_ref = 60, time_multiplier = 1,
 #' @param stage2 Output of [ts_stage2()].
 #' @param method `"delta"` or `"mvn"`.
 #' @param level Confidence level. Default 0.95.
-#' @param t_ref,time_multiplier,TC_rate_range As in [ts_stage2()].
+#' @param t_ref,time_multiplier,TC_rate_range As in [ts_stage2()]. `NULL`
+#'   (default) takes the values that [ts_stage2()] used, which it stores in
+#'   `stage2$settings`, so the intervals describe the Stage-2 estimates. A
+#'   value that differs from the stored one is an error; change it in
+#'   [ts_stage2()] instead. A Stage-2 object without stored settings (made by
+#'   bayesTLS 1.3.0 or earlier, or built by hand) uses the values given here,
+#'   and 60, 1 and `c(0.1, 1)` for those left out, as before.
 #' @param temp_grid Temperatures for the line band (`"mvn"` only).
 #' @param n_sim MVN draws (`"mvn"` only). Default 1000.
-#' @param seed RNG seed (`"mvn"` only). Default 123.
+#' @param seed RNG seed for the MVN draws (`"mvn"` only). Default 123. The
+#'   caller's random-number stream is put back afterwards, so calling `ts_ci()`
+#'   does not change the random numbers drawn after it. `NULL` draws from the
+#'   caller's stream without setting a seed.
 #' @return For `"delta"`, a list with `z` and `CTmax_1hr`, each
 #'   `list(point, lower, upper, lower_t, upper_t, se)`, plus `df_resid`. As in
 #'   [ts_stage2()], the `CTmax_1hr` block reports CTmax at `t_ref` despite its
@@ -210,10 +228,14 @@ ts_stage2 <- function(stage1, t_ref = 60, time_multiplier = 1,
 #' ts_ci(s2, method = "delta")$z
 #' @export
 ts_ci <- function(stage2, method = c("delta", "mvn"), level = 0.95,
-                  t_ref = 60, time_multiplier = 1, TC_rate_range = c(0.1, 1),
+                  t_ref = NULL, time_multiplier = NULL, TC_rate_range = NULL,
                   temp_grid = NULL, n_sim = 1000, seed = 123) {
   method <- match.arg(method)
-  stopifnot(t_ref > 0, time_multiplier > 0)
+  settings        <- ts_stage2_settings(stage2, t_ref, time_multiplier,
+                                        TC_rate_range)
+  t_ref           <- settings$t_ref
+  time_multiplier <- settings$time_multiplier
+  TC_rate_range   <- settings$TC_rate_range
   fit <- stage2$fit
   a   <- (1 - level) / 2
 
@@ -246,7 +268,19 @@ ts_ci <- function(stage2, method = c("delta", "mvn"), level = 0.95,
       duration_lower = NA_real_, duration_upper = NA_real_)
     return(list(summary_ci = na_summary, curve_ci = na_curve))
   }
-  set.seed(seed)
+  # The MVN draws use their own seed. The caller's random-number stream is put
+  # back on exit, so that calling ts_ci() does not change what the caller draws
+  # next (before, every call left the stream at the same fixed state).
+  if (!is.null(seed)) {
+    if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)) {
+      old_seed <- get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+      on.exit(assign(".Random.seed", old_seed, envir = .GlobalEnv), add = TRUE)
+    } else {
+      on.exit(suppressWarnings(rm(".Random.seed", envir = .GlobalEnv)),
+              add = TRUE)
+    }
+    set.seed(seed)
+  }
   log_rate_mid <- mean(log10(TC_rate_range / 100))
   log10_tr     <- log10(t_ref)
 
@@ -290,7 +324,9 @@ ts_ci <- function(stage2, method = c("delta", "mvn"), level = 0.95,
 #'
 #' @param stage2 Output of [ts_stage2()].
 #' @param temp_grid Temperatures (°C) to evaluate.
-#' @param time_multiplier Multiplier to minutes. Default 1.
+#' @param time_multiplier Multiplier to minutes. `NULL` (default) takes the
+#'   value that [ts_stage2()] used; see [ts_ci()] for a value that differs and
+#'   for Stage-2 objects without stored settings.
 #' @return A tibble with `temp` and `duration_median` (minutes).
 #' @examples
 #' d <- data.frame(
@@ -300,7 +336,9 @@ ts_ci <- function(stage2, method = c("delta", "mvn"), level = 0.95,
 #' ts_curve(ts_stage2(ts_stage1(d, "temp", "dur", "surv", "tot")),
 #'          temp_grid = seq(30, 38, 1))
 #' @export
-ts_curve <- function(stage2, temp_grid, time_multiplier = 1) {
+ts_curve <- function(stage2, temp_grid, time_multiplier = NULL) {
+  time_multiplier <- ts_stage2_settings(
+    stage2, time_multiplier = time_multiplier)$time_multiplier
   if (is.null(stage2$fit))
     return(tibble::tibble(temp = temp_grid, duration_median = NA_real_))
   co <- stats::coef(stage2$fit)
@@ -308,4 +346,43 @@ ts_curve <- function(stage2, temp_grid, time_multiplier = 1) {
     temp = temp_grid,
     duration_median = 10 ^ (as.numeric(co[["(Intercept)"]]) +
                             as.numeric(co[["temp"]]) * temp_grid) * time_multiplier)
+}
+
+# The reference duration, time unit and T_crit rate range that ts_ci() and
+# ts_curve() work with. They come from the Stage-2 object, which stores what
+# ts_stage2() used. An argument that names a different value stops: the interval
+# or curve would otherwise describe a quantity other than the Stage-2 estimate
+# (before, ts_ci() and ts_curve() silently used 60 minutes and a multiplier of 1
+# whatever ts_stage2() had been given). A Stage-2 object without `settings`
+# (bayesTLS 1.3.0 or earlier, or hand-built) keeps the earlier behaviour: an
+# argument is used as given, and what is left out falls back to 60, 1 and
+# c(0.1, 1).
+#' @noRd
+ts_stage2_settings <- function(stage2, t_ref = NULL, time_multiplier = NULL,
+                               TC_rate_range = NULL) {
+  if (!is.null(t_ref))           stopifnot(t_ref > 0)
+  if (!is.null(time_multiplier)) stopifnot(time_multiplier > 0)
+  supplied <- list(t_ref = t_ref, time_multiplier = time_multiplier,
+                   TC_rate_range = TC_rate_range)
+  recorded <- stage2$settings
+  out <- list(t_ref = 60, time_multiplier = 1, TC_rate_range = c(0.1, 1))
+  for (nm in names(out)) {
+    given  <- supplied[[nm]]
+    stored <- recorded[[nm]]
+    if (is.null(stored)) {
+      if (!is.null(given)) out[[nm]] <- given
+      next
+    }
+    if (!is.null(given) &&
+        !isTRUE(all.equal(as.numeric(given), as.numeric(stored))))
+      stop(sprintf(paste0(
+        "`%s = %s` differs from the value ts_stage2() used (`%s = %s`). ",
+        "ts_ci() and ts_curve() take this setting from the Stage-2 fit, so ",
+        "that they describe the same quantities. Set it in ts_stage2(), or ",
+        "leave it out here."),
+        nm, paste(format(given), collapse = ", "),
+        nm, paste(format(stored), collapse = ", ")), call. = FALSE)
+    out[[nm]] <- stored
+  }
+  out
 }

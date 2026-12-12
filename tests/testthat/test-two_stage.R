@@ -118,3 +118,153 @@ test_that("ts_stage1 beta-binomial path works when glmmTMB is available", {
   expect_true("phi" %in% names(s1))                  # overdispersion reported
   expect_true(all(s1$stage1_ok))
 })
+
+# ---- Settings carried from Stage 2 to ts_ci() and ts_curve() ----------------
+# Before, ts_ci() and ts_curve() used t_ref = 60 and time_multiplier = 1 whatever
+# ts_stage2() had been given, so with durations in hours the "1-hour" interval
+# described CTmax at 60 hours.
+
+# The clean assay above, with durations recorded in hours (1 to 405 minutes).
+make_two_stage_hours <- function() {
+  d <- make_two_stage_data()
+  d$dur <- d$dur / 60
+  d
+}
+
+test_that("ts_stage2 stores its settings on every return path", {
+  s1 <- ts_stage1(make_two_stage_data(), "temp", "dur", "surv", "tot")
+  s2 <- ts_stage2(s1, t_ref = 240, time_multiplier = 60, TC_rate_range = c(0.2, 2))
+  expect_named(s2, c("fit", "summary", "settings"))
+  expect_identical(s2$settings, list(t_ref = 240, time_multiplier = 60,
+                                     TC_rate_range = c(0.2, 2)))
+  # fewer than three valid Stage-1 rows: no fit, settings still recorded
+  s1_bad <- s1; s1_bad$stage1_ok <- FALSE
+  nofit <- ts_stage2(s1_bad, t_ref = 120)
+  expect_null(nofit$fit)
+  expect_identical(nofit$settings$t_ref, 120)
+  # a flat (non-negative) Stage-2 slope: NA summary, settings still recorded
+  s1_flat <- s1; s1_flat$log10_lt50 <- rev(s1_flat$log10_lt50)
+  flat <- ts_stage2(s1_flat, time_multiplier = 60)
+  expect_true(is.na(flat$summary$z))
+  expect_identical(flat$settings$time_multiplier, 60)
+})
+
+test_that("ts_ci and ts_curve take t_ref and time_multiplier from ts_stage2", {
+  s1m <- ts_stage1(make_two_stage_data(),  "temp", "dur", "surv", "tot")
+  s1h <- ts_stage1(make_two_stage_hours(), "temp", "dur", "surv", "tot")
+  s2m <- ts_stage2(s1m, t_ref = 60)                        # minutes
+  s2h <- ts_stage2(s1h, t_ref = 60, time_multiplier = 60)  # the same data in hours
+  # Stage 2 itself agrees between the two units
+  expect_equal(s2h$summary$CTmax_1hr, s2m$summary$CTmax_1hr, tolerance = 1e-8)
+
+  # delta: the interval is centred on the Stage-2 estimate, in either unit
+  cim <- ts_ci(s2m, method = "delta"); cih <- ts_ci(s2h, method = "delta")
+  expect_equal(cih$CTmax_1hr$point, s2h$summary$CTmax_1hr, tolerance = 1e-10)
+  expect_equal(cih$CTmax_1hr$point, cim$CTmax_1hr$point,   tolerance = 1e-8)
+  expect_equal(cih$CTmax_1hr$se,    cim$CTmax_1hr$se,      tolerance = 1e-8)
+  expect_equal(cih$z$point, s2h$summary$z, tolerance = 1e-10)
+
+  # mvn: CTmax and T_crit bounds bracket the Stage-2 estimates and agree
+  # between units (same seed, same draws up to the constant unit shift)
+  mh <- ts_ci(s2h, method = "mvn", temp_grid = c(30, 34, 38), seed = 1)
+  mm <- ts_ci(s2m, method = "mvn", temp_grid = c(30, 34, 38), seed = 1)
+  expect_gt(s2h$summary$CTmax_1hr, mh$summary_ci$CTmax_lower)
+  expect_lt(s2h$summary$CTmax_1hr, mh$summary_ci$CTmax_upper)
+  expect_gt(s2h$summary$T_crit, mh$summary_ci$Tcrit_lower)
+  expect_lt(s2h$summary$T_crit, mh$summary_ci$Tcrit_upper)
+  expect_equal(mh$summary_ci$CTmax_lower, mm$summary_ci$CTmax_lower, tolerance = 1e-6)
+  expect_equal(mh$curve_ci$duration_lower, mm$curve_ci$duration_lower, tolerance = 1e-6)
+
+  # the median line is returned in minutes in either unit
+  expect_equal(ts_curve(s2h, c(30, 34, 38))$duration_median,
+               ts_curve(s2m, c(30, 34, 38))$duration_median, tolerance = 1e-6)
+
+  # another reference duration is carried over too
+  s240 <- ts_stage2(s1h, t_ref = 240, time_multiplier = 60)
+  expect_equal(ts_ci(s240, method = "delta")$CTmax_1hr$point,
+               s240$summary$CTmax_1hr, tolerance = 1e-10)
+  expect_lt(ts_ci(s240)$CTmax_1hr$point, cih$CTmax_1hr$point)
+})
+
+test_that("ts_ci takes TC_rate_range from ts_stage2", {
+  s1 <- ts_stage1(make_two_stage_data(), "temp", "dur", "surv", "tot")
+  wide <- ts_stage2(s1, TC_rate_range = c(0.001, 0.01))    # a much lower T_crit
+  base <- ts_stage2(s1)
+  expect_lt(wide$summary$T_crit, base$summary$T_crit - 5)
+  ci <- ts_ci(wide, method = "mvn", seed = 1)$summary_ci
+  expect_gt(wide$summary$T_crit, ci$Tcrit_lower)
+  expect_lt(wide$summary$T_crit, ci$Tcrit_upper)
+})
+
+test_that("a setting that differs from Stage 2 is an error; the same value is accepted", {
+  s1 <- ts_stage1(make_two_stage_hours(), "temp", "dur", "surv", "tot")
+  s2 <- ts_stage2(s1, t_ref = 60, time_multiplier = 60)
+  expect_error(ts_ci(s2, t_ref = 240),                    "differs from the value ts_stage2\\(\\) used")
+  expect_error(ts_ci(s2, time_multiplier = 1),            "time_multiplier = 60")
+  expect_error(ts_ci(s2, method = "mvn", TC_rate_range = c(0.2, 2)), "TC_rate_range")
+  expect_error(ts_curve(s2, 34, time_multiplier = 1),     "differs from the value ts_stage2\\(\\) used")
+  same <- ts_ci(s2, t_ref = 60, time_multiplier = 60, TC_rate_range = c(0.1, 1))
+  expect_identical(same, ts_ci(s2))
+  expect_identical(ts_curve(s2, 34, time_multiplier = 60), ts_curve(s2, 34))
+})
+
+test_that("a Stage-2 object without stored settings behaves as in 1.3.0", {
+  s1  <- ts_stage1(make_two_stage_hours(), "temp", "dur", "surv", "tot")
+  s2  <- ts_stage2(s1, t_ref = 60, time_multiplier = 60)
+  old <- s2["fit"]; old$summary <- s2$summary               # no $settings
+  # nothing supplied: the historical defaults (60, 1)
+  b0 <- stats::coef(old$fit)[["(Intercept)"]]; b1 <- stats::coef(old$fit)[["temp"]]
+  expect_equal(ts_ci(old)$CTmax_1hr$point, (log10(60) - b0) / b1, tolerance = 1e-10)
+  expect_equal(ts_curve(old, 34)$duration_median, 10 ^ (b0 + b1 * 34), tolerance = 1e-10)
+  # supplied values are used as given, as before
+  expect_equal(ts_ci(old, time_multiplier = 60)$CTmax_1hr$point,
+               s2$summary$CTmax_1hr, tolerance = 1e-10)
+  expect_equal(ts_ci(old, t_ref = 240, time_multiplier = 60)$CTmax_1hr$point,
+               ts_stage2(s1, t_ref = 240, time_multiplier = 60)$summary$CTmax_1hr,
+               tolerance = 1e-10)
+  expect_equal(ts_curve(old, 34, time_multiplier = 60)$duration_median,
+               ts_curve(s2, 34)$duration_median, tolerance = 1e-10)
+})
+
+# ---- ts_ci(method = "mvn") and the caller's random numbers ------------------
+test_that("ts_ci mvn leaves the caller's random-number stream unchanged", {
+  s2 <- ts_stage2(ts_stage1(make_two_stage_data(), "temp", "dur", "surv", "tot"))
+  # (The stream this test changes is put back at the end.)
+  had_seed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
+  if (had_seed) keep <- get(".Random.seed", envir = globalenv())
+
+  set.seed(2026)
+  before <- get(".Random.seed", envir = globalenv())
+  ci1 <- ts_ci(s2, method = "mvn", temp_grid = c(30, 34, 38))
+  expect_identical(get(".Random.seed", envir = globalenv()), before)
+  # ... so what the caller draws next depends on the caller's seed, not on ts_ci()
+  set.seed(2026); invisible(ts_ci(s2, method = "mvn")); a <- stats::runif(3)
+  set.seed(999);  invisible(ts_ci(s2, method = "mvn")); b <- stats::runif(3)
+  set.seed(2026); expect_identical(stats::runif(3), a)
+  expect_false(identical(a, b))
+  # the same seed still gives the same intervals, whatever the caller's stream
+  set.seed(1); ci2 <- ts_ci(s2, method = "mvn", temp_grid = c(30, 34, 38))
+  expect_identical(ci1, ci2)
+  expect_false(identical(ts_ci(s2, method = "mvn", seed = 7)$summary_ci, ci1$summary_ci))
+
+  # no stream yet: none is left behind
+  rm(".Random.seed", envir = globalenv())
+  invisible(ts_ci(s2, method = "mvn"))
+  expect_false(exists(".Random.seed", envir = globalenv(), inherits = FALSE))
+
+  # seed = NULL draws from the caller's stream (reproducible under their seed)
+  set.seed(5); n1 <- ts_ci(s2, method = "mvn", seed = NULL)$summary_ci
+  set.seed(5); n2 <- ts_ci(s2, method = "mvn", seed = NULL)$summary_ci
+  expect_identical(n1, n2)
+  set.seed(5); invisible(ts_ci(s2, method = "mvn", seed = NULL))
+  after <- get(".Random.seed", envir = globalenv())
+  set.seed(5)
+  expect_false(identical(get(".Random.seed", envir = globalenv()), after))
+
+  # the delta method draws nothing
+  set.seed(3); before <- get(".Random.seed", envir = globalenv())
+  invisible(ts_ci(s2, method = "delta"))
+  expect_identical(get(".Random.seed", envir = globalenv()), before)
+
+  if (had_seed) assign(".Random.seed", keep, envir = globalenv())
+})

@@ -28,12 +28,14 @@ the case-study default) or \code{"finite_ok"} (finite/negative slope only, the
 simulation's looser rule).}
 }
 \value{
-\code{list(fit, summary)}; \code{fit} is \code{NULL} if fewer than 3 valid Stage-1
-estimates remain. \code{summary} has \code{intercept}, \code{slope_T}, \code{z}, \code{CTmax_1hr},
-\code{T_crit}, \code{r_squared}, \code{n_stage1}, \code{n_excluded}. Note that despite its name
-\code{CTmax_1hr} reports CTmax at \code{t_ref} (the two coincide at the default
-\code{t_ref = 60}); the 1 h anchor used for \code{T_crit} is computed separately and
-is invariant to \code{t_ref}.
+\code{list(fit, summary, settings)}; \code{fit} is \code{NULL} if fewer than 3 valid
+Stage-1 estimates remain. \code{summary} has \code{intercept}, \code{slope_T}, \code{z},
+\code{CTmax_1hr}, \code{T_crit}, \code{r_squared}, \code{n_stage1}, \code{n_excluded}. Note that
+despite its name \code{CTmax_1hr} reports CTmax at \code{t_ref} (the two coincide at
+the default \code{t_ref = 60}); the 1 h anchor used for \code{T_crit} is computed
+separately and is invariant to \code{t_ref}. \code{settings} records the \code{t_ref},
+\code{time_multiplier} and \code{TC_rate_range} used here, so that \code{\link[=ts_ci]{ts_ci()}} and
+\code{\link[=ts_curve]{ts_curve()}} describe the same quantities.
 }
 \description{
 Regresses Stage-1 \code{log10(LT50)} on assay temperature by ordinary least

@@ -60,7 +60,11 @@
 #'                    fluctuations added on top of the diurnal cycle.
 #'                    Default 0.3.
 #' @param diurnal_seed Integer. Seed for the hourly-noise RNG so the diurnal
-#'                    trace is reproducible. Default 1L.
+#'                    trace is reproducible. Default 1L. The function calls
+#'                    `set.seed(diurnal_seed)` and does not put the previous
+#'                    random-number stream back, so after every call the
+#'                    stream is in the same state. Call `set.seed()` yourself
+#'                    afterwards if later code draws random numbers.
 #' @return A named list of four tibbles (`flat`, `single_spike`, `multi_spike`,
 #'         `diurnal`), each with columns `time` (numeric, hours from start)
 #'         and `temp` (°C). Note the traces differ in length: `flat`,
