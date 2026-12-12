@@ -1,4 +1,68 @@
-# bayesTLS (development version)
+# bayesTLS 1.4.0
+
+This version harmonises  'bayesTLS' with its sister package 'freqTLS' so they use more comparable arguments within functions. Four things change in how the functions are called. Each entry
+below says which code written for 1.3.0 is affected and what to write now.
+Nothing changes in how models are fitted.
+
+## Changes to how functions are called
+
+* **The fitted model is the first argument and is called `object`** (breaking
+  for calls that wrote `workflow = `). Twelve functions called it `workflow`: `bayes_R2_tls()`, `derive_tdt_curve()`,
+  `derive_tdt_landscape()`, `derive_temperature_for_duration()`, `derive_z()`,
+  `diagnose_tdt_fit()`, `extract_4pl_pars()`, `get_4pl_est()`, `get_brmsfit()`,
+  `has_fit()`, `predict_survival_curves()` and `tdt_parameter_table()`.
+  `tls()`, `tls_z()`, `tls_ctmax()` and `tls_tcrit()` already used `object`.
+  A call that passes the model without a name, such as
+  `predict_survival_curves(fit, temps = 36)`, is unaffected. A call that
+  writes `workflow = fit` now stops with R's "unused argument" error. Write
+  `object = fit`, or leave the name out.
+* **`predict_heat_injury()` takes the fitted model first and the trace
+  second** (breaking), as every other function does and as 'freqTLS' does. It
+  was `predict_heat_injury(trace, workflow)` and is now
+  `predict_heat_injury(object, trace)`. A call in the old order stops with a
+  message that says so. It cannot give a wrong result quietly, because a trace
+  is a data frame and a fitted model is not, so the old order is recognised.
+* **Every duration after fitting is in minutes** (breaking for data that are
+  not in minutes). You state the unit of your durations once, in
+  `standardize_data(duration_unit = )`, and the model is fitted on that unit.
+  That does not change. What changes is the unit of the durations you give to,
+  and get back from, three functions: `predict_survival_curves(durations = )`,
+  `derive_tdt_landscape(duration_grid = )` and
+  `derive_temperature_for_duration(exposure_duration = )`. They used the unit
+  of the data. They now use minutes, as `tls(t_ref = )`, `fit_4pl(t_ref = )`
+  and `derive_tdt_curve()` always did.
+    - For data in minutes nothing changes.
+    - For data in hours, `durations = c(1, 2)` meant 1 and 2 hours and now
+      means 1 and 2 minutes. Write `durations = c(60, 120)`. No error can
+      catch this, so each of the three functions says so in a message, once
+      per session, whenever the data of the fit were not in minutes.
+    - `plot_survival_curves()` and `plot_tdt_landscape()` put the durations of
+      `observed` data into minutes before drawing them over the predictions,
+      so points and curves still line up.
+    - `predict_heat_injury()` is unchanged. Its trace has its own unit, given
+      by `trace_unit`.
+* **The two-stage helpers call their CTmax output `CTmax`** (breaking).
+  `ts_stage2()` and `ts_ci(method = "delta")` called it `CTmax_1hr` at every
+  `t_ref`, so with `t_ref = 240` a 4-hour value carried a 1-hour name. The
+  `ts_stage2()` summary now has `CTmax` and, next to it, a new column `t_ref`
+  (in minutes) that says which duration the value is for.
+  `ts_ci(method = "delta")` returns `CTmax`. The name `CTmax_1hr` is gone from
+  both, also at the default `t_ref = 60`. The summary therefore has the same
+  columns at every `t_ref`, and summaries made at different reference
+  durations can be stacked. Read `CTmax` where you read `CTmax_1hr`. `tls()`
+  and `ts_ci(method = "mvn")` already used `CTmax`, as 'freqTLS' does.
+  `planted_dose_from_trace(CTmax_1hr = )` is unchanged, because that argument
+  really is the 1-hour value.
+
+## Other changes
+
+* The help pages of `tls()`, `get_tls_est()`, `get_4pl_est()`,
+  `tdt_parameter_table()` and `predict_survival_curves()` now say that the
+  column `median` holds the posterior median. 'freqTLS' keeps the same column
+  name for its maximum-likelihood estimate, so that the same code reads the
+  results of both packages.
+
+## Fixes and additions since 1.3.0
 
 * `ts_ci()` and `ts_curve()` now take `t_ref`, `time_multiplier` and
   `TC_rate_range` from the `ts_stage2()` result, which stores them in a new
