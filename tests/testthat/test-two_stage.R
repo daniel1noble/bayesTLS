@@ -108,6 +108,15 @@ test_that("ts_stage2 and ts_ci reject non-positive t_ref / time_multiplier", {
   expect_error(ts_ci(s2, method = "delta", t_ref = 0))
   expect_error(ts_ci(s2, method = "delta", time_multiplier = 0))
   expect_error(ts_ci(s2, method = "mvn", t_ref = -1, temp_grid = c(30, 34, 38)))
+  # The positivity check itself. With stored settings a value that differs would
+  # stop anyway, so match the message. Without stored settings (an object from
+  # bayesTLS 1.3.0 or earlier) it is the only guard.
+  expect_error(ts_ci(s2, method = "delta", t_ref = 0), "t_ref > 0")
+  expect_error(ts_curve(s2, 34, time_multiplier = -1), "time_multiplier > 0")
+  old <- s2["fit"]; old$summary <- s2$summary
+  expect_error(ts_ci(old, method = "delta", t_ref = 0), "t_ref > 0")
+  expect_error(ts_ci(old, method = "mvn", time_multiplier = 0), "time_multiplier > 0")
+  expect_error(ts_curve(old, 34, time_multiplier = -1), "time_multiplier > 0")
 })
 
 test_that("ts_stage1 beta-binomial path works when glmmTMB is available", {
