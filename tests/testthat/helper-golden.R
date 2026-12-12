@@ -149,7 +149,9 @@ golden_snapshot <- function(wf) {
 #     regenerate under it, and take the other out of this list.
 #   * The fixtures must come from a listed version. A test checks this, so
 #     regenerating under an unlisted brms fails until this list is edited.
-golden_brms_same <- function() c("2.23.0", "2.24.0")
+# 2.24.1 added on 13 Dec 2026. The GitHub workflows installed it, and the test there
+# reported that it renders all 17 configurations exactly as the fixtures hold them.
+golden_brms_same <- function() c("2.23.0", "2.24.0", "2.24.1")
 
 # brms writes its own version into the first line of the Stan code it generates
 # ("// generated with brms 2.24.0"). That line says nothing about the model, and
