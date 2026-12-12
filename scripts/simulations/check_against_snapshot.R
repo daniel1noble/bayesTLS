@@ -36,8 +36,9 @@ WORKERS     <- 5L
 SAMPLER     <- list(chains = 3, iter = 3000, warmup = 1500,
                     max_treedepth = 16, adapt_delta = 0.95)
 
-# Scenario rows mirror run_simulations.R EXACTLY, including `index` (the row
-# number there) which sets the per-scenario seed offset. Do not change these.
+# Scenario rows mirror the scenario table in sim_scenarios.R EXACTLY, including
+# `index` (the row number there), which sets each scenario's seeds. Do not
+# change these.
 SCEN <- tibble::tribble(
   ~label,                   ~index, ~dgp,       ~family,         ~n_reps, ~design,  ~u_0,  ~ell_0, ~u_beta1,
   "scen1_strict_eq_n3",     1L,     "baseline",  "binomial",      3, "full",   0.999, 0.001,  NA,
@@ -46,19 +47,22 @@ SCEN <- tibble::tribble(
   "scen8_sparse_n3",        24L,    "baseline",  "beta_binomial", 3, "sparse", NA,    NA,     NA
 )
 
-# Robustness: the `index` (seed offset) MUST equal each scenario's row number in
-# run_simulations.R, or the reconstructed seeds desync and we compare different
-# datasets. The two_stage control catches a desync after the fact, but verify it
-# up front by deriving the canonical order straight from the runner and asserting
-# the hand-typed indices agree.
+# Check before doing any work: `index` must equal each scenario's row number in
+# sim_scenarios.R, the table that run_simulations.R reads. If it does not, the
+# seeds rebuilt here are not the seeds the simulation used, and we would compare
+# different datasets. The two_stage control would catch that afterwards. This
+# check catches it first: it reads the labels from sim_scenarios.R, in order,
+# and stops if the indices typed above do not match.
+# (The table moved out of run_simulations.R on 27 Nov 2026. This check still
+# read the old file, found no labels there, and so stopped every run.)
 .runner_labels <- local({
-  ln <- readLines(here::here("scripts", "simulations", "run_simulations.R"))
+  ln <- readLines(here::here("scripts", "simulations", "sim_scenarios.R"))
   m  <- regmatches(ln, regexpr('"scen[0-9][a-z0-9_]*"', ln))   # quoted tribble labels, in order
   gsub('"', '', m[nzchar(m)])
 })
 .derived <- match(SCEN$label, .runner_labels)
 if (anyNA(.derived) || !identical(as.integer(.derived), as.integer(SCEN$index)))
-  stop("SCEN$index disagrees with run_simulations.R order:\n",
+  stop("SCEN$index disagrees with the row order in sim_scenarios.R:\n",
        paste(sprintf("  %-24s manual=%s derived=%s", SCEN$label, SCEN$index, .derived),
              collapse = "\n"), call. = FALSE)
 
