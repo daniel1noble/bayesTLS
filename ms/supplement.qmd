@@ -1684,7 +1684,9 @@ val_T_c <- 24
 planted <- purrr::map(val_scens, planted_dose_from_trace,
                       z = true_z, CTmax_1hr = true_CTmax, T_c = val_T_c)
 
-# Predict the same doses from the fitted beta-binomial workflow.
+# Predict the same doses from the fitted beta-binomial workflow. Each prediction
+# summarises 300 of the posterior draws, picked at random. `seed` fixes which
+# 300, so the table is the same on every render.
 predicted <- purrr::map(val_scens, function(sc) {
   predict_heat_injury(
     trace       = sc,
@@ -1692,7 +1694,8 @@ predicted <- purrr::map(val_scens, function(sc) {
     target_surv = 0.5,
     T_c         = val_T_c,
     trace_unit  = "hours",
-    ndraws      = 300
+    ndraws      = 300,
+    seed        = 123
   )
 })
 

@@ -59,12 +59,12 @@
 #' @param diurnal_noise_sd Numeric. Standard deviation (°C) of smooth hourly
 #'                    fluctuations added on top of the diurnal cycle.
 #'                    Default 0.3.
-#' @param diurnal_seed Integer. Seed for the hourly-noise RNG so the diurnal
-#'                    trace is reproducible. Default 1L. The function calls
-#'                    `set.seed(diurnal_seed)` and does not put the previous
-#'                    random-number stream back, so after every call the
-#'                    stream is in the same state. Call `set.seed()` yourself
-#'                    afterwards if later code draws random numbers.
+#' @param diurnal_seed Integer. Seed for the random hourly noise in the diurnal
+#'                    trace. The same seed gives the same trace every time.
+#'                    Default 1L. The seed is used inside this function only.
+#'                    It does not change the random numbers you draw after
+#'                    the call. With `NULL` the function sets no seed of its
+#'                    own, and the noise follows your own `set.seed()`.
 #' @return A named list of four tibbles (`flat`, `single_spike`, `multi_spike`,
 #'         `diurnal`), each with columns `time` (numeric, hours from start)
 #'         and `temp` (°C). Note the traces differ in length: `flat`,
@@ -142,8 +142,12 @@ make_temperature_scenarios <- function(baseline    = 20,
   # Smoothed hourly noise: random walk filtered with a length-3 moving average
   # so adjacent hours have correlated, "consistent" fluctuations rather than
   # white-noise jitter.
-  set.seed(diurnal_seed)
-  raw_noise   <- stats::rnorm(length(diurnal_t_h))
+  # `diurnal_seed` makes this noise the same on every call. tdt_with_seed()
+  # uses the seed for this one draw, then resets R's random-number generator
+  # to where it was. The seed therefore does not carry over into anything
+  # random the user runs after this function.
+  raw_noise   <- tdt_with_seed(diurnal_seed,
+                               stats::rnorm(length(diurnal_t_h)))
   smoothed    <- stats::filter(raw_noise, c(1, 2, 1) / 4, sides = 2)
   smoothed    <- as.numeric(smoothed)
   smoothed[is.na(smoothed)] <- 0

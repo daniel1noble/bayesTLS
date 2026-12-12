@@ -59,12 +59,12 @@ hours near the daily peak).}
 fluctuations added on top of the diurnal cycle.
 Default 0.3.}
 
-\item{diurnal_seed}{Integer. Seed for the hourly-noise RNG so the diurnal
-trace is reproducible. Default 1L. The function calls
-\code{set.seed(diurnal_seed)} and does not put the previous
-random-number stream back, so after every call the
-stream is in the same state. Call \code{set.seed()} yourself
-afterwards if later code draws random numbers.}
+\item{diurnal_seed}{Integer. Seed for the random hourly noise in the diurnal
+trace. The same seed gives the same trace every time.
+Default 1L. The seed is used inside this function only.
+It does not change the random numbers you draw after
+the call. With \code{NULL} the function sets no seed of its
+own, and the noise follows your own \code{set.seed()}.}
 }
 \value{
 A named list of four tibbles (\code{flat}, \code{single_spike}, \code{multi_spike},

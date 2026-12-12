@@ -41,6 +41,33 @@ format_interval <- function(median, lower, upper, digits = 2) {
 #' @noRd
 `%||%` <- function(x, y) if (is.null(x)) y else x
 
+#' Run code with a fixed seed without changing the user's random numbers
+#'
+#' R has one random-number generator for the whole session. A function that
+#' calls `set.seed()` therefore also changes every random number the user
+#' draws after it. This helper avoids that. It notes where the generator is,
+#' sets the seed, runs `expr`, and then resets the generator to where it was.
+#' With `seed = NULL` it only runs `expr`.
+#'
+#' @param seed Integer seed, or `NULL`.
+#' @param expr Code to run once the seed is set.
+#' @return The value of `expr`.
+#' @keywords internal
+#' @noRd
+tdt_with_seed <- function(seed, expr) {
+  if (!is.null(seed)) {
+    if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)) {
+      old_seed <- get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+      on.exit(assign(".Random.seed", old_seed, envir = .GlobalEnv), add = TRUE)
+    } else {
+      on.exit(suppressWarnings(rm(".Random.seed", envir = .GlobalEnv)),
+              add = TRUE)
+    }
+    set.seed(seed)
+  }
+  force(expr)   # R runs `expr` only here, so it runs after set.seed()
+}
+
 #' Convert various clock formats to minutes
 #'
 #' Accepts POSIXt, hms / difftime, numeric fractions of a day (Excel time) or

@@ -436,10 +436,13 @@ test_that("predict_heat_injury recovers analytical planted dose within CrI", {
     scens$multi_spike, z = ts$z, CTmax_1hr = ts$CTmax_1hr, T_c = T_c_val
   )
 
+  # `seed = 1` fixes which 300 posterior draws are used, so this test gives the
+  # same numbers on every run. (Up to bayesTLS 1.3.0 they were fixed by
+  # accident: the seed inside make_temperature_scenarios() stayed in force.)
   hi_single <- predict_heat_injury(scens$single_spike, wf,
-                                   T_c = T_c_val, ndraws = 300)
+                                   T_c = T_c_val, ndraws = 300, seed = 1)
   hi_multi  <- predict_heat_injury(scens$multi_spike,  wf,
-                                   T_c = T_c_val, ndraws = 300)
+                                   T_c = T_c_val, ndraws = 300, seed = 1)
 
   truth_single <- tail(planted_single$hi_cumulative, 1)
   truth_multi  <- tail(planted_multi$hi_cumulative,  1)
@@ -458,6 +461,6 @@ test_that("predict_heat_injury recovers analytical planted dose within CrI", {
 
   # Flat trace at sub-T_c baseline -> zero HI by construction.
   hi_flat <- predict_heat_injury(scens$flat, wf,
-                                 T_c = T_c_val, ndraws = 100)
+                                 T_c = T_c_val, ndraws = 100, seed = 1)
   expect_equal(tail(hi_flat$summary$hi_median, 1), 0)
 })

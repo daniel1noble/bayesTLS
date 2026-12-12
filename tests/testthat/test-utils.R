@@ -124,3 +124,33 @@ test_that("clock_to_minutes messages when applying the all-in-[0,1] day-fraction
   # > 1 values are unambiguous minutes and stay silent.
   expect_silent(clock_to_minutes(c(60, 120)))
 })
+
+test_that("tdt_with_seed uses the seed, then resets the random-number generator", {
+  had_seed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
+  if (had_seed) keep <- get(".Random.seed", envir = globalenv())
+
+  set.seed(10)
+  before <- get(".Random.seed", envir = globalenv())
+  x <- tdt_with_seed(1, stats::rnorm(3))
+  expect_identical(get(".Random.seed", envir = globalenv()), before)
+  set.seed(1); expect_identical(x, stats::rnorm(3))
+  expect_false(identical(tdt_with_seed(2, stats::rnorm(3)), x))
+
+  # seed = NULL: no seed is set and nothing is reset. The code just runs, and
+  # follows the user's own seed.
+  set.seed(10); y <- tdt_with_seed(NULL, stats::rnorm(3))
+  expect_false(identical(get(".Random.seed", envir = globalenv()), before))
+  set.seed(10); expect_identical(y, stats::rnorm(3))
+
+  # The generator is also reset when the code fails.
+  set.seed(10)
+  expect_error(tdt_with_seed(1, stop("boom")), "boom")
+  expect_identical(get(".Random.seed", envir = globalenv()), before)
+
+  # In a fresh R session no seed exists yet. The call must not create one.
+  rm(".Random.seed", envir = globalenv())
+  invisible(tdt_with_seed(1, stats::rnorm(1)))
+  expect_false(exists(".Random.seed", envir = globalenv(), inherits = FALSE))
+
+  if (had_seed) assign(".Random.seed", keep, envir = globalenv())
+})

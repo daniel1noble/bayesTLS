@@ -10,14 +10,27 @@
   with its defaults. Giving `ts_ci()` or `ts_curve()` a value that differs
   from the one `ts_stage2()` used is now an error. A Stage-2 object made by
   an earlier version, which has no `settings`, behaves as before.
-* `ts_ci(method = "mvn")` no longer changes the random numbers drawn after it.
-  It still draws with its own `seed` (default 123), so its intervals are the
-  same as before, but it now puts the caller's random-number stream back
-  afterwards. Before, every call left the stream at one fixed state, so in a
-  loop the random numbers drawn after it repeated. `seed = NULL` now draws from
-  the caller's stream. The help page of `make_temperature_scenarios()` now
-  says that it sets the seed (`diurnal_seed`) and leaves the stream there;
-  that behaviour is unchanged.
+* `ts_ci(method = "mvn")` no longer affects the random numbers you draw after
+  it. The function uses a fixed seed (`seed`, default 123) for its own
+  simulation, and its intervals are the same as before. Before, that seed
+  stayed in force after the function returned. Any random step you ran next
+  then started from it, and not from your own `set.seed()`. In a loop, every
+  pass gave the same "random" numbers. Now the function resets R's
+  random-number generator to where it was before the call. With `seed = NULL`
+  the function sets no seed of its own and follows yours.
+* `make_temperature_scenarios()` no longer affects the random numbers you draw
+  after it. This is the same problem as in `ts_ci()` above. The function uses
+  a fixed seed (`diurnal_seed`, default 1) so that its diurnal trace is the
+  same every time. Before, that seed stayed in force after the function
+  returned. A random step run next, such as
+  `predict_heat_injury(ndraws = 300)`, then started from that seed and not
+  from your own `set.seed()`. Now the function resets R's random-number
+  generator to where it was before the call. The four traces it returns are
+  the same as before. A random step that runs after this function, and has no
+  seed of its own, can now give different numbers than it did. Give that step
+  a seed (for example `predict_heat_injury(seed = 1)`) to fix its result. With
+  `diurnal_seed = NULL` the function sets no seed of its own and follows
+  yours.
 * `fit_4pl()`, `fit_lognormal()` and `fit_weibull()` now stop on two kinds of
   argument that nothing would act on. Before, these went into `...` and, with
   `fit = FALSE`, were dropped without a message. The first kind is a
