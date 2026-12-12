@@ -209,10 +209,10 @@ ts_stage2 <- function(stage1, t_ref = 60, time_multiplier = 1,
 #'   and 60, 1 and `c(0.1, 1)` for those left out, as before.
 #' @param temp_grid Temperatures for the line band (`"mvn"` only).
 #' @param n_sim MVN draws (`"mvn"` only). Default 1000.
-#' @param seed RNG seed for the MVN draws (`"mvn"` only). Default 123. The
-#'   caller's random-number stream is put back afterwards, so calling `ts_ci()`
-#'   does not change the random numbers drawn after it. `NULL` draws from the
-#'   caller's stream without setting a seed.
+#' @param seed Seed for the MVN simulation (`"mvn"` only). Default 123. The
+#'   seed is used inside `ts_ci()` only. It does not change the random numbers
+#'   you draw after the call. With `NULL` the function sets no seed of its
+#'   own, and the simulation follows your own `set.seed()`.
 #' @return For `"delta"`, a list with `z` and `CTmax_1hr`, each
 #'   `list(point, lower, upper, lower_t, upper_t, se)`, plus `df_resid`. As in
 #'   [ts_stage2()], the `CTmax_1hr` block reports CTmax at `t_ref` despite its
@@ -268,9 +268,10 @@ ts_ci <- function(stage2, method = c("delta", "mvn"), level = 0.95,
       duration_lower = NA_real_, duration_upper = NA_real_)
     return(list(summary_ci = na_summary, curve_ci = na_curve))
   }
-  # The MVN draws use their own seed. The caller's random-number stream is put
-  # back on exit, so that calling ts_ci() does not change what the caller draws
-  # next (before, every call left the stream at the same fixed state).
+  # The MVN simulation uses its own seed. When ts_ci() exits, R's
+  # random-number generator is reset to where it was before the call, so the
+  # seed does not carry over into anything random the user runs afterwards.
+  # (Before, the seed stayed in force after every call.)
   if (!is.null(seed)) {
     if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)) {
       old_seed <- get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)

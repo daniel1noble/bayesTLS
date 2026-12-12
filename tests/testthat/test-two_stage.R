@@ -235,10 +235,10 @@ test_that("a Stage-2 object without stored settings behaves as in 1.3.0", {
                ts_curve(s2, 34)$duration_median, tolerance = 1e-10)
 })
 
-# ---- ts_ci(method = "mvn") and the caller's random numbers ------------------
-test_that("ts_ci mvn leaves the caller's random-number stream unchanged", {
+# ---- ts_ci(method = "mvn") and the user's random numbers --------------------
+test_that("ts_ci mvn does not change the random numbers drawn after it", {
   s2 <- ts_stage2(ts_stage1(make_two_stage_data(), "temp", "dur", "surv", "tot"))
-  # (The stream this test changes is put back at the end.)
+  # (This test saves R's random-number state and puts it back at the end.)
   had_seed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
   if (had_seed) keep <- get(".Random.seed", envir = globalenv())
 
@@ -246,22 +246,22 @@ test_that("ts_ci mvn leaves the caller's random-number stream unchanged", {
   before <- get(".Random.seed", envir = globalenv())
   ci1 <- ts_ci(s2, method = "mvn", temp_grid = c(30, 34, 38))
   expect_identical(get(".Random.seed", envir = globalenv()), before)
-  # ... so what the caller draws next depends on the caller's seed, not on ts_ci()
+  # ... so the random numbers drawn next depend on the user's seed, not on ts_ci()
   set.seed(2026); invisible(ts_ci(s2, method = "mvn")); a <- stats::runif(3)
   set.seed(999);  invisible(ts_ci(s2, method = "mvn")); b <- stats::runif(3)
   set.seed(2026); expect_identical(stats::runif(3), a)
   expect_false(identical(a, b))
-  # the same seed still gives the same intervals, whatever the caller's stream
+  # the same `seed` still gives the same intervals, whatever seed the user set
   set.seed(1); ci2 <- ts_ci(s2, method = "mvn", temp_grid = c(30, 34, 38))
   expect_identical(ci1, ci2)
   expect_false(identical(ts_ci(s2, method = "mvn", seed = 7)$summary_ci, ci1$summary_ci))
 
-  # no stream yet: none is left behind
+  # in a fresh R session no seed exists yet: the call must not create one
   rm(".Random.seed", envir = globalenv())
   invisible(ts_ci(s2, method = "mvn"))
   expect_false(exists(".Random.seed", envir = globalenv(), inherits = FALSE))
 
-  # seed = NULL draws from the caller's stream (reproducible under their seed)
+  # seed = NULL: the simulation follows the user's own seed
   set.seed(5); n1 <- ts_ci(s2, method = "mvn", seed = NULL)$summary_ci
   set.seed(5); n2 <- ts_ci(s2, method = "mvn", seed = NULL)$summary_ci
   expect_identical(n1, n2)

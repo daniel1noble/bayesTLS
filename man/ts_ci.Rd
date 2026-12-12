@@ -35,10 +35,10 @@ and 60, 1 and \code{c(0.1, 1)} for those left out, as before.}
 
 \item{n_sim}{MVN draws (\code{"mvn"} only). Default 1000.}
 
-\item{seed}{RNG seed for the MVN draws (\code{"mvn"} only). Default 123. The
-caller's random-number stream is put back afterwards, so calling \code{ts_ci()}
-does not change the random numbers drawn after it. \code{NULL} draws from the
-caller's stream without setting a seed.}
+\item{seed}{Seed for the MVN simulation (\code{"mvn"} only). Default 123. The
+seed is used inside \code{ts_ci()} only. It does not change the random numbers
+you draw after the call. With \code{NULL} the function sets no seed of its
+own, and the simulation follows your own \code{set.seed()}.}
 }
 \value{
 For \code{"delta"}, a list with \code{z} and \code{CTmax_1hr}, each
