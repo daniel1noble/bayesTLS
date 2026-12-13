@@ -1593,7 +1593,7 @@ TLS models can translate dynamic field temperatures into predicted heat-injury (
 
 ### A simulated temperature profile across 5 days
 
-To mimic conditions for a moderately heat-tolerant ectotherm, we generate 5 days of hourly temperatures with a sinusoidal diurnal cycle, ranging from 12 °C overnight to a midday peak of 24 °C. We set the net-accumulation threshold $T_c$ to 20 °C, below which HI does not increase [@orsted_finding_2022; @jorgensen_unifying_2021]. The simulated organism has $CT_{max_{1hr}} \approx `r round(true_CTmax, 1)`$ °C and $z \approx `r round(true_z, 1)`$ °C, so the daily peak remains below the 1-hour critical limit, yet damage accrues at every hour above $T_c$ and the integrated dose ultimately proves lethal.
+To mimic conditions for a moderately heat-tolerant ectotherm, we generate 5 days of hourly temperatures with a sinusoidal diurnal cycle, ranging from 12 °C overnight to a midday peak of 24 °C. Below the threshold, $T_c$, HI does not increase [@orsted_finding_2022; @jorgensen_unifying_2021]. We set $T_c$ at the fitted model's own estimate of $T_{crit}$ (@eq-tcrit), as we do for the case studies (@sec-ms-fig6). The simulated organism has $CT_{max_{1hr}} \approx `r round(true_CTmax, 1)`$ °C and $z \approx `r round(true_z, 1)`$ °C, so the daily peak remains below the 1-hour critical limit, yet damage accrues at every hour above $T_c$ and the integrated dose ultimately proves lethal.
 
 ```{r hi-trace}
 #| label: hi-trace
@@ -1605,7 +1605,11 @@ hi_trace <- tibble::tibble(
   time = 0:(24 * 5 - 1),
   temp   = 18 + 6 * sin(2 * pi * (0:(24 * 5 - 1) - 6) / 24)   # range 12-24 °C
 )
-hi_T_c <- 20    # damage threshold (°C)
+# Damage threshold (°C): the fitted model's own T_crit, read as the posterior
+# median at the 50% survival threshold that the prediction below also uses.
+# tls() draws T_crit with random numbers, so fix the seed.
+hi_T_c <- get_tls_est(tls(wf_bb, target_surv = 0.5, t_ref = 60, lethal = TRUE, seed = 123),
+                      "summary", "Tcrit")$median
 ```
 
 ::: {#fig-hi-trace}
@@ -1630,7 +1634,7 @@ ggplot2::ggplot(hi_trace, ggplot2::aes(time, temp)) +
   ggplot2::theme_classic()
 ```
 
-5-day diurnal temperature trace. The dashed line is the damage-accumulation threshold $T_c = 20$ °C; the dotted line is the simulated organism's $CT_{max_{1hr}} \approx `r round(true_CTmax, 1)`$°C — well above the daily peaks, yet the dose integrated over many sub-critical hours is ultimately lethal (@fig-hi-trajectory).
+5-day diurnal temperature trace. The dashed line is the damage-accumulation threshold $T_c$, set at the model's estimated $T_{crit}$ (`r sprintf("%.1f", hi_T_c)` °C). The dotted line is the simulated organism's $CT_{max_{1hr}} \approx `r round(true_CTmax, 1)`$°C — well above the daily peaks, yet the dose integrated over many sub-critical hours is ultimately lethal (@fig-hi-trajectory).
 :::
 
 ### Posterior HI and survival via `predict_heat_injury()`
@@ -1652,7 +1656,8 @@ hi <- predict_heat_injury(
   target_surv  = 0.5,
   T_c          = hi_T_c,
   trace_unit   = "hours",
-  ndraws       = 500
+  ndraws       = 500,
+  seed         = 123    # fixes which 500 posterior draws are used
 )
 ```
 
@@ -1670,7 +1675,7 @@ hi <- predict_heat_injury(
 plot_heat_injury(hi)
 ```
 
-Posterior heat-injury accumulation (top) and predicted survival fraction (bottom) under the 5-day field trace, drawn by `plot_heat_injury()`. Solid lines are posterior medians across 500 draws from `wf_bb`; shaded bands are 95% credible intervals. The dashed line marks the LT50 threshold (HI = 100%). The two trajectories tell the same story: $S_{\text{pred}}(t)$ falls as HI($t$) crosses 100%.
+Posterior heat-injury accumulation (top) and predicted survival fraction (bottom) under the simulated 5-day trace, drawn by `plot_heat_injury()`. Solid lines are posterior medians across 500 draws from `wf_bb`; shaded bands are 95% credible intervals. The dashed line marks the LT50 threshold (HI = 100%). The two trajectories tell the same story: $S_{\text{pred}}(t)$ falls as HI($t$) crosses 100%.
 :::
 
 By the end of day 5 the posterior median HI is `r round(tail(hi$summary$hi_median, 1), 0)`% (95% CI: `r round(tail(hi$summary$hi_lower, 1), 0)`% to `r round(tail(hi$summary$hi_upper, 1), 0)`%), and median predicted survival is `r round(tail(hi$summary$surv_median, 1), 2)` (95% CI: `r round(tail(hi$summary$surv_lower, 1), 2)` to `r round(tail(hi$summary$surv_upper, 1), 2)`).
@@ -2396,7 +2401,9 @@ The chains converged. `r diag_txt(aphid_diag)`. The simulated proportions surviv
 #| echo: true
 #| code-fold: show
 
-aphid_tls <- tls(wf_aphid, by = "species", lethal = TRUE)
+# tls() draws T_crit with random numbers, so fix the seed. T_crit is also the
+# heat-injury threshold in manuscript Figure 5.
+aphid_tls <- tls(wf_aphid, by = "species", lethal = TRUE, seed = 123)
 aphid_est <- get_tls_est(aphid_tls)
 
 # One row per species: median [95% CI] for each quantity.
@@ -6150,8 +6157,8 @@ For the fly we use the shaded hourly **microclimate** trace from the
 Zenodo record 10821572) and predict HI for each sex with and without damage
 repair. For the aphids we use the **unmodified** hourly air-temperature trace
 for Wuhan — the hottest of @li2023's three field sites (May–June 2016,
-Open-Meteo ERA5; shipped with the package) — and project all three species at
-once with a single `predict_heat_injury(by = "species")` call. The aphid trace
+Open-Meteo ERA5; shipped with the package) — and project each species with
+`predict_heat_injury(by = "species")`. The aphid trace
 crosses each species' $T_{crit}$ without any warming offset, so it is used as
 observed. We show the May–June window because, over the full May–August record,
 the most heat-vulnerable species (*M. dirhodum*, the lowest $T_{crit}$) accrues
@@ -6170,11 +6177,11 @@ symmetric spread they are as wide as ±1 posterior SD, but they cannot leave the
 range of the draws. We use them instead of 95% intervals to keep the figure
 readable.
 $T_{crit}$ is the relative-threshold critical temperature from each fit (per
-species for the aphids). Fly injury accrues only above each sex's posterior
-median $T_{crit}$ (`T_c`), which is the same for every draw. The aphid call sets
-no threshold, so injury accrues at every temperature, at a rate that falls
-tenfold for every $z$ degrees of cooling, and the $T_{crit}$ lines in panel d are
-shown for reference. The manuscript's Discussion quotes predicted survival of
+species for the aphids). Injury accrues only above the posterior median
+$T_{crit}$ of each fly sex and each aphid species (`T_c`), which is the same for
+every draw. `T_c` takes one value per call, so each aphid species is predicted in
+its own call with its own $T_{crit}$. Panel d marks each species' threshold, and
+panel a the mean of the two sexes' thresholds. The manuscript's Discussion quotes predicted survival of
 *S. avenae* and *R. padi* at the end of June with repair. Those values are
 posterior medians with 95% credible intervals from 1,000 draws, so they can
 differ slightly from the 150-draw medians plotted here.
@@ -6254,10 +6261,10 @@ fdat <- dplyr::bind_rows(fly_rows) |> dplyr::left_join(fly_trace, by = "time")
 fTc  <- mean(c(Tc_F, Tc_M))
 
 ## Aphids (d-f): UNMODIFIED hourly Wuhan air-temperature trace (no warming
-## offset), all three species projected at once with by = "species". Per-species
-## T_crit comes from the aphid fit; repair uses the same illustrative kernel.
+## offset). As for the flies, injury accrues only above each species' posterior
+## median T_crit from the aphid fit; repair uses the same illustrative kernel.
 ## Trimmed to May-June: over the full May-Aug record the heat injury for the most
-## vulnerable species (M. dirhodum, lowest T_crit) runs to ~28000% of an LT50 dose,
+## vulnerable species (M. dirhodum, lowest T_crit) runs to ~30000% of an LT50 dose,
 ## swamping the axis; May-June keeps it readable and spans the window in which the
 ## repair model still protects the two more tolerant species (R. padi, S. avenae).
 aphid_trace <- readr::read_csv(
@@ -6276,20 +6283,27 @@ aphid_Tc <- aphid_tls$summary |> dplyr::filter(quantity == "Tcrit") |>
   dplyr::transmute(species = as.character(species), Tc = median)
 aphid_rows <- list()
 for (rep in c(FALSE, TRUE)) {
-  hi <- predict_heat_injury(wf_aphid, aphid_trace[, c("time", "temp")],
-          target_surv = "relative", trace_unit = "hours", by = "species",
-          ndraws = ND, repair = rep,
-          repair_pars = if (rep) aphid_repair else NULL, save_draws = TRUE)
-  aphid_rows[[length(aphid_rows) + 1]] <- hi$draws |>
-    dplyr::group_by(species, time) |>
-    dplyr::summarise(hi_med = median(hi), hi_se = sd(hi),
-                     surv_med = median(survival), surv_se = sd(survival),
-                     hi_lo = quantile(hi, 0.16, names = FALSE),
-                     hi_up = quantile(hi, 0.84, names = FALSE),
-                     surv_lo = quantile(survival, 0.16, names = FALSE),
-                     surv_up = quantile(survival, 0.84, names = FALSE),
-                     .groups = "drop") |>
-    dplyr::mutate(repair = ifelse(rep, "With repair", "No repair"))
+  # T_c takes one value per call, so each species gets its own call with its own
+  # T_crit. by = "species" predicts all three species, and we keep the one whose
+  # threshold was used. The same seed gives every species the same posterior draws.
+  for (sp in aphid_Tc$species) {
+    hi <- predict_heat_injury(wf_aphid, aphid_trace[, c("time", "temp")],
+            target_surv = "relative", trace_unit = "hours", by = "species",
+            T_c = aphid_Tc$Tc[aphid_Tc$species == sp], ndraws = ND, seed = 123,
+            repair = rep, repair_pars = if (rep) aphid_repair else NULL,
+            save_draws = TRUE)
+    aphid_rows[[length(aphid_rows) + 1]] <- hi$draws |>
+      dplyr::filter(as.character(species) == sp) |>
+      dplyr::group_by(species, time) |>
+      dplyr::summarise(hi_med = median(hi), hi_se = sd(hi),
+                       surv_med = median(survival), surv_se = sd(survival),
+                       hi_lo = quantile(hi, 0.16, names = FALSE),
+                       hi_up = quantile(hi, 0.84, names = FALSE),
+                       surv_lo = quantile(survival, 0.16, names = FALSE),
+                       surv_up = quantile(survival, 0.84, names = FALSE),
+                       .groups = "drop") |>
+      dplyr::mutate(repair = ifelse(rep, "With repair", "No repair"))
+  }
 }
 adat <- dplyr::bind_rows(aphid_rows) |> dplyr::mutate(species = as.character(species)) |>
   dplyr::left_join(aphid_trace, by = "time")
@@ -6455,14 +6469,22 @@ case_contrasts$fly_r2 <- c(Female = bayes_R2_tls(wf_dros_mort_F)$estimate,
 # make. Aphids, per species, on the May-June Wuhan trace used in Fig 5.
 .repk <- list(TA = 14065, TAL = 50000, TAH = 100000, TL = 15 + 273.15,
               TH = 35 + 273.15, TREF = 25 + 273.15, r_ref = 0.005)
-set.seed(7)
-.h0 <- predict_heat_injury(wf_aphid, aphid_trace[, c("time", "temp")], target_surv = "relative",
-                           trace_unit = "hours", by = "species", ndraws = 400,
-                           repair = FALSE, save_draws = TRUE)
-set.seed(7)
-.h1 <- predict_heat_injury(wf_aphid, aphid_trace[, c("time", "temp")], target_surv = "relative",
-                           trace_unit = "hours", by = "species", ndraws = 400,
-                           repair = TRUE, repair_pars = .repk, save_draws = TRUE)
+# As in Fig 5, injury accrues only above each species' posterior median T_crit
+# (aphid_Tc). T_c takes one value per call, so each species gets its own call, and
+# we keep that species' rows. The same seed gives every species the same draws.
+.hi_aphid <- function(...) {
+  out <- lapply(aphid_Tc$species, function(sp) {
+    h <- predict_heat_injury(wf_aphid, aphid_trace[, c("time", "temp")], target_surv = "relative",
+                             trace_unit = "hours", by = "species",
+                             T_c = aphid_Tc$Tc[aphid_Tc$species == sp], ...)
+    keep <- function(d) if (is.null(d)) NULL else d[as.character(d$species) == sp, ]
+    list(summary = keep(h$summary), draws = keep(h$draws))
+  })
+  list(summary = dplyr::bind_rows(lapply(out, `[[`, "summary")),
+       draws   = dplyr::bind_rows(lapply(out, `[[`, "draws")))
+}
+.h0 <- .hi_aphid(ndraws = 400, seed = 7, repair = FALSE, save_draws = TRUE)
+.h1 <- .hi_aphid(ndraws = 400, seed = 7, repair = TRUE, repair_pars = .repk, save_draws = TRUE)
 .ts <- max(.h0$draws$time)
 .rep <- dplyr::inner_join(
   dplyr::filter(.h0$draws, time == .ts) |> dplyr::select(species, .draw, s0 = survival),
@@ -6480,9 +6502,7 @@ case_contrasts$aphid_repair <- lapply(split(.rep$d, .rep$species),
 # the width of a credible interval changes a management decision. Same call as
 # the Figure 5 chunk above, but with 1,000 draws because 95% limits are unstable
 # with the figure's 150.
-.h_end <- predict_heat_injury(wf_aphid, aphid_trace[, c("time", "temp")], target_surv = "relative",
-                              trace_unit = "hours", by = "species", ndraws = 1000, seed = 2026,
-                              repair = TRUE, repair_pars = .repk)
+.h_end <- .hi_aphid(ndraws = 1000, seed = 2026, repair = TRUE, repair_pars = .repk)
 .end <- .h_end$summary[.h_end$summary$time == max(.h_end$summary$time), ]
 # unname(): the summary's limits carry quantile names ("2.5%"), which would
 # otherwise turn "lo" into "lo.2.5%"
