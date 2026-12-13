@@ -146,8 +146,23 @@ execute:
 # Load packages, register render dependencies and set shared paths.
 # Keep setup uncached so package loading always runs.
 
-# Optional development reinstall:
-remotes::install_github("daniel1noble/bayesTLS", force = TRUE)
+# Use bayesTLS from GitHub main, so that a render never uses an unpublished
+# copy of the package. remotes reinstalls only when main has a new commit, and
+# upgrade = "never" leaves the other packages as they are. Without a network,
+# the render goes on with the installed bayesTLS, and the log says which version.
+.bt_install <- tryCatch(
+  remotes::install_github("daniel1noble/bayesTLS", upgrade = "never"),
+  error = function(e) NA_character_
+)
+if (is.na(.bt_install[1])) {
+  if (!requireNamespace("bayesTLS", quietly = TRUE)) {
+    stop("bayesTLS is not installed and could not be installed from GitHub. ",
+         "Check the internet connection and render again.", call. = FALSE)
+  }
+  message("Could not install bayesTLS from GitHub, so this render uses the installed version ",
+          utils::packageVersion("bayesTLS"), ".")
+}
+rm(.bt_install)
 
 # Ensure the frequentist companion package (used in the freqTLS section) is
 # installed. It is called via `freqTLS::` and never attached, because it shares
@@ -782,7 +797,7 @@ fit_bin <- get_brmsfit(wf_bin)
 fit_bb  <- get_brmsfit(wf_bb)
 ```
 
-We also summarise the proportion of outcome variation explained by each fitted model using Bayesian $R^2$. For any fitted workflow this is a single `bayes_R2_tls()` call. We define a small helper that maps it over a named list of fits and formats the result into a `median [95% CrI]` table, then reuse it in every case study below.
+We also summarise the proportion of outcome variation explained by each fitted model using Bayesian $R^2$. For any fitted workflow this is a single `bayes_R2_tls()` call. We define a small helper that maps it over a named list of fits and formats the result into a `mean [95% CrI]` table. The case studies below call `bayes_R2_tls()` directly. For models with group effects (random effects), we also report the marginal $R^2$, which leaves the group effects out (`bayes_R2_tls(fit, re_formula = NA)`), next to the usual conditional $R^2$, which includes them [@nakagawa_rsquared_2013].
 
 ```{r}
 #| label: bayes-r2-helper
@@ -794,7 +809,7 @@ We also summarise the proportion of outcome variation explained by each fitted m
 # bayes_R2_tls(wf_bin)
 
 # For the tables we map that single call over a named list of fits and format it
-# as "median [95% CrI]"; this thin formatter is reused in every case study below.
+# as "mean [95% CrI]" (bayes_R2_tls() returns the posterior mean).
 bayes_r2_table <- function(fits, digits = 3) {
   purrr::imap_dfr(fits, function(wf, nm) {
     r <- bayes_R2_tls(wf)
@@ -2190,7 +2205,7 @@ zf_clutch_n    <- nlevels(zf_std$clutch)
 zf_clutch_gain <- .elpd_gain(wf_zf_clutch, wf_zf)
 ```
 
-Larvae in the same tank tended to share their fate. In the clearest example, `r xfun::numbers_to_words(length(zf_tank_eg))` tanks run on the same day and protocol had `r knitr::combine_words(zf_tank_eg)` survivors. We therefore added a random effect for tank. Normoxic tanks varied about `r xfun::numbers_to_words(round(zf_sd_norm / zf_sd_hyper))` times more than hyperoxic tanks (posterior median SD `r sprintf("%.2f", zf_sd_norm)` against `r sprintf("%.2f", zf_sd_hyper)` °C), so we let tank variation differ between oxygen levels. With tanks in the model, oxygen had no clear effect on $z$ or $CT_{max}$ (@tbl-zf-tanks). In our subset, oxygen was also partly confounded with test day. Most normoxic larvae at 38 °C (`r zf_n38_alone` of `r zf_n38`) were tested on days that compared normoxia with hypoxia, or diploid with triploid larvae, which we did not analyse, so these days had no hyperoxic larvae. We found the same result when we used only the days that tested both oxygen levels. Each of the `r zf_clutch_n` clutches was also split across several tanks. Adding a random intercept for clutch (posterior median standard deviation `r zf_clutch_sd` °C) changed the expected log predictive density by `r .fmt_gain(zf_clutch_gain)` and left both oxygen contrasts non-significant (@tbl-zf-tanks), so the conclusion does not depend on it.
+Larvae in the same tank tended to share their fate. In the clearest example, `r xfun::numbers_to_words(length(zf_tank_eg))` tanks run on the same day and protocol had `r knitr::combine_words(zf_tank_eg)` survivors. We therefore added a random effect for tank. Normoxic tanks varied about `r xfun::numbers_to_words(round(zf_sd_norm / zf_sd_hyper))` times more than hyperoxic tanks (posterior median SD `r sprintf("%.2f", zf_sd_norm)` against `r sprintf("%.2f", zf_sd_hyper)` °C), so we let tank variation differ between oxygen levels. With tanks in the model, oxygen had no clear effect on $z$ or $CT_{max}$ (@tbl-zf-tanks). In our subset, oxygen was also partly confounded with test day. Most normoxic larvae at 38 °C (`r zf_n38_alone` of `r zf_n38`) were tested on days that compared normoxia with hypoxia, or diploid with triploid larvae, which we did not analyse, so these days had no hyperoxic larvae. We found the same result when we used only the days that tested both oxygen levels. Each of the `r zf_clutch_n` clutches was also split across several tanks. Adding a random intercept for clutch (posterior median standard deviation `r zf_clutch_sd` °C) changed the expected log predictive density by `r .fmt_gain(zf_clutch_gain)`. The model with clutch `r if (zf_clutch_gain[["gain"]] > 4 && zf_clutch_gain[["gain"]] > 2 * zf_clutch_gain[["se"]]) "is better supported" else "is not clearly better"`. Yet, both oxygen contrasts stayed non-significant with clutch in the model (@tbl-zf-tanks). We favoured the tank model here because oxygen was applied to whole tanks and because adding clutch does not change the conclusion.
 
 ```{r tbl-zf-tanks}
 #| label: tbl-zf-tanks
@@ -2801,19 +2816,21 @@ plot_survival_curves(psc_leaf, observed = leaf_std, log_time = TRUE,
 
 ## Model fit: Bayesian $R^2$ {#sec-leaf-r2}
 
-Loss of PSII function is described by a single joint 4PL (Beta likelihood), so there is one model to report (@tbl-r2-leaf). `bayes_R2_tls()` wraps `brms::bayes_R2()` to return a tidy posterior mean with its 95% credible interval for $R^2$.
+Loss of PSII function is described by a single joint 4PL (Beta likelihood), so there is one model to report (@tbl-r2-leaf). `bayes_R2_tls()` wraps `brms::bayes_R2()` to return a tidy posterior mean with its 95% credible interval for $R^2$. The model has group effects for heat runs, plants and arrays, so we report two values [@nakagawa_rsquared_2013]. The conditional $R^2$ includes the group effects, and the marginal $R^2$ leaves them out and uses the fixed effects only (`re_formula = NA`).
 
 ```{r leaf-r2}
 #| label: tbl-r2-leaf
-#| tbl-cap: "Bayesian $R^2$ for the snow gum leaf PSII 4PL fit, from `bayes_R2_tls()` (a tidy wrapper around `brms::bayes_R2()`). Posterior mean with 95% credible interval. brms scores the censored readings at their limit (0.1), so with censored zeros this $R^2$ is only a rough guide."
+#| tbl-cap: "Bayesian $R^2$ for the snow gum leaf PSII 4PL fit, from `bayes_R2_tls()` (a tidy wrapper around `brms::bayes_R2()`), with the group effects (conditional) and without them (marginal, fixed effects only). Posterior mean with 95% credible interval. brms scores the censored readings at their limit (0.1), so with censored zeros these values are only a rough guide."
 #| echo: true
 #| code-fold: show
 
-bayes_R2_tls(wf_leaf) |>
-  dplyr::transmute(
-    Model         = "Leaf PSII (4PL, Beta)",
-    `Bayesian R²` = format_interval(estimate, lower, upper, digits = 3)
-  ) |>
+r2_leaf_cond <- bayes_R2_tls(wf_leaf)                    # fixed and group effects
+r2_leaf_marg <- bayes_R2_tls(wf_leaf, re_formula = NA)   # fixed effects only
+tibble::tibble(
+  Model            = "Leaf PSII (4PL, Beta)",
+  `Conditional R²` = format_interval(r2_leaf_cond$estimate, r2_leaf_cond$lower, r2_leaf_cond$upper, digits = 3),
+  `Marginal R²`    = format_interval(r2_leaf_marg$estimate, r2_leaf_marg$lower, r2_leaf_marg$upper, digits = 3)
+) |>
   tinytable::tt(escape = TRUE)
 ```
 
@@ -3032,15 +3049,15 @@ We could ask whether males and females are significantly different or not from e
   z_draws_m  <- get_tls_est(tdt_dros_m, "draws", "z")
   z_draws_f  <- get_tls_est(tdt_dros_f, "draws", "z")
 
-# Form the female-minus-male contrast on the per-draw values.
-  diff_sex_z <-  z_draws_f$value - z_draws_m$value
+# Form the male-minus-female contrast on the per-draw values.
+  diff_sex_z <-  z_draws_m$value - z_draws_f$value
 
 # pMCMC is twice the smaller posterior tail probability.
   pmcmc_sex_z <- 2 * min(mean(diff_sex_z > 0), mean(diff_sex_z < 0))
 
 ```
 
-Females have a slightly lower *z* than males (female − male: `r round(median(diff_sex_z), 2)` °C, 95% CI: `r round(quantile(diff_sex_z, 0.025), 2)` to `r round(quantile(diff_sex_z, 0.975), 2)` °C; pMCMC = `r round(pmcmc_sex_z, 2)`), but the interval spans zero, so the difference is not resolved.
+Males have a slightly higher *z* than females (male − female: `r round(median(diff_sex_z), 2)` °C, 95% CI: `r round(quantile(diff_sex_z, 0.025), 2)` to `r round(quantile(diff_sex_z, 0.975), 2)` °C; pMCMC = `r round(pmcmc_sex_z, 2)`), but the interval spans zero, so the difference is not resolved.
 
 ## Fitting a model to compare sexes directly - indirect method
 
@@ -3228,14 +3245,14 @@ The two `tls()` calls reproduce the by-hand calculations: the relative-threshold
 ```{r}
 #| label: dros-sex-joint-contrast
 #| code-fold: show
-# Female minus male z from the joint model, paired by posterior draw
+# Male minus female z from the joint model, paired by posterior draw
 z_joint <- get_tls_est(tls_sex_abs, "draws", "z") |>
   tidyr::pivot_wider(id_cols = .draw, names_from = sex, values_from = value)
-diff_sex_z_joint  <- z_joint$F - z_joint$M
+diff_sex_z_joint  <- z_joint$M - z_joint$F
 pmcmc_sex_z_joint <- 2 * min(mean(diff_sex_z_joint > 0), mean(diff_sex_z_joint < 0))
 ```
 
-The joint model estimates the sex difference in $z$ more precisely than the separate fits (female − male: `r sprintf("%.2f", median(diff_sex_z_joint))` °C, 95% CI: `r sprintf("%.2f", quantile(diff_sex_z_joint, 0.025))` to `r sprintf("%.2f", quantile(diff_sex_z_joint, 0.975))` °C, against `r sprintf("%.2f", quantile(diff_sex_z, 0.025))` to `r sprintf("%.2f", quantile(diff_sex_z, 0.975))` °C from the separate fits; pMCMC = `r sprintf("%.2f", pmcmc_sex_z_joint)` and `r sprintf("%.2f", pmcmc_sex_z)`), because both sexes share the asymptotes, steepness and overdispersion, which are therefore estimated from all flies. The manuscript reports the same contrast from the direct form of this joint model (next section), and all analyses agree that the sexes do not differ detectably.
+The joint model estimates the sex difference in $z$ more precisely than the separate fits (male − female: `r sprintf("%.2f", median(diff_sex_z_joint))` °C, 95% CI: `r sprintf("%.2f", quantile(diff_sex_z_joint, 0.025))` to `r sprintf("%.2f", quantile(diff_sex_z_joint, 0.975))` °C, against `r sprintf("%.2f", quantile(diff_sex_z, 0.025))` to `r sprintf("%.2f", quantile(diff_sex_z, 0.975))` °C from the separate fits; pMCMC = `r sprintf("%.2f", pmcmc_sex_z_joint)` and `r sprintf("%.2f", pmcmc_sex_z)`), because both sexes share the asymptotes, steepness and overdispersion, which are therefore estimated from all flies. The manuscript reports the same contrast from the direct form of this joint model (next section), and all analyses agree that the sexes do not differ detectably.
 
 ## Fitting a model to compare $z$ and $CT_{max_{4hr}}$ between sexes directly - direct method
 
@@ -3612,15 +3629,15 @@ tinytable::tt(coma_compare, escape = TRUE)
 #| label: dros-coma-sex-contrast
 #| include: false
 #| cache: false
-# Range of heat-coma z across the two routes, and female - male CTmax_1hr from the
+# Range of heat-coma z across the two routes, and male - female CTmax_1hr from the
 # censored log-time model (paired draws)
 coma_z_rng <- range(c(median(z_coma_lin_F), median(z_coma_lin_M),
                        get_tls_est(coma_4pl_tls, "summary", "z")$median))
-coma_lin_d <- ct_coma_lin_F - ct_coma_lin_M
+coma_lin_d <- ct_coma_lin_M - ct_coma_lin_F
 coma_lin_p <- 2 * min(mean(coma_lin_d > 0), mean(coma_lin_d < 0))
 ```
 
-Both Bayesian routes agree closely with each other and with @orsted_suzukii_2024 (@tbl-dros-coma-compare). Ørsted's male values lie inside our 95% credible intervals, while their female $CT_{max_{1hr}}$ and $z$ sit at or just below the lower edge. Heat-coma $z$ is about `r sprintf("%.1f–%.1f", coma_z_rng[1], coma_z_rng[2])` °C in both sexes. Females, however, enter coma at slightly higher temperatures than males (female − male $CT_{max_{1hr}}$ = `r sprintf("%.2f [%.2f, %.2f]", median(coma_lin_d), quantile(coma_lin_d, 0.025), quantile(coma_lin_d, 0.975))` °C in the censored log-time model, `r if (coma_lin_p < 0.001) "pMCMC < 0.001" else sprintf("pMCMC = %.3f", coma_lin_p)`), a difference that the two-stage analysis of @orsted_suzukii_2024 did not detect.
+Both Bayesian routes agree closely with each other and with @orsted_suzukii_2024 (@tbl-dros-coma-compare). Ørsted's male values lie inside our 95% credible intervals, while their female $CT_{max_{1hr}}$ and $z$ sit at or just below the lower edge. Heat-coma $z$ is about `r sprintf("%.1f–%.1f", coma_z_rng[1], coma_z_rng[2])` °C in both sexes. Females, however, enter coma at slightly higher temperatures than males (male − female $CT_{max_{1hr}}$ = `r sprintf("%.2f [%.2f, %.2f]", median(coma_lin_d), quantile(coma_lin_d, 0.025), quantile(coma_lin_d, 0.975))` °C in the censored log-time model, `r if (coma_lin_p < 0.001) "pMCMC < 0.001" else sprintf("pMCMC = %.3f", coma_lin_p)`), a difference that the two-stage analysis of @orsted_suzukii_2024 did not detect.
 
 ### Allowing for variation among assay temperatures {#sec-dros-coma-temp}
 
@@ -3677,22 +3694,22 @@ coma_cmp <- as.data.frame(coma_loo)
 stopifnot(identical(coma_cmp$model[1], "Temperature, shared by sexes"),
           setequal(coma_cmp$model, c("No temperature term", "Temperature, shared by sexes", "Temperature x sex")))
 
-# z and CTmax after a 4-h exposure (absolute 50% threshold), and female - male CTmax
+# z and CTmax after a 4-h exposure (absolute 50% threshold), and male - female CTmax
 coma_temp_tls    <- tls(coma_temp_fit,    by = "sex", target_surv = "absolute", t_ref = 240)
 coma_tempsex_tls <- tls(coma_tempsex_fit, by = "sex", target_surv = "absolute", t_ref = 240)
 coma_temp_sum    <- get_tls_est(coma_temp_tls, "summary", "CTmax")
 coma_temp_d <- get_tls_est(coma_temp_tls, "draws", "CTmax") |>
   tidyr::pivot_wider(id_cols = .draw, names_from = sex, values_from = value) |>
-  dplyr::mutate(d = F - M) |> dplyr::pull(d)
+  dplyr::mutate(d = M - F) |> dplyr::pull(d)
 coma_tempsex_d <- get_tls_est(coma_tempsex_tls, "draws", "CTmax") |>
   tidyr::pivot_wider(id_cols = .draw, names_from = sex, values_from = value) |>
-  dplyr::mutate(d = F - M) |> dplyr::pull(d)
+  dplyr::mutate(d = M - F) |> dplyr::pull(d)
 coma_temp_d    <- coma_temp_d[is.finite(coma_temp_d)]
 coma_tempsex_d <- coma_tempsex_d[is.finite(coma_tempsex_d)]
 coma_temp_p    <- 2 * min(mean(coma_temp_d > 0), mean(coma_temp_d < 0))
 ```
 
-By LOO, the shared temperature term is `r with(coma_cmp[coma_cmp$model == "No temperature term", ], sprintf("%.1f (SE %.1f)", -elpd_diff, se_diff))` ahead of the 4PL without it, and `r with(coma_cmp[coma_cmp$model == "Temperature x sex", ], sprintf("%.1f (SE %.1f)", -elpd_diff, se_diff))` ahead of separate deviations for each sex, so those two versions fit about equally well. With the shared term, $CT_{max}$ after 4 h is `r with(coma_temp_sum[coma_temp_sum$sex == "F", ], sprintf("%.1f [%.1f, %.1f]", median, lower, upper))` °C for females and `r with(coma_temp_sum[coma_temp_sum$sex == "M", ], sprintf("%.1f [%.1f, %.1f]", median, lower, upper))` °C for males (female − male `r sprintf("%.2f [%.2f, %.2f]", median(coma_temp_d), quantile(coma_temp_d, 0.025), quantile(coma_temp_d, 0.975))` °C, `r if (coma_temp_p < 0.001) "pMCMC < 0.001" else sprintf("pMCMC = %.3f", coma_temp_p)`). The temperature term widens each sex's interval but not the contrast, because a temperature that sits off the line shifts both sexes together. If each sex may deviate on its own, the contrast is similar in size but no longer resolved (female − male `r sprintf("%.2f [%.2f, %.2f]", median(coma_tempsex_d), quantile(coma_tempsex_d, 0.025), quantile(coma_tempsex_d, 0.975))` °C, pMCMC = `r sprintf("%.2f", 2 * min(mean(coma_tempsex_d > 0), mean(coma_tempsex_d < 0)))`).
+By LOO, the shared temperature term is `r with(coma_cmp[coma_cmp$model == "No temperature term", ], sprintf("%.1f (SE %.1f)", -elpd_diff, se_diff))` ahead of the 4PL without it, and `r with(coma_cmp[coma_cmp$model == "Temperature x sex", ], sprintf("%.1f (SE %.1f)", -elpd_diff, se_diff))` ahead of separate deviations for each sex, so those two versions fit about equally well. With the shared term, $CT_{max}$ after 4 h is `r with(coma_temp_sum[coma_temp_sum$sex == "F", ], sprintf("%.1f [%.1f, %.1f]", median, lower, upper))` °C for females and `r with(coma_temp_sum[coma_temp_sum$sex == "M", ], sprintf("%.1f [%.1f, %.1f]", median, lower, upper))` °C for males (male − female `r sprintf("%.2f [%.2f, %.2f]", median(coma_temp_d), quantile(coma_temp_d, 0.025), quantile(coma_temp_d, 0.975))` °C, `r if (coma_temp_p < 0.001) "pMCMC < 0.001" else sprintf("pMCMC = %.3f", coma_temp_p)`). The temperature term widens each sex's interval but not the contrast, because a temperature that sits off the line shifts both sexes together. If each sex may deviate on its own, the contrast is similar in size but no longer resolved (male − female `r sprintf("%.2f [%.2f, %.2f]", median(coma_tempsex_d), quantile(coma_tempsex_d, 0.025), quantile(coma_tempsex_d, 0.975))` °C, pMCMC = `r sprintf("%.2f", 2 * min(mean(coma_tempsex_d > 0), mean(coma_tempsex_d < 0)))`).
 
 ## Productivity: reproductive output {#sec-dros-productivity}
 
@@ -4002,15 +4019,39 @@ mag_b_M <- mag_b(TRUE,  prod_post, prod_tc)
 fmt_q <- function(x) format_interval(stats::median(x, na.rm = TRUE),
                                      stats::quantile(x, .025, names = FALSE, na.rm = TRUE),
                                      stats::quantile(x, .975, names = FALSE, na.rm = TRUE))
+# Fecundity estimates of Ørsted et al. (2024), used in the table and the text below
+orsted_fec <- c(z_F = 3.27, z_M = 3.46, ct_F = 36.27, ct_M = 36.65)
 prod_inc_tbl <- tibble::tribble(
   ~Source,                       ~`z (F)`,            ~`z (M)`,            ~`CTmax 1h (F)`,        ~`CTmax 1h (M)`,
   "Incidence (this study)",      fmt_q(prod_hurd_F$z), fmt_q(prod_hurd_M$z), fmt_q(prod_hurd_F$ctmax),  fmt_q(prod_hurd_M$ctmax),
-  "Ørsted et al. (2024), drc",   "3.27",              "3.46",              "36.27",               "36.65"
+  "Ørsted et al. (2024), drc",   sprintf("%.2f", orsted_fec[["z_F"]]), sprintf("%.2f", orsted_fec[["z_M"]]),
+                                 sprintf("%.2f", orsted_fec[["ct_F"]]), sprintf("%.2f", orsted_fec[["ct_M"]])
 )
 tinytable::tt(prod_inc_tbl, escape = TRUE)
 ```
 
-The *whether-it-reproduces* part behaves like a normal tolerance endpoint, because it has a natural halfway mark — the point where half the flies still reproduce. Its $z$ is about `r round(stats::median(prod_hurd_F$z),1)` °C for females and `r round(stats::median(prod_hurd_M$z),1)` °C for males, with $CT_{max_{1hr}}$ from `r round(stats::median(prod_hurd_F$ctmax),1)` to `r round(stats::median(prod_hurd_M$ctmax),1)` °C — close to the fecundity values reported by @orsted_suzukii_2024 (@tbl-dros-prod-incidence). The male and female intervals overlap, so we cannot confirm the male-greater-than-female $z$ difference they report. (Exposure time and temperature interact, so the tolerance line bends; we therefore report the average $z$ across the tested temperatures.) Because this part fixes its asymptotes at 0 and 1, these limits should be read with caution, and for the main text we instead estimate a fertility limit with the 4PL (@sec-dros-fertility).
+```{r}
+#| label: dros-prod-incidence-sex
+#| include: false
+# Male - female incidence z, paired by posterior draw
+prod_dz   <- prod_hurd_M$z - prod_hurd_F$z
+prod_dz_p <- 2 * min(mean(prod_dz > 0), mean(prod_dz < 0))
+
+# The text below says that Ørsted's two limits lie inside our 95% intervals, in
+# their upper half, and so does their female z, that their male z lies above our
+# interval, and that our male - female z difference is negative but not resolved.
+# Stop the render if a refit makes any of this untrue.
+.q <- function(x, p) stats::quantile(x, p, names = FALSE)
+stopifnot(
+  orsted_fec[["ct_F"]] > stats::median(prod_hurd_F$ctmax), orsted_fec[["ct_F"]] < .q(prod_hurd_F$ctmax, 0.975),
+  orsted_fec[["ct_M"]] > stats::median(prod_hurd_M$ctmax), orsted_fec[["ct_M"]] < .q(prod_hurd_M$ctmax, 0.975),
+  orsted_fec[["z_F"]] > .q(prod_hurd_F$z, 0.025), orsted_fec[["z_F"]] < .q(prod_hurd_F$z, 0.975),
+  orsted_fec[["z_M"]] > .q(prod_hurd_M$z, 0.975), orsted_fec[["z_M"]] > orsted_fec[["z_F"]],
+  stats::median(prod_dz) < 0, .q(prod_dz, 0.025) < 0, .q(prod_dz, 0.975) > 0
+)
+```
+
+The *whether-it-reproduces* part behaves like a normal tolerance endpoint, because it has a natural halfway mark — the point where half the flies still reproduce. Its $z$ is about `r round(stats::median(prod_hurd_F$z),1)` °C for females and `r round(stats::median(prod_hurd_M$z),1)` °C for males, with $CT_{max_{1hr}}$ from `r round(stats::median(prod_hurd_F$ctmax),1)` to `r round(stats::median(prod_hurd_M$ctmax),1)` °C (@tbl-dros-prod-incidence). The fecundity limits of @orsted_suzukii_2024 lie inside our 95% intervals but close to their upper values. The same is true of their female $z$. Their male $z$ (`r sprintf("%.2f", orsted_fec[["z_M"]])` °C), however, lies above our interval. Our estimates therefore do not show the larger $z$ in males that they report. In our model males have a slightly lower $z$ than females, but the difference is not significant (male − female $\Delta z$ = `r sprintf("%.2f [%.2f, %.2f]", median(prod_dz), quantile(prod_dz, 0.025), quantile(prod_dz, 0.975))` °C, pMCMC = `r sprintf("%.2f", prod_dz_p)`). (Exposure time and temperature interact, so the tolerance line bends; we therefore report the average $z$ across the tested temperatures.) Because this part fixes its asymptotes at 0 and 1, these limits should be read with caution, and for the main text we instead estimate a fertility limit with the 4PL (@sec-dros-fertility).
 
 The *how-many-offspring* part answers a different question. Clutch size simply rises or falls — it has no 0–100% scale and so no natural halfway mark — so a conventional $z$ does not apply. What we *can* read off is how steeply clutch size drops as exposure lengthens, $b(T) = \mathrm{d}\log_{10}(\text{clutch})/\mathrm{d}\log_{10}(\text{exposure})$, and this changes a lot with temperature (@tbl-dros-prod-magnitude):
 
@@ -4108,12 +4149,12 @@ fert_cmp <- as.data.frame(fert_loo)
 stopifnot(identical(fert_cmp$model[1], "Temperature x sex"),
           setequal(fert_cmp$model, c("No temperature term", "Temperature, shared by sexes", "Temperature x sex")))
 
-# TFL50 and z after a 4-h exposure (absolute 50% threshold), and female - male TFL50
+# TFL50 and z after a 4-h exposure (absolute 50% threshold), and male - female TFL50
 fert_tempsex_tls <- tls(fert_tempsex_fit, by = "sex", target_surv = "absolute", t_ref = 240)
 fert_tempsex_sum <- get_tls_est(fert_tempsex_tls, "summary", "CTmax")
 fert_tempsex_d <- get_tls_est(fert_tempsex_tls, "draws", "CTmax") |>
   tidyr::pivot_wider(id_cols = .draw, names_from = sex, values_from = value) |>
-  dplyr::mutate(d = F - M) |> dplyr::pull(d)
+  dplyr::mutate(d = M - F) |> dplyr::pull(d)
 fert_tempsex_d <- fert_tempsex_d[is.finite(fert_tempsex_d)]
 
 # Posterior predictive check: share of observed counts inside their 95% predictive intervals
@@ -4126,7 +4167,36 @@ fert_in   <- mean(fert_obs >= apply(fert_yrep, 2, stats::quantile, 0.025) &
 fert_dead_rep <- table(factor(dsuzukii$sex[dsuzukii$dead == 1 & dsuzukii$prod > 0], levels = c("F", "M")))
 ```
 
-The temperature × sex term is better supported than a shared term (`r with(fert_cmp[fert_cmp$model == "Temperature, shared by sexes", ], sprintf("%.1f, SE %.1f", -elpd_diff, se_diff))`) or no term (`r with(fert_cmp[fert_cmp$model == "No temperature term", ], sprintf("%.1f, SE %.1f", -elpd_diff, se_diff))`), although with fewer than 100 observations these SEs may be too small. It mainly absorbs the females at 36 °C, whose survival and fertility were low even after the shortest exposures. Of the `r nrow(fert_panel)` observed counts (`r sum(fert_panel$n_total)` surviving flies), `r round(100 * fert_in)`% fall inside their 95% posterior predictive intervals, a weak check because the cells hold few flies. With this term, TFL~50~ after 4 h is `r with(fert_tempsex_sum[fert_tempsex_sum$sex == "F", ], sprintf("%.1f [%.1f, %.1f]", median, lower, upper))` °C for females and `r with(fert_tempsex_sum[fert_tempsex_sum$sex == "M", ], sprintf("%.1f [%.1f, %.1f]", median, lower, upper))` °C for males (female − male `r sprintf("%.2f [%.2f, %.2f]", median(fert_tempsex_d), quantile(fert_tempsex_d, 0.025), quantile(fert_tempsex_d, 0.975))` °C, pMCMC = `r sprintf("%.2f", 2 * min(mean(fert_tempsex_d > 0), mean(fert_tempsex_d < 0)))`). These are close to the 4-hour lethal limits of the joint mortality model (`r with(tls_sex_summary_abs[tls_sex_summary_abs$quantity == "CTmax" & tls_sex_summary_abs$sex == "F", ], sprintf("%.1f", median))` °C for females and `r with(tls_sex_summary_abs[tls_sex_summary_abs$quantity == "CTmax" & tls_sex_summary_abs$sex == "M", ], sprintf("%.1f", median))` °C for males; @sec-lethal-dros), so heat sterilises surviving flies at about the same temperatures at which it kills them. Because the limit is measured on survivors, it leaves out the `r sum(fert_dead_rep)` flies that produced offspring but were dead two days after exposure (`r fert_dead_rep[["M"]]` males and `r fert_dead_rep[["F"]]` females). Fertility can also only be scored where flies survive. Of the `r nrow(dplyr::filter(mort_dros, time > 0))` temperature-by-duration-by-sex groups, `r nrow(dplyr::filter(mort_dros, time > 0)) - nrow(fert_panel)` had no survivors and a further `r sum(fert_panel$n_total <= 5)` had five or fewer. At the longest exposures the fertile share therefore rests on few flies, and TFL~50~ sits near the lethal limit partly because death truncates the fertility curve.
+The temperature × sex term is better supported than a shared term (`r with(fert_cmp[fert_cmp$model == "Temperature, shared by sexes", ], sprintf("%.1f, SE %.1f", -elpd_diff, se_diff))`) or no term (`r with(fert_cmp[fert_cmp$model == "No temperature term", ], sprintf("%.1f, SE %.1f", -elpd_diff, se_diff))`), although with fewer than 100 observations these SEs may be too small. It mainly absorbs the females at 36 °C, whose survival and fertility were low even after the shortest exposures. Of the `r nrow(fert_panel)` observed counts (`r sum(fert_panel$n_total)` surviving flies), `r round(100 * fert_in)`% fall inside their 95% posterior predictive intervals, a weak check because the cells hold few flies. With this term, TFL~50~ after 4 h is `r with(fert_tempsex_sum[fert_tempsex_sum$sex == "F", ], sprintf("%.1f [%.1f, %.1f]", median, lower, upper))` °C for females and `r with(fert_tempsex_sum[fert_tempsex_sum$sex == "M", ], sprintf("%.1f [%.1f, %.1f]", median, lower, upper))` °C for males (male − female `r sprintf("%.2f [%.2f, %.2f]", median(fert_tempsex_d), quantile(fert_tempsex_d, 0.025), quantile(fert_tempsex_d, 0.975))` °C, pMCMC = `r sprintf("%.2f", 2 * min(mean(fert_tempsex_d > 0), mean(fert_tempsex_d < 0)))`). These are close to the 4-hour lethal limits of the joint mortality model (`r with(tls_sex_summary_abs[tls_sex_summary_abs$quantity == "CTmax" & tls_sex_summary_abs$sex == "F", ], sprintf("%.1f", median))` °C for females and `r with(tls_sex_summary_abs[tls_sex_summary_abs$quantity == "CTmax" & tls_sex_summary_abs$sex == "M", ], sprintf("%.1f", median))` °C for males; @sec-lethal-dros), so heat sterilises surviving flies at about the same temperatures at which it kills them. Because the limit is measured on survivors, it leaves out the `r sum(fert_dead_rep)` flies that produced offspring but were dead two days after exposure (`r fert_dead_rep[["M"]]` males and `r fert_dead_rep[["F"]]` females). Fertility can also only be scored where flies survive. Of the `r nrow(dplyr::filter(mort_dros, time > 0))` temperature-by-duration-by-sex groups, `r nrow(dplyr::filter(mort_dros, time > 0)) - nrow(fert_panel)` had no survivors and a further `r sum(fert_panel$n_total <= 5)` had five or fewer. At the longest exposures the fertile share therefore rests on few flies, and TFL~50~ sits near the lethal limit partly because death truncates the fertility curve.
+
+## Variation explained with and without group effects {#sec-r2-groups}
+
+Our case study models contain a number of random effects. These include 'tanks' for the zebrafish, and 'assay temperature' for fly heat coma and fertility. For our snow gum case study (@tbl-r2-leaf), we report their conditional $R^2$, with the group effects, and their marginal $R^2$, with the fixed effects only (@tbl-r2-groups).
+
+```{r}
+#| label: tbl-r2-groups
+#| tbl-cap: "Bayesian $R^2$ for the zebrafish and fly sublethal models with group effects, from `bayes_R2_tls()`, with the group effects (conditional) and without them (marginal, fixed effects only) [@nakagawa_rsquared_2013]. Posterior mean with 95% credible interval. The snow gum values are in @tbl-r2-leaf. The fly mortality models have no group effects (@tbl-r2-dros)."
+#| echo: true
+#| code-fold: show
+
+# Conditional R2 (fixed and group effects) and marginal R2 (fixed effects only,
+# re_formula = NA) for each model with group effects
+r2_group_fits <- list(
+  "Zebrafish (tanks)"                            = wf_zf,
+  "Vinegar fly heat coma (assay temperature)"    = coma_temp_fit,
+  "Vinegar fly fertility (assay temperature × sex)" = fert_tempsex_fit
+)
+r2_groups <- purrr::imap_dfr(r2_group_fits, function(fit, nm) {
+  cond <- bayes_R2_tls(fit)
+  marg <- bayes_R2_tls(fit, re_formula = NA)
+  tibble::tibble(
+    Model            = nm,
+    `Conditional R²` = format_interval(cond$estimate, cond$lower, cond$upper, digits = 3),
+    `Marginal R²`    = format_interval(marg$estimate, marg$lower, marg$upper, digits = 3)
+  )
+})
+tinytable::tt(r2_groups, escape = TRUE)
+```
 
 # **Comparisons with other dose-response models** {#sec-curve-comparison}
 
@@ -6070,6 +6140,10 @@ vinegar fly (*Drosophila suzukii*, by sex) and the three cereal aphids
 (*Metopolophium dirhodum*, *Sitobion avenae*, *Rhopalosiphum padi*). It reuses
 the fly and aphid fits built above (`wf_dros_mort_F`/`wf_dros_mort_M` and
 `wf_aphid`) and the package's `predict_heat_injury()`, so no model is refit here.
+For the fly it uses the separate fit for each sex, not the joint sex model behind
+manuscript Figure 4d. The joint model shares the asymptotes and steepness between
+the sexes, whereas heat-injury predictions follow each sex's whole survival curve.
+The two give practically the same $z$ and $CT_{max_{4hr}}$ (@tbl-dros-sex-compare).
 
 For the fly we use the shaded hourly **microclimate** trace from the
 Ørsted et al. (2024) NicheMapR workflow (Rennes, France; June–August 2018;
