@@ -67,15 +67,25 @@ test_that("ts_stage2 and ts_ci call the value CTmax, with the same columns at ev
   expect_identical(both$t_ref, c(60, 240))
   expect_lt(both$CTmax[2], both$CTmax[1])                 # a longer exposure, a lower CTmax
 
-  # ts_ci(delta) uses the same name, and returns the same elements at every t_ref
+  # ts_ci(delta) uses the same name, and returns the same elements at every t_ref,
+  # with t_ref saying which duration CTmax is for (as in freqTLS)
   d60 <- ts_ci(s60, method = "delta"); d240 <- ts_ci(s240, method = "delta")
-  expect_named(d60,  c("z", "CTmax", "df_resid"))
-  expect_named(d240, c("z", "CTmax", "df_resid"))
+  expect_named(d60,  c("z", "CTmax", "t_ref", "df_resid"))
+  expect_named(d240, c("z", "CTmax", "t_ref", "df_resid"))
+  expect_identical(d60$t_ref, 60)
+  expect_identical(d240$t_ref, 240)
   expect_equal(d60$CTmax$point,  s60$summary$CTmax,  tolerance = 1e-10)
   expect_equal(d240$CTmax$point, s240$summary$CTmax, tolerance = 1e-10)
-  # ts_ci(mvn) already used one name, and still does
-  expect_true(all(c("CTmax_lower", "CTmax_upper") %in%
-                    names(ts_ci(s240, method = "mvn")$summary_ci)))
+  # ts_ci(mvn) has the same columns at every t_ref, t_ref after the CTmax bounds
+  mvn_cols <- c("z_lower", "z_upper", "CTmax_lower", "CTmax_upper", "t_ref",
+                "Tcrit_lower", "Tcrit_upper")
+  m60  <- ts_ci(s60,  method = "mvn")$summary_ci
+  m240 <- ts_ci(s240, method = "mvn")$summary_ci
+  expect_named(m60,  mvn_cols)
+  expect_named(m240, mvn_cols)
+  expect_identical(m60$t_ref, 60)
+  expect_identical(m240$t_ref, 240)
+  expect_identical(nrow(rbind(m60, m240)), 2L)       # the two summaries stack
 
   # the returns without a usable fit have the same columns
   none60  <- ts_stage2(s1[1:2, ], t_ref = 60)        # fewer than 3 temperatures: no fit
@@ -85,15 +95,21 @@ test_that("ts_stage2 and ts_ci call the value CTmax, with the same columns at ev
   expect_named(none240$summary, cols)
   expect_identical(none240$summary$t_ref, 240)
   expect_true(is.na(none240$summary$CTmax))
-  expect_named(ts_ci(none240, method = "delta"), c("z", "CTmax", "df_resid"))
+  expect_named(ts_ci(none240, method = "delta"), c("z", "CTmax", "t_ref", "df_resid"))
+  expect_identical(ts_ci(none240, method = "delta")$t_ref, 240)
+  none_mvn <- ts_ci(none240, method = "mvn")$summary_ci
+  expect_named(none_mvn, mvn_cols)
+  expect_identical(none_mvn$t_ref, 240)
+  expect_true(is.na(none_mvn$CTmax_lower))
   flat <- s1; flat$log10_lt50 <- 1.5                 # a flat line: no valid slope
   expect_named(ts_stage2(flat, t_ref = 240)$summary, cols)
   expect_identical(nrow(rbind(s60$summary, none240$summary, ts_stage2(flat)$summary)), 3L)
 
   # a Stage-2 object made by bayesTLS 1.3.0 (no settings): ts_ci() still works
   old <- s60["fit"]; old$summary <- s60$summary
-  expect_named(ts_ci(old, method = "delta"), c("z", "CTmax", "df_resid"))
-  expect_named(ts_ci(old, method = "delta", t_ref = 240), c("z", "CTmax", "df_resid"))
+  expect_named(ts_ci(old, method = "delta"), c("z", "CTmax", "t_ref", "df_resid"))
+  expect_identical(ts_ci(old, method = "delta")$t_ref, 60)            # the fallback
+  expect_identical(ts_ci(old, method = "delta", t_ref = 240)$t_ref, 240)
 })
 
 test_that("ts_ci delta gives wider t-quantile than Normal intervals", {

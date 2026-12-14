@@ -1,3 +1,13 @@
+# bayesTLS (development version)
+
+* `ts_ci()` now says which reference duration its CTmax is for, as 'freqTLS'
+  does. With `method = "delta"` the list gains a `t_ref` element (minutes)
+  between `CTmax` and `df_resid`. With `method = "mvn"` the `summary_ci`
+  table gains a `t_ref` column after `CTmax_upper`. The values are those that
+  `ts_stage2()` used, so `ts_ci()` and `ts_stage2()` now report `t_ref` in the
+  same way. The intervals are unchanged. Code that picks elements or columns
+  by position, rather than by name, needs updating.
+
 # bayesTLS 1.4.0
 
 This version harmonises  'bayesTLS' with its sister package 'freqTLS' so they use more comparable arguments within functions. Four things change in how the functions are called. Each entry

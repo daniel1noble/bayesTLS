@@ -220,11 +220,14 @@ ts_stage2 <- function(stage1, t_ref = 60, time_multiplier = 1,
 #'   you draw after the call. With `NULL` the function sets no seed of its
 #'   own, and the simulation follows your own `set.seed()`.
 #' @return For `"delta"`, a list with `z` and `CTmax`, each
-#'   `list(point, lower, upper, lower_t, upper_t, se)`, plus `df_resid`. `CTmax`
-#'   is CTmax at the `t_ref` of the Stage-2 fit (`stage2$settings$t_ref`). (Up
-#'   to bayesTLS 1.3.0 this block was called `CTmax_1hr` at every `t_ref`.)
-#'   For `"mvn"`, a list with `summary_ci` (z/CTmax/T_crit bounds) and
-#'   `curve_ci` (per-`temp_grid` line band).
+#'   `list(point, lower, upper, lower_t, upper_t, se)`, plus `t_ref` (the
+#'   reference duration of `CTmax`, in minutes) and `df_resid`. `CTmax` is
+#'   CTmax at the `t_ref` of the Stage-2 fit (`stage2$settings$t_ref`). (Up to
+#'   bayesTLS 1.3.0 this block was called `CTmax_1hr` at every `t_ref`.)
+#'   For `"mvn"`, a list with `summary_ci` (the bounds of z, CTmax and T_crit,
+#'   with a `t_ref` column in minutes after the CTmax bounds) and `curve_ci`
+#'   (per-`temp_grid` line band). freqTLS returns the same elements and
+#'   columns.
 #' @examples
 #' d <- data.frame(
 #'   temp = rep(c(30, 32, 34, 36, 38), each = 12),
@@ -248,7 +251,8 @@ ts_ci <- function(stage2, method = c("delta", "mvn"), level = 0.95,
   if (method == "delta") {
     na_blk <- list(point = NA_real_, lower = NA_real_, upper = NA_real_,
                    lower_t = NA_real_, upper_t = NA_real_, se = NA_real_)
-    if (is.null(fit)) return(list(z = na_blk, CTmax = na_blk, df_resid = NA))
+    if (is.null(fit)) return(list(z = na_blk, CTmax = na_blk, t_ref = t_ref,
+                                  df_resid = NA))
     co <- stats::coef(fit); V <- stats::vcov(fit)
     b0 <- co[["(Intercept)"]]; b1 <- co[["temp"]]
     log10_tr <- log10(t_ref) - log10(time_multiplier)
@@ -262,14 +266,16 @@ ts_ci <- function(stage2, method = c("delta", "mvn"), level = 0.95,
     qt    <- if (is.finite(df) && df > 0) stats::qt(1 - a, df = df) else NA_real_
     blk <- function(pt, se) list(point = pt, lower = pt - qn * se,
       upper = pt + qn * se, lower_t = pt - qt * se, upper_t = pt + qt * se, se = se)
-    return(list(z = blk(z_pt, z_se), CTmax = blk(ct_pt, ct_se), df_resid = df))
+    return(list(z = blk(z_pt, z_se), CTmax = blk(ct_pt, ct_se), t_ref = t_ref,
+                df_resid = df))
   }
 
   # ---- method == "mvn" ----
   if (is.null(fit)) {
     na_summary <- tibble::tibble(
       z_lower = NA_real_, z_upper = NA_real_, CTmax_lower = NA_real_,
-      CTmax_upper = NA_real_, Tcrit_lower = NA_real_, Tcrit_upper = NA_real_)
+      CTmax_upper = NA_real_, t_ref = t_ref, Tcrit_lower = NA_real_,
+      Tcrit_upper = NA_real_)
     na_curve <- tibble::tibble(temp = temp_grid %||% numeric(0),
       duration_lower = NA_real_, duration_upper = NA_real_)
     return(list(summary_ci = na_summary, curve_ci = na_curve))
@@ -309,7 +315,7 @@ ts_ci <- function(stage2, method = c("delta", "mvn"), level = 0.95,
   q <- function(x, p) stats::quantile(x, p, na.rm = TRUE, names = FALSE)
   summary_ci <- tibble::tibble(
     z_lower = z_lower, z_upper = z_upper,
-    CTmax_lower = q(ctmax_d, a), CTmax_upper = q(ctmax_d, 1 - a),
+    CTmax_lower = q(ctmax_d, a), CTmax_upper = q(ctmax_d, 1 - a), t_ref = t_ref,
     Tcrit_lower = q(tcrit_d, a), Tcrit_upper = q(tcrit_d, 1 - a))
 
   curve_ci <- if (is.null(temp_grid)) {
