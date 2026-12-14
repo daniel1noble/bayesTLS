@@ -1,13 +1,3 @@
-# bayesTLS (development version)
-
-* `ts_ci()` now says which reference duration its CTmax is for, as 'freqTLS'
-  does. With `method = "delta"` the list gains a `t_ref` element (minutes)
-  between `CTmax` and `df_resid`. With `method = "mvn"` the `summary_ci`
-  table gains a `t_ref` column after `CTmax_upper`. The values are those that
-  `ts_stage2()` used, so `ts_ci()` and `ts_stage2()` now report `t_ref` in the
-  same way. The intervals are unchanged. Code that picks elements or columns
-  by position, rather than by name, needs updating.
-
 # bayesTLS 1.4.0
 
 This version harmonises  'bayesTLS' with its sister package 'freqTLS' so they use more comparable arguments within functions. Four things change in how the functions are called. Each entry
@@ -57,9 +47,11 @@ Nothing changes in how models are fitted.
   `ts_stage2()` summary now has `CTmax` and, next to it, a new column `t_ref`
   (in minutes) that says which duration the value is for.
   `ts_ci(method = "delta")` returns `CTmax`. The name `CTmax_1hr` is gone from
-  both, also at the default `t_ref = 60`. The summary therefore has the same
-  columns at every `t_ref`, and summaries made at different reference
-  durations can be stacked. Read `CTmax` where you read `CTmax_1hr`. `tls()`
+  both, also at the default `t_ref = 60`. Both `ts_ci()` methods now report
+  `t_ref` too, as an element of the `"delta"` list (between `CTmax` and
+  `df_resid`) and as a column of the `"mvn"` `summary_ci` table (after
+  `CTmax_upper`). The summary therefore has the same columns at every `t_ref`,
+  and results made at different reference durations can be stacked. Read `CTmax` where you read `CTmax_1hr`. `tls()`
   and `ts_ci(method = "mvn")` already used `CTmax`, as 'freqTLS' does.
   `planted_dose_from_trace(CTmax_1hr = )` is unchanged, because that argument
   really is the 1-hour value.
