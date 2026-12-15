@@ -31,5 +31,8 @@ MODEL_FITS <- c(
   # fly mortality models with an assay-temperature term (supplement 9.6)
   "zf_oxygen_tank_clutch",
   "fit_dsuzukii_mortality_sex_direct_temp", "fit_dsuzukii_mortality_sex_direct_tempsex",
-  "fit_dsuzukii_mortality_4pl_F_temp", "fit_dsuzukii_mortality_4pl_M_temp"
+  "fit_dsuzukii_mortality_4pl_F_temp", "fit_dsuzukii_mortality_4pl_M_temp",
+  # snow gum sensitivity refits added 2026-12-15 (supplement Section 8): simpler terms
+  # for the asymptotes and steepness (low, up and k)
+  paste0("fit_leaf_recovery_4pl_", c("shape_recovery", "shape_shared"))
 )
