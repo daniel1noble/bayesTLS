@@ -1,8 +1,9 @@
 The snow gum PSII data shipped with bayesTLS (inst/extdata/data_function_PSII_TDT_snowgum.csv
-and data/snowgum_psii.rda) are derived from Data/Exp1_wide.csv in the authors' public data and
-code repository, https://github.com/pieterarnold/TLS_FvFm (archived as Zenodo
-10.5281/zenodo.21403347), and are distributed under that repository's licence, reproduced
-below. The rest of bayesTLS is licensed as stated in its DESCRIPTION file.
+and data/snowgum_psii.rda) are from Experiment 1 of the study whose data are in Data/Exp1_wide.csv
+of the authors' public data and code repository, https://github.com/pieterarnold/TLS_FvFm
+(archived as Zenodo 10.5281/zenodo.21403347). Their Fv/Fm values were re-extracted by
+Pieter Arnold in December 2026 from the original image files. They are distributed under that
+repository's licence, reproduced below. The rest of bayesTLS is licensed as stated in its DESCRIPTION file.
 
 MIT License
 

@@ -63,6 +63,24 @@ Nothing changes in how models are fitted.
   column `median` holds the posterior median. 'freqTLS' keeps the same column
   name for its maximum-likelihood estimate, so that the same code reads the
   results of both packages.
+* **`snowgum_psii` holds corrected values and all 408 rows** (was 394). The
+  Fv/Fm values were re-extracted by the data's author from the original image
+  files with fvfmR. The values shipped before came from the instrument
+  software (ImagingWin), which records Fv/Fm as 0 whenever a leaf section's
+  fluorescence is too dim, whatever its real value. Twelve sections that read
+  0 there have real values of 0.13 to 0.41. ImagingWin also never exported the
+  initial images of one batch, so its 12 sections were missing, and they are
+  now included. Final Fv/Fm below 0.1 is noise around zero and is stored as 0.
+  Five rows where a leaf read slightly higher after heat than before are now
+  kept, with `fvfm_prop` capped at 1. Before, the rows above 1 were dropped.
+* **`?snowgum_psii` describes the design and the detection limits correctly.**
+  Each heat run heated one array that was cut in half after heating, one half
+  recovering in the light and the other in the dark. So the half-array is the
+  unit of replication, and the light half always held the same positions on the
+  array. The help page also gives the limits to use for censoring. A zero
+  reading means a final Fv/Fm below 0.1, which is `0.1 / initial_fvfm` on the
+  proportion scale. Readings at or above 0.99 can be treated as right-censored.
+  The example uses both limits.
 
 ## Fixes and additions since 1.3.0
 

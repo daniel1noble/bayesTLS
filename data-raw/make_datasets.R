@@ -22,25 +22,37 @@ ext <- function(f) {
 }
 
 ## 1. Snow gum leaf — PSII functional impairment (continuous proportion) -----
-# Arnold et al. (2026) preprint (bioRxiv 10.64898/2026.04.09.717599); data from
-# the authors' public repository github.com/pieterarnold/TLS_FvFm (MIT licence;
-# Zenodo 10.5281/zenodo.21403347), Data/Exp1_wide.csv, species "Euc" (the 408
-# rows less 12 without an initial Fv/Fm; all 396 rows match on Temp, Time,
-# recovery, day, final and initial Fv/Fm, checked 2026-11-26). Experiment 1
-# (light vs dark recovery), snow gum
-# (Eucalyptus pauciflora) slice. ~1 cm^2 leaf sections were heat-treated in a
-# water bath under sub-saturating light (Temp 30-56 C x Time 5-120 min), then
-# left for 90 min in moderate light OR in darkness post-heat (`Recovery_cond`),
-# before a final Fv/Fm 16-24 h later. Response is retained PSII function, the
-# ratio of post- to pre-heat Fv/Fm (a proportion in [0, 1]); recomputed here from
-# the raw final/initial Fv/Fm so it is exact rather than the rounded raw column.
-# `Plant_rep` indexes the 6 replicate mature trees; `Measurement_Day` the two
-# assay days. Light cleaning only: drop the constant `Species` column, recompute
-# `fvfm_prop` from raw final/initial Fv/Fm, type the grouping factors. Two of the
-# 396 rows have post/pre Fv/Fm marginally above 1 (1.003, 1.006; both Dark, low
-# dose -- 40 C/15 min and 44 C/5 min) where a leaf measured slightly higher after
-# heat than before; retained function cannot exceed 1, so these are measurement
-# noise and are EXCLUDED, leaving 394 rows. No other rows dropped.
+# Arnold et al. (2026) preprint (bioRxiv 10.64898/2026.04.09.717599), Experiment 1
+# (light vs dark recovery), snow gum (Eucalyptus pauciflora) slice. ~1 cm^2 leaf
+# sections were heat-treated in a water bath under sub-saturating light (Temp 30-56 C
+# x Time 5-120 min), then left for 90 min in moderate light OR in darkness post-heat
+# (`Recovery_cond`), before a final Fv/Fm 16-24 h later. Response is retained PSII
+# function, the ratio of post- to pre-heat Fv/Fm, recomputed here from the raw
+# final/initial Fv/Fm so it is exact rather than the rounded raw column.
+#
+# The raw file holds Fv/Fm values that P. A. Arnold re-extracted in December 2026
+# from the original Maxi-Imaging-PAM image files with fvfmR 1.0.0 (CRAN, running
+# fvfmPy 1.1.0), which reads Fo and Fm for each leaf section. They replace the
+# ImagingWin export in the authors' public repository (github.com/pieterarnold/
+# TLS_FvFm, Data/Exp1_wide.csv; MIT licence; Zenodo 10.5281/zenodo.21403347).
+# ImagingWin reports Fv/Fm as 0 whenever a section's fluorescence is too dim,
+# whatever its real Fv/Fm (up to 0.41 here), and it never exported the initial
+# images of one batch (day 2, 35 C x 5 min). Dead tissue gives fvfmR values between
+# about -0.2 and +0.1, noise around zero, so every final Fv/Fm below 0.1 is stored
+# as 0 (below the detection limit). 408 rows: 6 trees x 2 recovery treatments x 34
+# heat runs.
+#
+# `Plant_rep` indexes the 6 replicate mature trees; `Measurement_Day` the two assay
+# days. Light cleaning only: drop the constant `Species` column, recompute
+# `fvfm_prop` from raw final/initial Fv/Fm, type the grouping factors. Five rows
+# have post/pre Fv/Fm marginally above 1 (up to 1.031) where a leaf measured
+# slightly higher after heat than before. Retained function cannot exceed 1, so
+# their `fvfm_prop` is capped at 1, as the authors do in their own analysis. They
+# are kept: dropping them would remove high readings at low doses only. With an
+# upper detection limit (for example `detection_limit = list(upper = 0.99)` in
+# standardize_data()) such readings are right-censored rather than taken as exact.
+# All rows kept (before bayesTLS 1.4.0 the ImagingWin values were shipped and the
+# rows above 1 dropped, leaving 394).
 snowgum_psii <- read_csv(ext("data_function_PSII_TDT_snowgum.csv"),
                          show_col_types = FALSE) |>
   dplyr::transmute(
@@ -54,9 +66,8 @@ snowgum_psii <- read_csv(ext("data_function_PSII_TDT_snowgum.csv"),
                              levels = sort(unique(Measurement_Day))),  # 2 days
     initial_fvfm    = as.numeric(initial_fvfm),
     final_fvfm      = as.numeric(final_fvfm),
-    fvfm_prop       = as.numeric(final_fvfm) / as.numeric(initial_fvfm)
+    fvfm_prop       = pmin(as.numeric(final_fvfm) / as.numeric(initial_fvfm), 1)  # 5 rows capped at 1
   ) |>
-  dplyr::filter(fvfm_prop <= 1) |>   # drop the 2 post/pre > 1 noise rows
   as.data.frame()
 
 ## 2. Drosophila suzukii — multi-trait TDT, per individual -------------------

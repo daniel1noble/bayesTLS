@@ -9,39 +9,51 @@
 #' (\emph{Eucalyptus pauciflora}) leaf sections before and 16--24 h after heat
 #' exposure, from Experiment 1 (post-heat light vs dark recovery) of Arnold et al.
 #' (2026). Short branches were cut from six mature trees grown outdoors in
-#' Canberra, ACT; \eqn{\sim}1 cm\eqn{^2} leaf sections were dark-adapted, given an
+#' Canberra, ACT. Leaf sections of about 1 cm\eqn{^2} were dark-adapted, given an
 #' initial \eqn{F_v/F_m}, then submerged in a temperature-controlled water bath
 #' under sub-saturating light across a grid of assay temperatures (30--56 degrees
-#' C) and exposure durations (5--120 min). After heat, paired arrays were held for
-#' 90 min in moderate light (\code{recovery = "Light"}) or in darkness
-#' (\code{recovery = "Dark"}); a final \eqn{F_v/F_m} was taken 16--24 h later. The
-#' response is the continuous proportion \code{fvfm_prop} (post/pre ratio),
-#' modelled with a Beta likelihood. The model-ready frame for the leaf PSII case
-#' study (sublethal, continuous-proportion endpoint). The light/dark contrast is a
-#' two-group categorical moderator; Arnold et al. (2026) report that post-heat
-#' light lowered apparent heat tolerance.
+#' C) and exposure durations (5--120 min). After heat, half of the sections were
+#' held for 90 min in moderate light (about 700 \eqn{\mu}mol m\eqn{^{-2}}
+#' s\eqn{^{-1}}) and then in darkness (\code{recovery = "Light"}), and the other
+#' half went straight into darkness (\code{recovery = "Dark"}). A final
+#' \eqn{F_v/F_m} was taken 16--24 h later. Both readings were taken with a
+#' Maxi-Imaging-PAM (Heinz Walz GmbH, Effeltrich, Germany). The values were
+#' extracted from the original image files with fvfmR, which reads the minimum
+#' and maximum fluorescence (\eqn{F_o}, \eqn{F_m}) of each leaf section and
+#' calculates \eqn{F_v/F_m} from them (see Source). The response
+#' is the continuous proportion \code{fvfm_prop} (post/pre ratio), modelled with
+#' a Beta likelihood. This is the model-ready frame for the leaf PSII case study
+#' (sublethal, continuous-proportion endpoint). The light/dark contrast is a
+#' two-group categorical moderator. Arnold et al. (2026) report that post-heat
+#' light lowered the derived thermal-load-sensitivity metrics, including both
+#' CTmax and z.
 #'
 #' The design is a split plot. Each heat run (one \code{Temp} x \code{Time}
-#' combination on one \code{meas_day}) heated a pair of arrays together, one
-#' leaf section per tree on each array; afterwards one array recovered in the
-#' light and the other in the dark. The recovery treatment was therefore applied
-#' to whole arrays, so the array, not the leaf section, is the unit of
-#' replication for the light/dark contrast. Run and array labels can be built
-#' from \code{Temp}, \code{Time}, \code{meas_day} and \code{recovery} (see the
-#' example).
+#' combination on one \code{meas_day}; 34 runs) heated one array of 48 leaf
+#' sections, which held all four species of the experiment. After heating, the
+#' array was cut in half. One half recovered in the light and the other in the
+#' dark. Each half held one snow gum section from each of the six trees, each
+#' tree at a fixed position. The recovery treatment was therefore applied to
+#' half-arrays, so the half-array, not the leaf section, is the unit of
+#' replication for the light/dark contrast. The light half always held positions
+#' 1--24 of the array and the dark half positions 25--48, so an effect of
+#' position on the array cannot be separated from the light effect. Run and
+#' half-array labels can be built from \code{Temp}, \code{Time},
+#' \code{meas_day} and \code{recovery} (see the example).
 #'
-#' Two of the 396 raw rows have post/pre \eqn{F_v/F_m} marginally above 1 (both
-#' Dark, low dose) where a leaf measured slightly higher after heat than before;
-#' retained function cannot exceed 1, so these are treated as measurement noise
-#' and excluded, leaving 394 rows.
+#' Five rows have post/pre \eqn{F_v/F_m} marginally above 1 (up to 1.03), where
+#' a leaf measured slightly higher after heat than before. Retained function
+#' cannot exceed 1, so their \code{fvfm_prop} is capped at 1. Before bayesTLS
+#' 1.4.0 the package shipped the values exported by the instrument software
+#' (ImagingWin) and dropped the rows above 1, leaving 394.
 #'
-#' @format A data frame with 394 rows and 8 variables:
+#' @format A data frame with 408 rows and 8 variables:
 #' \describe{
 #'   \item{Temp}{Assay temperature (degrees C); 30, 35, 40, 44, 48, 52, 56.}
 #'   \item{Time}{Exposure duration (minutes); 5, 15, 30, 60, 120.}
 #'   \item{recovery}{Post-heat recovery light condition: \code{"Dark"} (darkness
 #'         immediately after heat) or \code{"Light"} (90 min moderate light
-#'         post-heat). A two-level moderator.}
+#'         post-heat, then darkness). A two-level moderator.}
 #'   \item{plant}{Replicate mature tree (factor, 6 levels); the natural random-effect
 #'         grouping.}
 #'   \item{meas_day}{Assay day (factor, 2 levels). Two levels only, so a poor
@@ -49,36 +61,48 @@
 #'   \item{initial_fvfm}{\eqn{F_v/F_m} measured before heat exposure.}
 #'   \item{final_fvfm}{\eqn{F_v/F_m} measured 16--24 h after heat exposure.}
 #'   \item{fvfm_prop}{Retained PSII function, \code{final_fvfm / initial_fvfm}
-#'         (a proportion in the unit interval; 0 indicates complete loss of
-#'         measurable PSII function).}
+#'         capped at 1 (a proportion in the unit interval; 0 indicates complete
+#'         loss of measurable PSII function).}
 #' }
-#' The 89 zero readings sit below what the fluorometer resolved: no final
-#' \eqn{F_v/F_m} lies between 0 and 0.081, and the smallest positive
-#' \code{fvfm_prop} is 0.1. \code{standardize_data(detection_limit = 0.1)}
-#' treats them as left-censored (true value below 0.1) instead of clamping
-#' them to a small value.
+#' The 88 zero readings are final \eqn{F_v/F_m} values below 0.1, the
+#' detection limit. Dead tissue gives fvfmR values between about -0.2 and +0.1,
+#' which is noise around zero, so readings below 0.1 are stored as 0. On the
+#' proportion scale the limit is \code{0.1 / initial_fvfm} for each row
+#' (0.116--0.130 here). Readings at or above 0.99, including the five capped at
+#' 1, can be treated as right-censored.
+#' \code{standardize_data(detection_limit = )} does both (see the example),
+#' instead of clamping zeros and ones to values just inside the unit interval.
 #' @source Study: Arnold PA, Harris RJ, Aitken SM, Hoek MM, Cook AM, Leigh A,
 #'   Nicotra AB (2026) Towards a standard approach to investigating the thermal
 #'   load sensitivity of photosystem II via chlorophyll fluorescence. bioRxiv
-#'   \doi{10.64898/2026.04.09.717599}. Data: the authors' public data and code
-#'   repository (\url{https://github.com/pieterarnold/TLS_FvFm}, archived as
-#'   \doi{10.5281/zenodo.21403347}; MIT licence, Copyright (c) 2026 Pieter
-#'   Arnold, notice installed as
-#'   \code{system.file("COPYRIGHTS", package = "bayesTLS")}), file
-#'   \code{Data/Exp1_wide.csv},
-#'   species \code{"Euc"}: its 408 rows less the 12 without an initial
-#'   \eqn{F_v/F_m}. Raw file as shipped:
+#'   \doi{10.64898/2026.04.09.717599}. Data: Experiment 1, species
+#'   \code{"Euc"}, re-extracted by P. A. Arnold in December 2026 from the
+#'   original image files with fvfmR 1.0.0 (running fvfmPy 1.1.0). The values
+#'   exported with the instrument software (ImagingWin) are in the authors'
+#'   public data and code repository
+#'   (\url{https://github.com/pieterarnold/TLS_FvFm}, file
+#'   \code{Data/Exp1_wide.csv}, archived as \doi{10.5281/zenodo.21403347}; MIT
+#'   licence, Copyright (c) 2026 Pieter Arnold, notice installed as
+#'   \code{system.file("COPYRIGHTS", package = "bayesTLS")}). ImagingWin reports
+#'   \eqn{F_v/F_m} as 0 whenever a section's fluorescence is too dim, whatever
+#'   its real value, and it did not export the initial images of one batch, so
+#'   the re-extracted values replace it. Raw file as shipped:
 #'   \code{system.file("extdata", "data_function_PSII_TDT_snowgum.csv", package = "bayesTLS")}.
 #' @examples
-#' std <- standardize_data(snowgum_psii, temp = "Temp", duration = "Time",
+#' sg <- snowgum_psii
+#' # The detection limit, a final Fv/Fm of 0.1, on the proportion scale row by row
+#' sg$lower_limit <- 0.1 / sg$initial_fvfm
+#' std <- standardize_data(sg, temp = "Temp", duration = "Time",
 #'                         proportion = "fvfm_prop",
 #'                         random_effects = "plant",
 #'                         duration_unit = "minutes",
-#'                         detection_limit = 0.1)
-#' # Split-plot labels: heat run (whole plot) and recovery array (subplot)
-#' std$run   <- interaction(std$Temp, std$Time, std$meas_day, drop = TRUE)
-#' std$array <- interaction(std$Temp, std$Time, std$recovery, std$meas_day,
-#'                          drop = TRUE)
+#'                         detection_limit = list(lower = "lower_limit",
+#'                                                upper = 0.99))
+#' table(std$censored)
+#' # Split-plot labels: heat run (whole plot) and half-array (subplot)
+#' std$run        <- interaction(std$Temp, std$Time, std$meas_day, drop = TRUE)
+#' std$half_array <- interaction(std$Temp, std$Time, std$recovery, std$meas_day,
+#'                               drop = TRUE)
 "snowgum_psii"
 
 #' Drosophila suzukii multi-trait thermal-tolerance data
