@@ -2833,7 +2833,7 @@ The model with only a tree random effect treated the six sections on each half-a
 
 ## Sensitivity of the light contrasts {#sec-leaf-sensitivity}
 
-We tested how assumptions about curve shape affected the light–dark contrasts. The main model estimates an intercept and a temperature slope for each shape parameter (`low`, `up` and `k`) in each treatment. We dropped the slopes in two simpler models. One allowed the asymptotes and steepness to differ between treatments. The other held them constant across treatments. We kept the random effects and sampler settings unchanged.
+We tested how assumptions about curve shape affected the light–dark contrasts. The main model estimates an intercept and a temperature slope for each shape parameter (`low`, `up` and `k`) in each treatment. We dropped the slopes in two simpler models. One allowed the asymptotes and steepness to differ between treatments. The other held them constant across treatments. A fourth fit, the 2PL of @sec-2pl-compare, kept the main model's terms for steepness but fixed both asymptotes at 0 and 1. We kept the random effects and sampler settings unchanged.
 
 ```{r leaf-sensitivity-fits}
 #| cache: false
@@ -2853,12 +2853,15 @@ wf_leaf_shape_rec <- leaf_refit(leaf_std, "fit_leaf_recovery_4pl_shape_recovery"
                                 low = ~ 0 + recovery, up = ~ 0 + recovery, k = ~ 0 + recovery)
 wf_leaf_shape_one <- leaf_refit(leaf_std, "fit_leaf_recovery_4pl_shape_shared",
                                 low = ~ 1, up = ~ 1, k = ~ 1)
+# Both asymptotes fixed at 0 and 1 (the 2PL), with the main model's terms for k
+wf_leaf_2pl <- leaf_refit(leaf_std, "fit_leaf_recovery_4pl_cens_run_array_fixed01",
+                          fix_asymptotes = TRUE)
 ```
 
 ```{r tbl-leaf-sensitivity}
 #| label: tbl-leaf-sensitivity
-#| cache.extra: !expr tools::md5sum(file.path(models_dir, paste0(c("fit_leaf_recovery_4pl_cens_run_array", "fit_leaf_recovery_4pl_shape_recovery", "fit_leaf_recovery_4pl_shape_shared"), ".rds")))
-#| tbl-cap: "Snow gum. Light − Dark contrasts under three versions of the terms for the lower and upper asymptotes and the steepness (low, up and k), posterior medians with 95% credible intervals. Every fit keeps the data, limits and random effects of the main model (tree, heat run and half-array on $CT_{max}$). The main model gives each of low, up and k an intercept and a temperature slope for each recovery treatment. ELPD differences are from PSIS-LOO, relative to the best fit. Pareto k > 0.7 counts the readings for which PSIS-LOO is unreliable."
+#| cache.extra: !expr tools::md5sum(file.path(models_dir, paste0(c("fit_leaf_recovery_4pl_cens_run_array", "fit_leaf_recovery_4pl_shape_recovery", "fit_leaf_recovery_4pl_shape_shared", "fit_leaf_recovery_4pl_cens_run_array_fixed01"), ".rds")))
+#| tbl-cap: "Snow gum. Light − Dark contrasts under four versions of the terms for the lower and upper asymptotes and the steepness (low, up and k), posterior medians with 95% credible intervals. Every fit keeps the data, limits and random effects of the main model (tree, heat run and half-array on $CT_{max}$). The main model gives each of low, up and k an intercept and a temperature slope for each recovery treatment. The 2PL fixes low and up at 0 and 1 and keeps the main model's terms for k. ELPD differences are from PSIS-LOO, relative to the best fit. Pareto k > 0.7 counts the readings for which PSIS-LOO is unreliable."
 # Light - Dark contrasts of CTmax_1hr, z and retained function for one fit,
 # computed as for the main model (see the leaf-facts chunk)
 leaf_contrasts <- function(wf) {
@@ -2887,7 +2890,8 @@ fmt_p  <- function(x) {
 leaf_sens_fits <- list(
   "Main model"                     = wf_leaf,
   "low, up and k by recovery only" = wf_leaf_shape_rec,
-  "low, up and k shared (~ 1)"     = wf_leaf_shape_one)
+  "low, up and k shared (~ 1)"     = wf_leaf_shape_one,
+  "low and up fixed at 0 and 1 (2PL)" = wf_leaf_2pl)
 leaf_sens_con <- lapply(leaf_sens_fits, leaf_contrasts)
 leaf_sens_loo <- lapply(leaf_sens_fits, function(x) brms::loo(get_brmsfit(x)))
 # loo_compare() orders the fits from best; older loo versions name them in the row names
@@ -2911,33 +2915,40 @@ tinytable::tt(leaf_sens_tab, escape = TRUE)
 ```{r leaf-sensitivity-facts}
 #| echo: false
 #| cache: false
-# Values quoted in the text below. The three fits are in the order of leaf_sens_fits
-# (main, shape terms by recovery, shared shape terms).
+# Values quoted in the text below, by the fit names of leaf_sens_fits
 .ci_excl0 <- function(x) stats::quantile(x, .975) < 0 || stats::quantile(x, .025) > 0
-# Largest R-hat of the shared-shape fit, and the R-hat of its two thermal-limit contrasts
-# across chains (tls() returns draws in chain order)
-leaf_sens_rhat_fit <- diagnose_tdt_fit(wf_leaf_shape_one)$rhat_max
-.nc <- brms::nchains(get_brmsfit(wf_leaf_shape_one))
-leaf_sens_rhat_con <- max(sapply(leaf_sens_con[[3]][c("CTmax", "z")], function(x) {
-  stopifnot("contrast draws do not split into chains" = length(x) %% .nc == 0)
-  posterior::rhat(matrix(x, ncol = .nc))
-}))
-.behind <- leaf_sens_cmp[leaf_sens_cmp$model != "Main model", ]
-# The text says light lowered retained function in every fit, that only the shared-shape
-# CTmax contrast excludes zero, that the main model predicts clearly better than both
-# simpler fits, and that the shared-shape fit misses R-hat 1.01 while its contrasts do not
+.main <- "Main model"
+.two  <- "low and up fixed at 0 and 1 (2PL)"
+.no_slopes <- c("low, up and k by recovery only", "low, up and k shared (~ 1)")
+# The main model's fitted asymptotes at the mean assay temperature, in each treatment
+leaf_main_pars <- tdt_parameter_table(wf_leaf, by = "recovery")
+leaf_main_low  <- leaf_main_pars$median[grepl("^low", leaf_main_pars$parameter)]
+leaf_main_up   <- leaf_main_pars$median[grepl("^up", leaf_main_pars$parameter)]
+.leaf_rng <- function(x) { r <- sprintf("%.2f", range(x)); if (r[1] == r[2]) r[1] else paste(r, collapse = "–") }
+leaf_main_asym <- c(low = .leaf_rng(leaf_main_low), up = .leaf_rng(leaf_main_up))
+# The text says light lowered retained function in every fit; only the shared-shape
+# CTmax contrast excludes zero; the 2PL predicts best and the two fits without
+# temperature slopes worst; the main model's asymptotes are close to 0 and 1; and the
+# 2PL agrees with the main model (CTmax and z lower under light, both intervals
+# including zero), with its CTmax interval only just including zero
 stopifnot(
   "retained function no longer lower under light in every fit" =
     all(sapply(leaf_sens_con, function(x) stats::quantile(x$fn, .975) < 0)),
   "CTmax contrasts no longer exclude zero for the shared-shape fit only" =
-    identical(unname(sapply(leaf_sens_con, function(x) .ci_excl0(x$CTmax))), c(FALSE, FALSE, TRUE)),
-  "main model no longer clearly best" = leaf_sens_cmp$model[1] == "Main model" &&
-    all(-.behind$elpd_diff > 4 & -.behind$elpd_diff > 2 * .behind$se_diff),
-  "shared-shape fit now meets R-hat 1.01" = leaf_sens_rhat_fit >= 1.01,
-  "shared-shape contrasts no longer converged" = leaf_sens_rhat_con < 1.01)
+    identical(names(which(sapply(leaf_sens_con, function(x) .ci_excl0(x$CTmax)))), "low, up and k shared (~ 1)"),
+  "the 2PL no longer predicts best" = leaf_sens_cmp$model[1] == .two,
+  "the two fits without temperature slopes no longer predict worst" =
+    setequal(utils::tail(leaf_sens_cmp$model, 2), .no_slopes),
+  "the main model's asymptotes are no longer close to 0 and 1" =
+    all(leaf_main_low < 0.05) && all(leaf_main_up > 0.95),
+  "the 2PL and the main model no longer agree on CTmax and z" =
+    all(sapply(leaf_sens_con[c(.main, .two)], function(x) stats::median(x$CTmax) < 0 &&
+                 stats::median(x$z) < 0 && !.ci_excl0(x$CTmax) && !.ci_excl0(x$z))),
+  "the 2PL's CTmax interval no longer only just includes zero" =
+    stats::quantile(leaf_sens_con[[.two]]$CTmax, .975) < 0.1)
 ```
 
-Light lowered retained function in all three fits (@tbl-leaf-sensitivity). The $CT_{max_{1hr}}$ contrast excluded zero only when the shape terms were shared.  The main model predicted better than both simpler fits. Whether light lowers $CT_{max_{1hr}}$ therefore depends on how the shape is modelled, and under the best-supported model light does not clearly do so.
+Light lowered retained function in all four fits (@tbl-leaf-sensitivity). The $CT_{max_{1hr}}$ contrast excluded zero only when the shape terms were shared. The 2PL predicted best, and the two fits without temperature slopes predicted worst. Whether light lowers $CT_{max_{1hr}}$ therefore depends on how the shape is modelled. We report the main model rather than the 2PL because it estimates the asymptotes instead of assuming them, so its intervals include that uncertainty, and it placed them close to 0 and 1 anyway (`r leaf_main_asym[["low"]]` and `r leaf_main_asym[["up"]]` at the mean assay temperature). The 2PL leads to the same conclusions, although its $CT_{max_{1hr}}$ interval only just includes zero.
 
 ## Retained PSII function curves with observed overlay {#sec-leaf-survival-curves}
 
@@ -4660,14 +4671,8 @@ wf_dros_M_2pl <- fit_4pl(std_mort_M, fix_asymptotes = TRUE,
                          control = list(adapt_delta = 0.99, max_treedepth = 12),
                          file = file.path(models_dir, "fit_dsuzukii_mortality_4pl_M_fixed01"))
 
-wf_leaf_2pl <- fit_4pl(leaf_std,
-                       ctmax  = ~ 0 + recovery + (1 | plant) + (1 | run) + (1 | half_array),
-                       z      = ~ 0 + recovery,
-                       family = brms::Beta(link = "identity"), fix_asymptotes = TRUE,
-                       t_ref  = 60, iter = 10000, warmup = 5000, seed = 123,
-                       control = list(adapt_delta = 0.999, max_treedepth = 15),
-                       file_refit = "on_change",
-                       file = file.path(models_dir, "fit_leaf_recovery_4pl_cens_run_array_fixed01"))
+# The snow gum 2PL (wf_leaf_2pl) is fitted with the other snow gum sensitivity fits,
+# in "Sensitivity of the light contrasts" (Section 8)
 ```
 
 ```{r}
@@ -4739,7 +4744,7 @@ stopifnot(
     sum(leaf_asym_pw) > 2 * sqrt(length(leaf_asym_pw) * stats::var(leaf_asym_pw)))
 ```
 
-Fixing the asymptotes lowered the expected log predictive density for the cereal aphids, by `r asym_gap[["Cereal aphids"]]`, and for female and male vinegar flies, by `r asym_gap[["Vinegar fly, females"]]` and `r asym_gap[["Vinegar fly, males"]]` (@tbl-asym-compare). Estimating the asymptotes is clearly better supported for both fly sexes. It is also favoured for the cereal aphids, but by less than twice its SE, so not clearly. For the zebrafish, the two models predict about equally well (@sec-curve-comparison). With tank effects in the model, the fitted asymptotes are close to 0 and 1 (lower asymptote `r sprintf("%.2f", zf_low)` under normoxia, upper asymptote `r sprintf("%.2f", zf_up)`), so fixing them costs nothing. Under the 2PL, `r asym_k` zebrafish observations have Pareto k > 0.7. Of these, `r asym_k_ctrl` are `r zf_temps[1]` °C controls in which every larva survived, whose likelihood barely changes across posterior draws, so they do not make the comparison unreliable. The other `r asym_k - asym_k_ctrl` are exposures at higher temperatures. Under the 4PL, `r asym_k4[["Zebrafish"]]` zebrafish observations and `r asym_k4[["Vinegar fly, males"]]` male vinegar-fly observation`r if (asym_k4[["Vinegar fly, males"]] != 1) "s" else ""` have Pareto k > 0.7`r if (sum(asym_k4[setdiff(names(asym_k4), c("Zebrafish", "Vinegar fly, males"))]) == 0) ", and the other 4PLs have none" else ""`. For the snow gum, fixing the asymptotes raised the expected log predictive density, by `r leaf_asym_loo`, so the 2PL is better supported in this particular dataset.
+Fixing the asymptotes lowered the expected log predictive density for the cereal aphids, by `r asym_gap[["Cereal aphids"]]`, and for female and male vinegar flies, by `r asym_gap[["Vinegar fly, females"]]` and `r asym_gap[["Vinegar fly, males"]]` (@tbl-asym-compare). Estimating the asymptotes is clearly better supported for both fly sexes. It is also favoured for the cereal aphids, but by less than twice its SE, so not clearly. For the zebrafish, the two models predict about equally well (@sec-curve-comparison). With tank effects in the model, the fitted asymptotes are close to 0 and 1 (lower asymptote `r sprintf("%.2f", zf_low)` under normoxia, upper asymptote `r sprintf("%.2f", zf_up)`), so fixing them costs nothing. Under the 2PL, `r asym_k` zebrafish observations have Pareto k > 0.7. Of these, `r asym_k_ctrl` are `r zf_temps[1]` °C controls in which every larva survived, whose likelihood barely changes across posterior draws, so they do not make the comparison unreliable. The other `r asym_k - asym_k_ctrl` are exposures at higher temperatures. Under the 4PL, `r asym_k4[["Zebrafish"]]` zebrafish observations and `r asym_k4[["Vinegar fly, males"]]` male vinegar-fly observation`r if (asym_k4[["Vinegar fly, males"]] != 1) "s" else ""` have Pareto k > 0.7`r if (sum(asym_k4[setdiff(names(asym_k4), c("Zebrafish", "Vinegar fly, males"))]) == 0) ", and the other 4PLs have none" else ""`. For the snow gum, fixing the asymptotes raised the expected log predictive density, by `r leaf_asym_loo`, so the 2PL is better supported in this particular dataset, although it leads to the same conclusions as the main model (@sec-leaf-sensitivity).
 
 
 # **Prior sensitivity** {#sec-prior-sensitivity}
