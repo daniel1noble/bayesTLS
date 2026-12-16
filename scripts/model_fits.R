@@ -23,7 +23,7 @@ MODEL_FITS <- c(
   paste0("zf_oxygen_tank", c("_prior_sdweak", "_prior_sdstrong")),   # tank SD prior halved/doubled
   # 2PL refits with both asymptotes fixed at 0 and 1 (supplement 2PL comparison)
   paste0(c("zf_oxygen_tank", "aphid_species", "fit_dsuzukii_mortality_4pl_F",
-           "fit_dsuzukii_mortality_4pl_M"), "_fixed01"),
+           "fit_dsuzukii_mortality_4pl_M", "fit_leaf_recovery_4pl_cens_run_array"), "_fixed01"),
   # sublethal fly 4PLs behind manuscript Figure 6 (supplement Section 10)
   "fit_dsuzukii_coma_4pl_temp", "fit_dsuzukii_coma_4pl_tempsex",
   "fit_dsuzukii_fertility_4pl", "fit_dsuzukii_fertility_4pl_temp", "fit_dsuzukii_fertility_4pl_tempsex",
