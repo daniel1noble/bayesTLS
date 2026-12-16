@@ -16,6 +16,8 @@ link-citations: true
 
 How do I read the HI equation in `ms.qmd:168` (`@eq-hi`)?
 
+**Update 17 Dec 2026.** The manuscript's equation (now Equation 10) writes the reference time explicitly, $HI(t) = \frac{100}{t_\text{ref}}\int_0^t 10^{(T(i) - CT_{max_{1hr}})/z}\,di$, so that its units are clear. Units, time steps in minutes, and how Rezende's calculation compares are worked through in @sec-units-dec17. The rest of this note dates from May 2026 and uses the earlier form, which is the same equation with $t_\text{ref} = 1$ h.
+
 $$
 HI(t) \;=\; 100 \int_0^t 10^{\,(T(i) - CT_{max_{1\text{hr}}})/z} \, di
 $$
@@ -103,6 +105,130 @@ This is the asymmetric, intensity-dominated structure that makes $CT_{max}$ poin
 - $CT_{max_{1\text{hr}}}$ sets the calibration point — the temperature at which the meter ticks at exactly "1 dose per hour."
 
 Under the joint Bayesian 4PL, $z$ and $CT_{max_{1\text{hr}}}$ are obtained per posterior draw, so $HI(t)$ inherits the full posterior uncertainty: every prediction is a posterior distribution, not a point estimate.
+
+## Units, time steps and Rezende's method (17 Dec 2026) {#sec-units-dec17}
+
+```{r hi-setup}
+#| include: false
+z  <- 3                                  # thermal sensitivity (°C)
+ct <- 32                                 # CTmax_1hr (°C)
+rate <- function(T) 10^((T - ct) / z)    # hours at CTmax_1hr per hour at T (no units)
+temps <- c(26, 29, 27, 30)
+# Example 1: one hour at each temperature
+hi1 <- 100 / 1 * sum(rate(temps) * 1)
+ex1 <- data.frame(Hour = 1:4, `T (°C)` = temps, `(T − 32)/3` = sprintf("%.3f", (temps - ct) / z),
+                  `Rate per hour` = sprintf("%.4f", rate(temps)), `HI added (%)` = sprintf("%.2f", 100 * rate(temps)),
+                  `Running HI (%)` = sprintf("%.2f", cumsum(100 * rate(temps))), check.names = FALSE)
+# Example 2: the same trace in minutes (t_ref = 60 min)
+hi2 <- 100 / 60 * sum(rate(temps) * 60)
+hi_wrong <- 100 * sum(rate(temps) * 60)  # minutes put into the hourly form without t_ref
+t50_min <- 60 * 10^((ct - temps) / z)    # t50 at each temperature, in minutes
+# Example 3: eight 30-minute steps, the four temperatures twice
+temps8 <- rep(temps, 2)
+inc8 <- 100 * rate(temps8) * 0.5
+ex3 <- data.frame(Step = 1:8, `T (°C)` = temps8, `HI added (%)` = sprintf("%.2f", inc8),
+                  `Running HI (%)` = sprintf("%.2f", cumsum(inc8)), check.names = FALSE)
+hi3 <- sum(inc8)
+# Example 4: one reading per minute
+three_min <- 100 / 60 * rate(c(26, 29, 30))
+ramp_T  <- function(h) 26 + h                       # 26 to 30 °C over 4 h, 1 °C per hour
+ramp_minute <- 100 / 60 * sum(rate(ramp_T((0:239) / 60)))
+ramp_exact  <- 100 * (z / log(10)) * (rate(30) - rate(26))
+ramp_hourly <- 100 * sum(rate(ramp_T(0:3)))
+# T_crit, time points, and Rezende's 1-minute CTmax
+hi_tcrit <- 100 * sum(rate(temps[temps > 27.5]))
+hi_4pts  <- 100 * sum(rate(temps[1:3]))             # four readings at 0, 1, 2, 3 h cover three hours
+ct_1min  <- ct + z * log10(60)
+hi_rez   <- 100 / 1 * sum(10^((temps - ct_1min) / z) * 60)   # minutes, with the 1-minute CTmax
+tau1     <- hi1 / 100                               # effective exposure time, hours at 32 °C
+stopifnot(abs(hi1 - hi2) < 1e-12, abs(hi1 - hi3) < 1e-12, abs(hi1 - hi_rez) < 1e-9)
+```
+
+### Symbols
+
+| Symbol | Meaning | Units | Value in the examples |
+|:--|:--|:--|:--|
+| $T(i)$ | temperature at time $i$ | °C | 26–30 °C |
+| $i$, $t$ | time since the start of the trace; $t$ is the time at which $HI$ is read | same unit as $t_\text{ref}$ | 0–4 h |
+| $t_\text{ref}$ | the exposure time at which $CT_{max}$ is defined (a time, not a temperature) | same unit as $i$ | 1 h = 60 min |
+| $CT_{max_{1hr}}$ | temperature at which 50% reach the endpoint after $t_\text{ref}$ = 1 h | °C | 32 °C |
+| $z$ | warming that cuts tolerance time tenfold | °C | 3 °C |
+| $\Delta t_j$ | length of time step $j$ | same unit as $t_\text{ref}$ | 1 h, 30 min or 1 min |
+| $\tau_{\text{eff}}(t)$ | effective exposure time, the time at $CT_{max_{1hr}}$ doing the same damage | same unit as $t_\text{ref}$ | `r sprintf("%.3f", tau1)` h |
+| $HI(t)$ | heat injury, as a percentage of one $t_{50}$ dose | % (no units) | `r sprintf("%.1f", hi1)`% |
+| $T_{crit}$ | temperature below which no injury accrues | °C | not applied unless stated |
+
+### Units
+
+$$
+HI(t) \;=\; \frac{100}{t_\text{ref}} \int_0^t 10^{\,(T(i) - CT_{max_{1hr}})/z}\,di ,
+\qquad
+\tau_{\text{eff}}(t) \;=\; \int_0^t 10^{\,(T(i) - CT_{max_{1hr}})/z}\,di \;=\; t_\text{ref}\,\frac{HI(t)}{100}
+$$
+
+- $10^{(T(i) - CT_{max_{1hr}})/z}$ has no units. It says how many hours at $CT_{max_{1hr}}$ one hour at $T(i)$ is worth.
+- Integrating it over $di$ gives $\tau_{\text{eff}}$, in the unit of $i$.
+- Dividing by $t_\text{ref}$ cancels that unit, so $HI$ is a percentage of one $t_{50}$ dose. $HI = 100\%$ is one full dose, which puts survival at the curve's midpoint. $HI$ can exceed 100%.
+- $i$ and $t_\text{ref}$ must be in the same unit. Hours with $t_\text{ref} = 1$ h and minutes with $t_\text{ref} = 60$ min give the same $HI$.
+
+### Example 1. One hour at each of 26, 29, 27 and 30 °C
+
+With $z$ = `r z` °C and $CT_{max_{1hr}}$ = `r ct` °C, each hour adds $100 \times 10^{(T - 32)/3}$ percent.
+
+```{r tbl-ex1}
+#| echo: false
+knitr::kable(ex1, align = "r")
+```
+
+$HI$ = `r sprintf("%.1f", hi1)`%. One row worked out: at 30 °C, $(30 - 32)/3 = -0.667$, $10^{-0.667} = 0.2154$, so one hour adds 21.54%. The 30 °C hour gives almost two-thirds of the total. The total equals $\tau_{\text{eff}}$ = `r sprintf("%.3f", tau1)` h, about `r round(60 * tau1)` minutes at 32 °C.
+
+### Example 2. The same trace in minutes
+
+Each hour is now 60 minutes and $t_\text{ref}$ = 60 min, so the units cancel and $HI$ = `r sprintf("%.1f", hi2)`% again. Through $t_{50}$, the same sum reads $HI = 100 \sum \Delta t_j / t_{50}(T_j)$, with $t_{50}$ = `r paste(format(round(t50_min), big.mark = ","), collapse = ", ")` min at 26, 29, 27 and 30 °C. Putting minutes into the old form without $t_\text{ref}$ gives `r format(round(hi_wrong), big.mark = ",")`%, 60 times too much.
+
+### Example 3. Eight 30-minute steps (the four temperatures twice)
+
+```{r tbl-ex3}
+#| echo: false
+knitr::kable(ex3, align = "r")
+```
+
+$HI$ = `r sprintf("%.1f", hi3)`%, the same as Example 1. Each temperature still totals one hour, and without repair $HI$ depends only on the time spent at each temperature, not on the order or the step length. The order matters only with repair. With a $T_{crit}$ inside the range of the trace, steps below it add nothing; with $T_{crit}$ = 27.5 °C, $HI$ = `r sprintf("%.1f", hi_tcrit)`%.
+
+### Example 4. One reading per minute
+
+Each reading adds $100/60 \times 10^{(T - 32)/3}$ percent. Three readings at 26, 29 and 30 °C add `r paste(sprintf("%.4f", three_min), collapse = "%, ")`%, `r sprintf("%.2f", sum(three_min))`% in all. Finer steps follow Equation 10 more closely. For a steady ramp from 26 to 30 °C over 4 h, one reading per minute gives `r sprintf("%.2f", ramp_minute)`% against the exact integral `r sprintf("%.2f", ramp_exact)`%. One reading per hour gives `r sprintf("%.2f", ramp_hourly)`%, because the start of each rising hour is its coolest point.
+
+### In `bayesTLS`
+
+`predict_heat_injury(object, trace, trace_unit = "minutes")` reads a trace whose `time` column is in minutes; the default is `"hours"`. Each interval takes the temperature at its start, so the last point's temperature is not used. Four readings at 0, 1, 2 and 3 h cover three hours and give `r sprintf("%.2f", hi_4pts)`%; a fifth point at 4 h is needed for all four.
+
+### Rezende's calculation
+
+`dynamic.landscape()` in Rezende et al. [-@rezende_drosophila_mortality_2020] (code in `inst/extdata/rezende_2020/`) works with survival. Each minute it finds the time at the current temperature that gives the current survival, adds one minute, and reads off the new survival. When the survival curve keeps its shape and only shifts with temperature, this is the same as summing $\Delta t_j\,10^{(T_j - T_\text{ref})/z}$ and reading survival off the curve at that equivalent time, i.e. Equation 11. On the same empirical curve, `predict_heat_injury()` reproduces Bullard et al.'s version of his code to about $10^{-11}$ percentage points of survival over 2,717 minute steps (`notes/package_design/varying_shape_method/R/check_published_code.R`).
+
+| | Rezende 2020 code | `bayesTLS` |
+|:--|:--|:--|
+| Output | survival only | $HI$ (%) and survival |
+| Time step | fixed at 1 minute | any step lengths |
+| Reference | mean assay temperature; $CT_{max}$ at **1 minute** | $CT_{max_{1hr}}$ |
+| Survival curve | empirical curve, 100% to 0% | fitted 4PL with asymptotes |
+| $T_{crit}$, repair | neither | threshold, optional repair |
+| Uncertainty | none (two-stage regression) | posterior draws |
+
+His $CT_{max}$ is where the regression of $\log_{10}$(minutes) on temperature reaches zero, i.e. a 1-minute $CT_{max}$ = $CT_{max_{1hr}} + z\log_{10}60$ (`r sprintf("%.2f", ct_1min)` °C here). Used with time in minutes, it gives the same `r sprintf("%.1f", hi_rez)`%; used in the hourly form, it gives 60 times too much.
+
+### Implications for the manuscript
+
+Equation 10 now reads $HI(t) = \frac{100}{t_\text{ref}}\int_0^t \ldots\,di$ and Equation 11 ends $= t_\text{ref}\,HI(t)/100$. The text after Equation 10 says that $i$ and $t_\text{ref}$ must share a unit and that $HI$ is a percentage of one $t_{50}$ dose (edited 17 Dec 2026, at Daniel's request).
+
+### Code for these examples
+
+```{r hi-code}
+#| ref.label: hi-setup
+#| echo: true
+#| eval: false
+```
 
 ## Verification status
 

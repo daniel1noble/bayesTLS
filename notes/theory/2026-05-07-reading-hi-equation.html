@@ -21,7 +21,62 @@ ul.task-list li input[type="checkbox"] {
 width: 0.8em;
 margin: 0 0.8em 0.2em -1em;  vertical-align: middle;
 }
-</style>
+
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+}
+pre.numberSource { margin-left: 3em; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+
+div.csl-bib-body { }
+div.csl-entry {
+clear: both;
+margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+margin-left:2em;
+text-indent:-2em;
+}
+div.csl-left-margin {
+min-width:2em;
+float:left;
+}
+div.csl-right-inline {
+margin-left:2em;
+padding-left:1em;
+}
+div.csl-indent {
+margin-left: 2em;
+}</style>
 
 
 <script>/*!
@@ -2290,6 +2345,7 @@ window.Quarto = {
   <li><a href="#sanity-checks-the-equation-must-satisfy-these-by-design" id="toc-sanity-checks-the-equation-must-satisfy-these-by-design" class="nav-link" data-scroll-target="#sanity-checks-the-equation-must-satisfy-these-by-design">Sanity checks (the equation must satisfy these by design)</a></li>
   <li><a href="#worked-diurnal-example" id="toc-worked-diurnal-example" class="nav-link" data-scroll-target="#worked-diurnal-example">Worked diurnal example</a></li>
   <li><a href="#big-picture-intuition" id="toc-big-picture-intuition" class="nav-link" data-scroll-target="#big-picture-intuition">Big-picture intuition</a></li>
+  <li><a href="#sec-units-dec17" id="toc-sec-units-dec17" class="nav-link" data-scroll-target="#sec-units-dec17">Units, time steps and Rezende’s method (17 Dec 2026)</a></li>
   <li><a href="#verification-status" id="toc-verification-status" class="nav-link" data-scroll-target="#verification-status">Verification status</a></li>
   </ul>
 </nav>
@@ -2330,6 +2386,7 @@ window.Quarto = {
 <section id="question" class="level2">
 <h2 class="anchored" data-anchor-id="question">Question</h2>
 <p>How do I read the HI equation in <code>ms.qmd:168</code> (<code>@eq-hi</code>)?</p>
+<p><strong>Update 17 Dec 2026.</strong> The manuscript’s equation (now Equation 10) writes the reference time explicitly, <span class="math inline">\(HI(t) = \frac{100}{t_\text{ref}}\int_0^t 10^{(T(i) - CT_{max_{1hr}})/z}\,di\)</span>, so that its units are clear. Units, time steps in minutes, and how Rezende’s calculation compares are worked through in <a href="#sec-units-dec17" class="quarto-xref">Section 7</a>. The rest of this note dates from May 2026 and uses the earlier form, which is the same equation with <span class="math inline">\(t_\text{ref} = 1\)</span> h.</p>
 <p><span class="math display">\[
 HI(t) \;=\; 100 \int_0^t 10^{\,(T(i) - CT_{max_{1\text{hr}}})/z} \, di
 \]</span></p>
@@ -2495,12 +2552,354 @@ HI(t) \;=\; 100 \int_0^t 10^{\,(T(i) - CT_{max_{1\text{hr}}})/z} \, di
 </ul>
 <p>Under the joint Bayesian 4PL, <span class="math inline">\(z\)</span> and <span class="math inline">\(CT_{max_{1\text{hr}}}\)</span> are obtained per posterior draw, so <span class="math inline">\(HI(t)\)</span> inherits the full posterior uncertainty: every prediction is a posterior distribution, not a point estimate.</p>
 </section>
+<section id="sec-units-dec17" class="level2">
+<h2 class="anchored" data-anchor-id="sec-units-dec17">Units, time steps and Rezende’s method (17 Dec 2026)</h2>
+<section id="symbols" class="level3">
+<h3 class="anchored" data-anchor-id="symbols">Symbols</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Symbol</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Units</th>
+<th style="text-align: left;">Value in the examples</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\(T(i)\)</span></td>
+<td style="text-align: left;">temperature at time <span class="math inline">\(i\)</span></td>
+<td style="text-align: left;">°C</td>
+<td style="text-align: left;">26–30 °C</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">\(i\)</span>, <span class="math inline">\(t\)</span></td>
+<td style="text-align: left;">time since the start of the trace; <span class="math inline">\(t\)</span> is the time at which <span class="math inline">\(HI\)</span> is read</td>
+<td style="text-align: left;">same unit as <span class="math inline">\(t_\text{ref}\)</span></td>
+<td style="text-align: left;">0–4 h</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\(t_\text{ref}\)</span></td>
+<td style="text-align: left;">the exposure time at which <span class="math inline">\(CT_{max}\)</span> is defined (a time, not a temperature)</td>
+<td style="text-align: left;">same unit as <span class="math inline">\(i\)</span></td>
+<td style="text-align: left;">1 h = 60 min</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">\(CT_{max_{1hr}}\)</span></td>
+<td style="text-align: left;">temperature at which 50% reach the endpoint after <span class="math inline">\(t_\text{ref}\)</span> = 1 h</td>
+<td style="text-align: left;">°C</td>
+<td style="text-align: left;">32 °C</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\(z\)</span></td>
+<td style="text-align: left;">warming that cuts tolerance time tenfold</td>
+<td style="text-align: left;">°C</td>
+<td style="text-align: left;">3 °C</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">\(\Delta t_j\)</span></td>
+<td style="text-align: left;">length of time step <span class="math inline">\(j\)</span></td>
+<td style="text-align: left;">same unit as <span class="math inline">\(t_\text{ref}\)</span></td>
+<td style="text-align: left;">1 h, 30 min or 1 min</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\(\tau_{\text{eff}}(t)\)</span></td>
+<td style="text-align: left;">effective exposure time, the time at <span class="math inline">\(CT_{max_{1hr}}\)</span> doing the same damage</td>
+<td style="text-align: left;">same unit as <span class="math inline">\(t_\text{ref}\)</span></td>
+<td style="text-align: left;">0.347 h</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">\(HI(t)\)</span></td>
+<td style="text-align: left;">heat injury, as a percentage of one <span class="math inline">\(t_{50}\)</span> dose</td>
+<td style="text-align: left;">% (no units)</td>
+<td style="text-align: left;">34.7%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\(T_{crit}\)</span></td>
+<td style="text-align: left;">temperature below which no injury accrues</td>
+<td style="text-align: left;">°C</td>
+<td style="text-align: left;">not applied unless stated</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="units" class="level3">
+<h3 class="anchored" data-anchor-id="units">Units</h3>
+<p><span class="math display">\[
+HI(t) \;=\; \frac{100}{t_\text{ref}} \int_0^t 10^{\,(T(i) - CT_{max_{1hr}})/z}\,di ,
+\qquad
+\tau_{\text{eff}}(t) \;=\; \int_0^t 10^{\,(T(i) - CT_{max_{1hr}})/z}\,di \;=\; t_\text{ref}\,\frac{HI(t)}{100}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(10^{(T(i) - CT_{max_{1hr}})/z}\)</span> has no units. It says how many hours at <span class="math inline">\(CT_{max_{1hr}}\)</span> one hour at <span class="math inline">\(T(i)\)</span> is worth.</li>
+<li>Integrating it over <span class="math inline">\(di\)</span> gives <span class="math inline">\(\tau_{\text{eff}}\)</span>, in the unit of <span class="math inline">\(i\)</span>.</li>
+<li>Dividing by <span class="math inline">\(t_\text{ref}\)</span> cancels that unit, so <span class="math inline">\(HI\)</span> is a percentage of one <span class="math inline">\(t_{50}\)</span> dose. <span class="math inline">\(HI = 100\%\)</span> is one full dose, which puts survival at the curve’s midpoint. <span class="math inline">\(HI\)</span> can exceed 100%.</li>
+<li><span class="math inline">\(i\)</span> and <span class="math inline">\(t_\text{ref}\)</span> must be in the same unit. Hours with <span class="math inline">\(t_\text{ref} = 1\)</span> h and minutes with <span class="math inline">\(t_\text{ref} = 60\)</span> min give the same <span class="math inline">\(HI\)</span>.</li>
+</ul>
+</section>
+<section id="example-1.-one-hour-at-each-of-26-29-27-and-30-c" class="level3">
+<h3 class="anchored" data-anchor-id="example-1.-one-hour-at-each-of-26-29-27-and-30-c">Example 1. One hour at each of 26, 29, 27 and 30 °C</h3>
+<p>With <span class="math inline">\(z\)</span> = 3 °C and <span class="math inline">\(CT_{max_{1hr}}\)</span> = 32 °C, each hour adds <span class="math inline">\(100 \times 10^{(T - 32)/3}\)</span> percent.</p>
+<div class="cell">
+<div id="tbl-ex1" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl quarto-uncaptioned" id="tbl-ex1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table 1
+</figcaption>
+<div aria-describedby="tbl-ex1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="do-not-create-environment caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: right;">Hour</th>
+<th style="text-align: right;">T (°C)</th>
+<th style="text-align: right;">(T − 32)/3</th>
+<th style="text-align: right;">Rate per hour</th>
+<th style="text-align: right;">HI added (%)</th>
+<th style="text-align: right;">Running HI (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">26</td>
+<td style="text-align: right;">-2.000</td>
+<td style="text-align: right;">0.0100</td>
+<td style="text-align: right;">1.00</td>
+<td style="text-align: right;">1.00</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">29</td>
+<td style="text-align: right;">-1.000</td>
+<td style="text-align: right;">0.1000</td>
+<td style="text-align: right;">10.00</td>
+<td style="text-align: right;">11.00</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">27</td>
+<td style="text-align: right;">-1.667</td>
+<td style="text-align: right;">0.0215</td>
+<td style="text-align: right;">2.15</td>
+<td style="text-align: right;">13.15</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">-0.667</td>
+<td style="text-align: right;">0.2154</td>
+<td style="text-align: right;">21.54</td>
+<td style="text-align: right;">34.70</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p><span class="math inline">\(HI\)</span> = 34.7%. One row worked out: at 30 °C, <span class="math inline">\((30 - 32)/3 = -0.667\)</span>, <span class="math inline">\(10^{-0.667} = 0.2154\)</span>, so one hour adds 21.54%. The 30 °C hour gives almost two-thirds of the total. The total equals <span class="math inline">\(\tau_{\text{eff}}\)</span> = 0.347 h, about 21 minutes at 32 °C.</p>
+</section>
+<section id="example-2.-the-same-trace-in-minutes" class="level3">
+<h3 class="anchored" data-anchor-id="example-2.-the-same-trace-in-minutes">Example 2. The same trace in minutes</h3>
+<p>Each hour is now 60 minutes and <span class="math inline">\(t_\text{ref}\)</span> = 60 min, so the units cancel and <span class="math inline">\(HI\)</span> = 34.7% again. Through <span class="math inline">\(t_{50}\)</span>, the same sum reads <span class="math inline">\(HI = 100 \sum \Delta t_j / t_{50}(T_j)\)</span>, with <span class="math inline">\(t_{50}\)</span> = 6,000, 600, 2,785, 278 min at 26, 29, 27 and 30 °C. Putting minutes into the old form without <span class="math inline">\(t_\text{ref}\)</span> gives 2,082%, 60 times too much.</p>
+</section>
+<section id="example-3.-eight-30-minute-steps-the-four-temperatures-twice" class="level3">
+<h3 class="anchored" data-anchor-id="example-3.-eight-30-minute-steps-the-four-temperatures-twice">Example 3. Eight 30-minute steps (the four temperatures twice)</h3>
+<div class="cell">
+<div id="tbl-ex3" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl quarto-uncaptioned" id="tbl-ex3-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table 2
+</figcaption>
+<div aria-describedby="tbl-ex3-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="do-not-create-environment caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: right;">Step</th>
+<th style="text-align: right;">T (°C)</th>
+<th style="text-align: right;">HI added (%)</th>
+<th style="text-align: right;">Running HI (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">26</td>
+<td style="text-align: right;">0.50</td>
+<td style="text-align: right;">0.50</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">29</td>
+<td style="text-align: right;">5.00</td>
+<td style="text-align: right;">5.50</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">27</td>
+<td style="text-align: right;">1.08</td>
+<td style="text-align: right;">6.58</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">10.77</td>
+<td style="text-align: right;">17.35</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">26</td>
+<td style="text-align: right;">0.50</td>
+<td style="text-align: right;">17.85</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">29</td>
+<td style="text-align: right;">5.00</td>
+<td style="text-align: right;">22.85</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">27</td>
+<td style="text-align: right;">1.08</td>
+<td style="text-align: right;">23.93</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">10.77</td>
+<td style="text-align: right;">34.70</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p><span class="math inline">\(HI\)</span> = 34.7%, the same as Example 1. Each temperature still totals one hour, and without repair <span class="math inline">\(HI\)</span> depends only on the time spent at each temperature, not on the order or the step length. The order matters only with repair. With a <span class="math inline">\(T_{crit}\)</span> inside the range of the trace, steps below it add nothing; with <span class="math inline">\(T_{crit}\)</span> = 27.5 °C, <span class="math inline">\(HI\)</span> = 31.5%.</p>
+</section>
+<section id="example-4.-one-reading-per-minute" class="level3">
+<h3 class="anchored" data-anchor-id="example-4.-one-reading-per-minute">Example 4. One reading per minute</h3>
+<p>Each reading adds <span class="math inline">\(100/60 \times 10^{(T - 32)/3}\)</span> percent. Three readings at 26, 29 and 30 °C add 0.0167%, 0.1667%, 0.3591%, 0.54% in all. Finer steps follow Equation 10 more closely. For a steady ramp from 26 to 30 °C over 4 h, one reading per minute gives 26.60% against the exact integral 26.77%. One reading per hour gives 17.80%, because the start of each rising hour is its coolest point.</p>
+</section>
+<section id="in-bayestls" class="level3">
+<h3 class="anchored" data-anchor-id="in-bayestls">In <code>bayesTLS</code></h3>
+<p><code>predict_heat_injury(object, trace, trace_unit = &quot;minutes&quot;)</code> reads a trace whose <code>time</code> column is in minutes; the default is <code>&quot;hours&quot;</code>. Each interval takes the temperature at its start, so the last point’s temperature is not used. Four readings at 0, 1, 2 and 3 h cover three hours and give 13.15%; a fifth point at 4 h is needed for all four.</p>
+</section>
+<section id="rezendes-calculation" class="level3">
+<h3 class="anchored" data-anchor-id="rezendes-calculation">Rezende’s calculation</h3>
+<p><code>dynamic.landscape()</code> in Rezende et al. <span class="citation" data-cites="rezende_drosophila_mortality_2020">(<a href="#ref-rezende_drosophila_mortality_2020" role="doc-biblioref">2020</a>)</span> (code in <code>inst/extdata/rezende_2020/</code>) works with survival. Each minute it finds the time at the current temperature that gives the current survival, adds one minute, and reads off the new survival. When the survival curve keeps its shape and only shifts with temperature, this is the same as summing <span class="math inline">\(\Delta t_j\,10^{(T_j - T_\text{ref})/z}\)</span> and reading survival off the curve at that equivalent time, i.e. Equation 11. On the same empirical curve, <code>predict_heat_injury()</code> reproduces Bullard et al.’s version of his code to about <span class="math inline">\(10^{-11}\)</span> percentage points of survival over 2,717 minute steps (<code>notes/package_design/varying_shape_method/R/check_published_code.R</code>).</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: left;">Rezende 2020 code</th>
+<th style="text-align: left;"><code>bayesTLS</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Output</td>
+<td style="text-align: left;">survival only</td>
+<td style="text-align: left;"><span class="math inline">\(HI\)</span> (%) and survival</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Time step</td>
+<td style="text-align: left;">fixed at 1 minute</td>
+<td style="text-align: left;">any step lengths</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Reference</td>
+<td style="text-align: left;">mean assay temperature; <span class="math inline">\(CT_{max}\)</span> at <strong>1 minute</strong></td>
+<td style="text-align: left;"><span class="math inline">\(CT_{max_{1hr}}\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Survival curve</td>
+<td style="text-align: left;">empirical curve, 100% to 0%</td>
+<td style="text-align: left;">fitted 4PL with asymptotes</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\(T_{crit}\)</span>, repair</td>
+<td style="text-align: left;">neither</td>
+<td style="text-align: left;">threshold, optional repair</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Uncertainty</td>
+<td style="text-align: left;">none (two-stage regression)</td>
+<td style="text-align: left;">posterior draws</td>
+</tr>
+</tbody>
+</table>
+<p>His <span class="math inline">\(CT_{max}\)</span> is where the regression of <span class="math inline">\(\log_{10}\)</span>(minutes) on temperature reaches zero, i.e. a 1-minute <span class="math inline">\(CT_{max}\)</span> = <span class="math inline">\(CT_{max_{1hr}} + z\log_{10}60\)</span> (37.33 °C here). Used with time in minutes, it gives the same 34.7%; used in the hourly form, it gives 60 times too much.</p>
+</section>
+<section id="implications-for-the-manuscript" class="level3">
+<h3 class="anchored" data-anchor-id="implications-for-the-manuscript">Implications for the manuscript</h3>
+<p>Equation 10 now reads <span class="math inline">\(HI(t) = \frac{100}{t_\text{ref}}\int_0^t \ldots\,di\)</span> and Equation 11 ends <span class="math inline">\(= t_\text{ref}\,HI(t)/100\)</span>. The text after Equation 10 says that <span class="math inline">\(i\)</span> and <span class="math inline">\(t_\text{ref}\)</span> must share a unit and that <span class="math inline">\(HI\)</span> is a percentage of one <span class="math inline">\(t_{50}\)</span> dose (edited 17 Dec 2026, at Daniel’s request).</p>
+</section>
+<section id="code-for-these-examples" class="level3">
+<h3 class="anchored" data-anchor-id="code-for-these-examples">Code for these examples</h3>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>z  <span class="ot">&lt;-</span> <span class="dv">3</span>                                  <span class="co"># thermal sensitivity (°C)</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>ct <span class="ot">&lt;-</span> <span class="dv">32</span>                                 <span class="co"># CTmax_1hr (°C)</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>rate <span class="ot">&lt;-</span> <span class="cf">function</span>(T) <span class="dv">10</span><span class="sc">^</span>((T <span class="sc">-</span> ct) <span class="sc">/</span> z)    <span class="co"># hours at CTmax_1hr per hour at T (no units)</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>temps <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">26</span>, <span class="dv">29</span>, <span class="dv">27</span>, <span class="dv">30</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Example 1: one hour at each temperature</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>hi1 <span class="ot">&lt;-</span> <span class="dv">100</span> <span class="sc">/</span> <span class="dv">1</span> <span class="sc">*</span> <span class="fu">sum</span>(<span class="fu">rate</span>(temps) <span class="sc">*</span> <span class="dv">1</span>)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>ex1 <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">Hour =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="st">`</span><span class="at">T (°C)</span><span class="st">`</span> <span class="ot">=</span> temps, <span class="st">`</span><span class="at">(T − 32)/3</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">sprintf</span>(<span class="st">&quot;%.3f&quot;</span>, (temps <span class="sc">-</span> ct) <span class="sc">/</span> z),</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>                  <span class="st">`</span><span class="at">Rate per hour</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">sprintf</span>(<span class="st">&quot;%.4f&quot;</span>, <span class="fu">rate</span>(temps)), <span class="st">`</span><span class="at">HI added (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">sprintf</span>(<span class="st">&quot;%.2f&quot;</span>, <span class="dv">100</span> <span class="sc">*</span> <span class="fu">rate</span>(temps)),</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>                  <span class="st">`</span><span class="at">Running HI (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">sprintf</span>(<span class="st">&quot;%.2f&quot;</span>, <span class="fu">cumsum</span>(<span class="dv">100</span> <span class="sc">*</span> <span class="fu">rate</span>(temps))), <span class="at">check.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Example 2: the same trace in minutes (t_ref = 60 min)</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>hi2 <span class="ot">&lt;-</span> <span class="dv">100</span> <span class="sc">/</span> <span class="dv">60</span> <span class="sc">*</span> <span class="fu">sum</span>(<span class="fu">rate</span>(temps) <span class="sc">*</span> <span class="dv">60</span>)</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>hi_wrong <span class="ot">&lt;-</span> <span class="dv">100</span> <span class="sc">*</span> <span class="fu">sum</span>(<span class="fu">rate</span>(temps) <span class="sc">*</span> <span class="dv">60</span>)  <span class="co"># minutes put into the hourly form without t_ref</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>t50_min <span class="ot">&lt;-</span> <span class="dv">60</span> <span class="sc">*</span> <span class="dv">10</span><span class="sc">^</span>((ct <span class="sc">-</span> temps) <span class="sc">/</span> z)    <span class="co"># t50 at each temperature, in minutes</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Example 3: eight 30-minute steps, the four temperatures twice</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>temps8 <span class="ot">&lt;-</span> <span class="fu">rep</span>(temps, <span class="dv">2</span>)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>inc8 <span class="ot">&lt;-</span> <span class="dv">100</span> <span class="sc">*</span> <span class="fu">rate</span>(temps8) <span class="sc">*</span> <span class="fl">0.5</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>ex3 <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">Step =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">8</span>, <span class="st">`</span><span class="at">T (°C)</span><span class="st">`</span> <span class="ot">=</span> temps8, <span class="st">`</span><span class="at">HI added (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">sprintf</span>(<span class="st">&quot;%.2f&quot;</span>, inc8),</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>                  <span class="st">`</span><span class="at">Running HI (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">sprintf</span>(<span class="st">&quot;%.2f&quot;</span>, <span class="fu">cumsum</span>(inc8)), <span class="at">check.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>hi3 <span class="ot">&lt;-</span> <span class="fu">sum</span>(inc8)</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="co"># Example 4: one reading per minute</span></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>three_min <span class="ot">&lt;-</span> <span class="dv">100</span> <span class="sc">/</span> <span class="dv">60</span> <span class="sc">*</span> <span class="fu">rate</span>(<span class="fu">c</span>(<span class="dv">26</span>, <span class="dv">29</span>, <span class="dv">30</span>))</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>ramp_T  <span class="ot">&lt;-</span> <span class="cf">function</span>(h) <span class="dv">26</span> <span class="sc">+</span> h                       <span class="co"># 26 to 30 °C over 4 h, 1 °C per hour</span></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>ramp_minute <span class="ot">&lt;-</span> <span class="dv">100</span> <span class="sc">/</span> <span class="dv">60</span> <span class="sc">*</span> <span class="fu">sum</span>(<span class="fu">rate</span>(<span class="fu">ramp_T</span>((<span class="dv">0</span><span class="sc">:</span><span class="dv">239</span>) <span class="sc">/</span> <span class="dv">60</span>)))</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>ramp_exact  <span class="ot">&lt;-</span> <span class="dv">100</span> <span class="sc">*</span> (z <span class="sc">/</span> <span class="fu">log</span>(<span class="dv">10</span>)) <span class="sc">*</span> (<span class="fu">rate</span>(<span class="dv">30</span>) <span class="sc">-</span> <span class="fu">rate</span>(<span class="dv">26</span>))</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>ramp_hourly <span class="ot">&lt;-</span> <span class="dv">100</span> <span class="sc">*</span> <span class="fu">sum</span>(<span class="fu">rate</span>(<span class="fu">ramp_T</span>(<span class="dv">0</span><span class="sc">:</span><span class="dv">3</span>)))</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a><span class="co"># T_crit, time points, and Rezende&#39;s 1-minute CTmax</span></span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>hi_tcrit <span class="ot">&lt;-</span> <span class="dv">100</span> <span class="sc">*</span> <span class="fu">sum</span>(<span class="fu">rate</span>(temps[temps <span class="sc">&gt;</span> <span class="fl">27.5</span>]))</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>hi_4pts  <span class="ot">&lt;-</span> <span class="dv">100</span> <span class="sc">*</span> <span class="fu">sum</span>(<span class="fu">rate</span>(temps[<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>]))             <span class="co"># four readings at 0, 1, 2, 3 h cover three hours</span></span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>ct_1min  <span class="ot">&lt;-</span> ct <span class="sc">+</span> z <span class="sc">*</span> <span class="fu">log10</span>(<span class="dv">60</span>)</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>hi_rez   <span class="ot">&lt;-</span> <span class="dv">100</span> <span class="sc">/</span> <span class="dv">1</span> <span class="sc">*</span> <span class="fu">sum</span>(<span class="dv">10</span><span class="sc">^</span>((temps <span class="sc">-</span> ct_1min) <span class="sc">/</span> z) <span class="sc">*</span> <span class="dv">60</span>)   <span class="co"># minutes, with the 1-minute CTmax</span></span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>tau1     <span class="ot">&lt;-</span> hi1 <span class="sc">/</span> <span class="dv">100</span>                               <span class="co"># effective exposure time, hours at 32 °C</span></span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">abs</span>(hi1 <span class="sc">-</span> hi2) <span class="sc">&lt;</span> <span class="fl">1e-12</span>, <span class="fu">abs</span>(hi1 <span class="sc">-</span> hi3) <span class="sc">&lt;</span> <span class="fl">1e-12</span>, <span class="fu">abs</span>(hi1 <span class="sc">-</span> hi_rez) <span class="sc">&lt;</span> <span class="fl">1e-9</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+</section>
 <section id="verification-status" class="level2">
 <h2 class="anchored" data-anchor-id="verification-status">Verification status</h2>
 <p>This note is built from the equation as it appears in <code>ms.qmd:168</code> (post-2026-05-07 simplification). All sanity checks are verifiable by direct substitution and consistent with the published treatments in <code>@jorgensen_unifying_2021</code>, <code>@orsted_suzukii_2024</code>, and <code>@li2023</code> — all of which describe the same integrand structure (rate <span class="math inline">\(\propto 10^{\text{slope}\,T + \text{intercept}}\)</span>, integrated over the exposure trajectory). The diurnal example uses round numbers chosen for clarity; replace with your actual fitted <span class="math inline">\(z\)</span> and <span class="math inline">\(CT_{max_{1\text{hr}}}\)</span> for any specific dataset.</p>
+
 </section>
 
-</main>
+<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">References</h2><div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list">
+<div id="ref-rezende_drosophila_mortality_2020" class="csl-entry" role="listitem">
+Rezende, E.L., Bozinovic, F., Szilágyi, A. &amp; Santos, M. (2020). <a href="https://doi.org/10.1126/science.aba9287">Predicting temperature mortality and selection in natural <span>Drosophila</span> populations</a>. <em>Science</em>, 369, 1242–1245.
+</div>
+</div></section></div></main>
 <!-- /main column -->
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
