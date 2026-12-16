@@ -10,7 +10,8 @@
 # parallel (four chains each, leaving cores free) take about a day:
 #   Rscript scripts/fit_snowgum_models.R wf_leaf wf_leaf_shape_rec wf_leaf_shape_one wf_leaf_plant
 #   Rscript scripts/fit_snowgum_models.R wf_leaf_ln wf_leaf_w1 wf_leaf_w2
-# The snow gum 2PL of the Section 11 asymptote comparison (added 16 Dec 2026):
+# The snow gum 2PL (both asymptotes fixed at 0 and 1; added 16 Dec 2026), used in the
+# Section 8 sensitivity table and the Section 11 asymptote comparison:
 #   Rscript scripts/fit_snowgum_models.R wf_leaf_2pl
 # Fits are written to output/models/ under the supplement's file names. Statements
 # in these chunks that need a fit this run does not make are skipped, with a note.
@@ -26,7 +27,7 @@ if (!length(wanted) || !all(wanted %in% fits_all)) {
   stop("Name one or more of: ", paste(fits_all, collapse = ", "), call. = FALSE)
 }
 chunks <- c("leaf-load", "leaf-fit", "leaf-fit-plant-only", "leaf-sensitivity-fits",
-            "leaf-curve-fits", "asym-fits")
+            "leaf-curve-fits")
 models_dir <- here::here("output", "models")
 
 # The code of a chunk, found by its label in the chunk header or a `#| label:` line
@@ -49,10 +50,6 @@ for (ch in chunks) {
   for (ex in parse(text = chunk_code(ch))) {
     is_fit <- is.call(ex) && identical(ex[[1]], as.name("<-")) && is.name(ex[[2]]) &&
       as.character(ex[[2]]) %in% fits_all
-    # asym-fits also holds the other case studies' 2PL fits: never run those here
-    is_other_fit <- is.call(ex) && identical(ex[[1]], as.name("<-")) && is.name(ex[[2]]) &&
-      grepl("^wf_", as.character(ex[[2]])) && !as.character(ex[[2]]) %in% fits_all
-    if (is_other_fit) next
     if (is_fit) {
       nm <- as.character(ex[[2]])
       if (!nm %in% wanted) next
