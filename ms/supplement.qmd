@@ -1769,7 +1769,7 @@ The manuscript examples use the following model specifications:
 
 - **Cereal aphids**: lethal survival counts were fit with a beta-binomial 4PL, placing species directly on $CT_{max_{1hr}}$ and $z$ (`ctmax = ~ 0 + species`, `z = ~ 0 + species`), with a temperature slope on the steepness and shared asymptotes (`k = ~ temp_c`, `up = ~ 1`, `low = ~ 1`). No random effects were included. We did not know which vials were exposed together, so we assumed they were independent. The fitted species-specific posterior was then projected under the unmodified Wuhan May-June 2016 air-temperature trace with `predict_heat_injury(by = "species")`.
 - **Zebrafish oxygen experiment**: We fit lethal survival counts with a beta-binomial 4PL and placed oxygen treatment directly on $CT_{max_{1hr}}$ and $z$ (`ctmax = ~ 0 + oxygen + (1 | gr(tank, by = oxygen))`, `z = ~ 0 + oxygen`). Larvae from several clutches shared each exposure tank, so we added a random intercept for tank on $CT_{max}$. Normoxic tanks varied more than hyperoxic tanks, so each oxygen level has its own tank standard deviation. We identified tanks from each exposure's temperature, oxygen level, duration and measured tank conditions, and we removed duplicate rows in the published data. We let the lower asymptote differ by oxygen but not temperature (`low = ~ 0 + oxygen`) and shared the upper asymptote and steepness (`up = ~ 1`, `k = ~ 1`). Hyperoxia had no benign-temperature control, so we report $z$ and $CT_{max}$ but not $T_{crit}$ (`lethal = FALSE`).
-- **Snow gum PSII**: retained photosystem-II function was fit as a continuous proportion with a Beta likelihood, with zero readings left-censored at 0.1 (`detection_limit = 0.1`). Recovery treatment was placed directly on $CT_{max_{1hr}}$ and $z$, with random intercepts on $CT_{max}$ for plant, heat run and array, the unit to which recovery was applied (`ctmax = ~ 0 + recovery + (1 | plant) + (1 | run) + (1 | array)`, `z = ~ 0 + recovery`). The asymptotes and steepness each have their own intercept and temperature slope for each recovery treatment. Because this endpoint is sublethal, we report $z$ and $CT_{max}$ but not $T_{crit}$.
+- **Snow gum PSII**: retained photosystem-II function was fit as a continuous proportion with a Beta likelihood, with zero readings left-censored at a final $F_v/F_m$ of 0.1 and readings at or above 0.99 right-censored (`detection_limit = list(lower = "lower_limit", upper = 0.99)`). Recovery treatment was placed directly on $CT_{max_{1hr}}$ and $z$, with random intercepts on $CT_{max}$ for plant, heat run and half-array, the unit to which recovery was applied (`ctmax = ~ 0 + recovery + (1 | plant) + (1 | run) + (1 | half_array)`, `z = ~ 0 + recovery`). The asymptotes and steepness each have their own intercept and temperature slope for each recovery treatment. Because this endpoint is sublethal, we report $z$ and $CT_{max}$ but not $T_{crit}$.
 - **Vinegar fly mortality**: mortality counts were fit with beta-binomial 4PLs. We fit separate sex-specific models for comparison with @orsted_suzukii_2024. To test sex differences, we fit one model for both sexes that places sex directly on $CT_{max_{4hr}}$ and $z$ (`ctmax = ~ 0 + sex`, `z = ~ 0 + sex`), with temperature slopes on the asymptotes and steepness (`low = ~ temp_c`, `up = ~ temp_c`, `k = ~ temp_c`). We also show the equivalent midpoint model, with sex and its temperature interaction on `mid` (`mid = ~ sex * temp_c`), which gives the same estimates (@tbl-dros-sex-compare). The separate-fit comparison with @orsted_suzukii_2024 uses the absolute LT50 threshold and a 4-hour reference exposure; the sex contrasts reported in the manuscript come from the direct-form model and use the same absolute threshold and 4-hour reference. The heat-injury forecasts use the relative threshold from the sex-specific lethal fits and the shaded Rennes microclimate trace from the @orsted_suzukii_2024 NicheMapR [@kearney2017] workflow. No random effects for batches were included. We did not know which temperature-by-duration groups were run together, so we assumed they were independent. @sec-dros-mort-temp checks this choice against models with a random intercept for assay temperature.
 - **Vinegar fly sublethal endpoints**: heat coma (the proportion of flies still awake after each exposure) and fertility (the proportion of surviving flies that produced any offspring) were fit with beta-binomial 4PLs that place sex directly on the thermal limit and $z$ (`ctmax = ~ 0 + sex`, `z = ~ 0 + sex`), with temperature effects on the asymptotes and steepness (`low = ~ temp_c`, `up = ~ temp_c`, `k = ~ temp_c`). Each includes a random intercept for assay temperature on the limit, shared by the sexes for heat coma (`(1 | temp_f)`, because an offset at one assay temperature would affect both sexes; LOO could not separate it from per-sex deviations, @sec-dros-coma-temp) and separate for each temperature × sex group for fertility (`(1 | temp_sex)`, preferred by LOO, @sec-dros-fertility). Both limits are read at the absolute 50% threshold after a 4-hour exposure. @sec-sublethal-dros also fits a censored log-time regression to heat coma and a hurdle model to productivity.
 
@@ -1807,7 +1807,7 @@ diag_txt <- function(d) {
           if (n_div == 1) "is" else "are", n_div, if (n_div == 1) "" else "s")
 }
 ```
-We also compare the zebrafish, cereal aphid and vinegar-fly mortality models with a simpler two-parameter log-logistic (2PL), in which both asymptotes are fixed at 0 and 1 (@sec-2pl-compare).
+We also compare the zebrafish, cereal aphid and vinegar-fly mortality models, and the snow gum model, with a simpler two-parameter log-logistic (2PL), in which both asymptotes are fixed at 0 and 1 (@sec-2pl-compare).
 
 # **Re-parameterisation of alternative dose-response models into TLS models** {#sec-alt-kernels}
 
@@ -2582,9 +2582,9 @@ The accumulated injury differs across species in line with their thermal limits.
 
 # **Case Study 3: Snow gum leaf PSII — light vs dark recovery** {#sec-leaves}
 
-@arnold_psii_2026 developed a thermal-load-sensitivity (TLS) protocol for photosystem II (PSII) and asked, among other things, whether the light environment a leaf experiences *after* heat exposure affects measured heat tolerance. Here we take the snow gum (*Eucalyptus pauciflora*) arm of their Experiment 1: excised leaf sections from six mature trees were heated across a grid of assay temperatures (30–56 °C) and exposure durations (5–120 min), then held either in **darkness** or under **90 min of moderate light** before $F_v/F_m$ was re-measured 16–24 h later. The response — retained PSII function, post-exposure $F_v/F_m$ divided by its pre-exposure value — is a **continuous proportion in $[0, 1]$ with no count denominator**, so the 4PL uses a **Beta** likelihood rather than the beta-binomial of the count case studies. 
+@arnold_psii_2026 developed a thermal-load-sensitivity (TLS) protocol for photosystem II (PSII) and asked, among other things, whether the light environment a leaf experiences *after* heat exposure affects measured heat tolerance. Here we take the snow gum (*Eucalyptus pauciflora*) arm of their Experiment 1. Briefly, excised leaf sections from six mature trees were heated across a grid of assay temperatures (30–56 °C) and exposure durations (5–120 min), then held either in **darkness** or under **90 min of moderate light** (about 700 µmol m⁻² s⁻¹, then darkness) before $F_v/F_m$ was re-measured 16–24 h later. The response — retained PSII function, post-exposure $F_v/F_m$ divided by its pre-exposure value — is a **continuous proportion in $[0, 1]$ with no count denominator**, so the 4PL uses a **Beta** likelihood rather than the beta-binomial of the count case studies. 
 
-We let both $CT_{max}$ and $z$ depend on the recovery condition inside one joint 4PL. @arnold_psii_2026 report that post-heat light *lowers* apparent heat tolerance while leaving thermal sensitivity broadly unchanged. Two features of the experiment shape the model: how the zero readings are treated, and the unit to which the light and dark treatments were applied.
+We let both $CT_{max}$ and $z$ depend on the recovery condition in our model. @arnold_psii_2026 report that post-heat light lowered all the thermal-load-sensitivity metrics they derived, including $z$ (which became less negative in their sign convention), with a significant light-by-duration interaction for every threshold. Two features of the experiment shape the model. One is how readings at the ends of the scale are treated, and the other is the unit to which the light and dark treatments were applied.
 
 ## Data and standardisation {#sec-leaf-data}
 
@@ -2594,43 +2594,53 @@ We let both $CT_{max}$ and $z$ depend on the recovery condition inside one joint
 #| code-fold: show
 
 # Bundled Arnold et al. (2026) snow gum PSII data (Experiment 1, light vs dark
-# recovery). Two raw rows with post/pre Fv/Fm marginally above 1 (measurement
-# noise) are already excluded upstream, leaving 394 rows.
+# recovery), 408 rows, with Fv/Fm extracted from the original images with fvfmR.
+# Five readings marginally above 1 (measurement noise) are capped at 1 in the
+# packaged data.
 data(snowgum_psii)
 
 # `proportion =` (not n_total/n_surv) flags a continuous response for the Beta
-# likelihood. `detection_limit = 0.1` treats each zero reading as "below 0.1"
-# (left-censored) instead of an exact value (see the next paragraph).
+# likelihood. `detection_limit` sets the limits of what can be measured (see the
+# next paragraph). A zero reading is left-censored at a final Fv/Fm of 0.1, which
+# is 0.1 / initial Fv/Fm on the proportion scale, so each row has its own limit.
+# Readings at or above 0.99 are right-censored.
 # `recovery` (Dark/Light) and `plant` (six trees) pass through as the moderator
 # and a random-effect grouping.
+snowgum_psii$lower_limit <- 0.1 / snowgum_psii$initial_fvfm
 leaf_std <- standardize_data(snowgum_psii, temp = "Temp", duration = "Time",
                              proportion = "fvfm_prop", duration_unit = "minutes",
-                             detection_limit = 0.1)
+                             detection_limit = list(lower = "lower_limit", upper = 0.99))
 
 # The experiment is a split plot. Each heat run (one temperature x duration on
-# one measurement day) heated a pair of arrays together; afterwards one array
-# recovered in the light and the other in the dark. Each array held one leaf
-# section from each of the six trees, so the recovery treatment was applied to
-# whole arrays: the array, not the leaf section, replicates the treatment.
-leaf_std$run   <- factor(paste(leaf_std$Temp, leaf_std$Time, leaf_std$meas_day, sep = "_"))
-leaf_std$array <- factor(paste(leaf_std$Temp, leaf_std$Time, leaf_std$recovery,
-                               leaf_std$meas_day, sep = "_"))
+# one measurement day) heated one array of leaf sections, which was cut in half
+# afterwards. One half recovered in the light and the other in the dark. Each
+# half held one leaf section from each of the six trees, so the recovery
+# treatment was applied to half-arrays. The half-array, not the leaf section,
+# replicates the treatment.
+leaf_std$run        <- factor(paste(leaf_std$Temp, leaf_std$Time, leaf_std$meas_day, sep = "_"))
+leaf_std$half_array <- factor(paste(leaf_std$Temp, leaf_std$Time, leaf_std$recovery,
+                                    leaf_std$meas_day, sep = "_"))
 str(leaf_std)
 ```
 
 ```{r leaf-zero-fraction}
 #| echo: false
-# Check how often the leaf PSII endpoint reads zero, and the smallest non-zero
-# readings (the instrument's effective floor).
+# How often the leaf PSII endpoint reads zero or 1, the readings above 1 before
+# capping, the range of the per-row lower limits, and the censored counts.
 leaf_n_zero    <- sum(snowgum_psii$fvfm_prop <= 0, na.rm = TRUE)
 leaf_n_obs     <- sum(!is.na(snowgum_psii$fvfm_prop))
 leaf_pct_zero  <- round(100 * leaf_n_zero / leaf_n_obs)
-leaf_min_final <- min(snowgum_psii$final_fvfm[snowgum_psii$final_fvfm > 0], na.rm = TRUE)
-leaf_min_prop  <- min(snowgum_psii$fvfm_prop[snowgum_psii$fvfm_prop > 0], na.rm = TRUE)
+leaf_n_one     <- sum(snowgum_psii$fvfm_prop == 1, na.rm = TRUE)
+leaf_ratio     <- snowgum_psii$final_fvfm / snowgum_psii$initial_fvfm   # before capping
+leaf_n_above1  <- sum(leaf_ratio > 1)
+leaf_max_ratio <- max(leaf_ratio)
+leaf_lim       <- range(snowgum_psii$lower_limit)
 leaf_n_cens    <- sum(leaf_std$censored == "left")
+leaf_n_right   <- sum(leaf_std$censored == "right")
+leaf_n_near1   <- sum(snowgum_psii$fvfm_prop >= 0.99 & snowgum_psii$fvfm_prop < 1)
 ```
 
-**Response model and zeros.** Unlike the count-based case studies, the leaf response is a continuous proportion with no denominator, so we use a Beta likelihood. The Beta density is undefined at exactly 0, but `r leaf_n_zero` of `r leaf_n_obs` observations (`r leaf_pct_zero`%) read zero, at the hottest and longest exposures. A zero here is a reading the fluorometer could not resolve rather than an exact zero: no post-exposure $F_v/F_m$ lies between 0 and `r leaf_min_final`, and the smallest non-zero retained proportion is `r round(leaf_min_prop, 2)`. We therefore treat each zero as **left-censored** at 0.1 (`detection_limit = 0.1`): it contributes the probability that retained function is below 0.1, not the density of an exact value, and the `r leaf_n_cens` censored readings enter through brms's `cens()` term, which `fit_4pl()` adds automatically. Replacing the zeros by an exact small value (0.001), as an earlier version of this analysis did, makes each zero demand a fitted value near 0.001 at its temperature and duration; a few isolated zeros at 44 °C, next to sections that kept much of their function, then forced a near-vertical light-recovery curve and produced divergent transitions. Censoring removes both problems.
+**Response model and measurement error.** We model retained PSII function with a Beta likelihood, which requires exact observations to lie strictly between 0 and 1. We used fvfmR [@garen_fvfmpy_2026] to extract $F_v/F_m$ from Maxi-Imaging-PAM images (Heinz Walz GmbH, Effeltrich, Germany). Measurement noise in dead tissue gives readings of about −0.2 to 0.1, so we recorded final $F_v/F_m$ values below 0.1 as zero. This affected `r leaf_n_zero` of `r leaf_n_obs` readings (`r leaf_pct_zero`%), mostly after the hottest or longest exposures. We treat each zero as **left-censored** at 0.1 divided by the section's initial $F_v/F_m$ (`r sprintf("%.3f", leaf_lim[1])` to `r sprintf("%.3f", leaf_lim[2])` on the proportion scale). Measurement variation can also push the ratio just above 1. We capped `r leaf_n_above1` such ratios (maximum `r sprintf("%.2f", leaf_max_ratio)`) at 1 and treat all ratios of 0.99 or higher as **right-censored** at 0.99. For each censored reading, the model uses the probability that the true proportion lies beyond the limit. `fit_4pl()` automatically adds the `brms` term `cens()` for the `r leaf_n_cens` left-censored and `r leaf_n_right` right-censored readings.
 
 ```{r leaf-summary-table}
 #| label: tbl-leaf-summary
@@ -2649,7 +2659,7 @@ tinytable::tt(leaf_summary, digits = 2, escape = TRUE)
 
 ## Joint 4PL with recovery on $CT_{max}$ and $z$ {#sec-leaf-fit}
 
-We fit $CT_{max}$ and $z$ directly as functions of `recovery` (`~ 0 + recovery`), so each condition gets its own coefficient. Random intercepts on $CT_{max}$ follow the design: `plant` absorbs among-tree variation, `run` the heat runs (the whole plots) and `array` the arrays (the subplots, to which light or dark recovery was applied). Without the array term, the six leaf sections on one array would count as independent replicates of the recovery treatment, overstating the precision of the light-vs-dark contrast. `meas_day` has only two levels, too few to estimate a variance, so it enters only through the run and array labels.
+We estimate $CT_{max}$ and $z$ separately for light and dark recovery within one model (`~ 0 + recovery`). Each heat run used one array (whole plot). After heating, one half (subplot) recovered in the light and the other in the dark. We include random intercepts on $CT_{max}$ for trees (`plant`), heat runs (`run`) and half-arrays (`half_array`). Treating the six snow gum sections on each half-array as independent treatment replicates would overstate the precision of the light–dark contrast. Two days provide too little information to estimate day-to-day variation reliably, so we use `meas_day` only to identify runs and half-arrays. The light half always occupied positions 1–24 and the dark half positions 25–48, so we cannot separate treatment and position effects. The tree intercept cannot resolve this because each tree contributed to both halves.
 
 ```{r leaf-fit}
 #| label: leaf-fit
@@ -2658,12 +2668,12 @@ We fit $CT_{max}$ and $z$ directly as functions of `recovery` (`~ 0 + recovery`)
 #| code-fold: show
 
 # Beta family is auto-picked from response_type; named here for clarity. The
-# censored zeros enter through brms's cens() term, which fit_4pl() adds because
-# the standardised data carry censored readings. Longer chains and a high
+# censored readings enter through brms's cens() term, which fit_4pl() adds
+# because the standardised data carry censored readings. Longer chains and a high
 # adapt_delta for the three random-effect standard deviations.
 wf_leaf <- fit_4pl(
   leaf_std,
-  ctmax  = ~ 0 + recovery + (1 | plant) + (1 | run) + (1 | array),
+  ctmax  = ~ 0 + recovery + (1 | plant) + (1 | run) + (1 | half_array),
   z      = ~ 0 + recovery,
   family = brms::Beta(link = "identity"),
   t_ref  = 60,
@@ -2675,7 +2685,7 @@ wf_leaf <- fit_4pl(
 summary(wf_leaf)
 ```
 
-Fitting this model took `r fit_time(wf_leaf)`, far longer than the other case studies. The longer chains explain only part of this. Each iteration was also much slower, reflecting the three random effects, the censored zeros and the high `adapt_delta` (0.999), which makes the sampler take smaller steps.
+The snow gum model took `r fit_time(wf_leaf)` to fit, far longer than the other models. The three random effects, censoring and smaller sampling steps (`adapt_delta = 0.999`) likely slowed each iteration. 
 
 ```{r leaf-diagnostics}
 #| label: tbl-leaf-diagnostics
@@ -2688,21 +2698,25 @@ tinytable::tt(leaf_fit_diag, digits = 3, escape = TRUE)
 
 ```{r}
 #| label: fig-leaf-ppc
-#| fig-cap: "Posterior predictive check for the snow gum model, comparing the retained PSII function of each reading (dark line) with that of 100 datasets simulated from the posterior (light lines). Simulated values below the detection limit are set to 0.1, as the observed zeros are."
+#| fig-cap: "Posterior predictive check for the snow gum model, comparing the retained PSII function of each reading (dark line) with that of 100 datasets simulated from the posterior (light lines). Simulated values below a reading's lower detection limit are set to that limit, and those at or above 0.99 to 0.99, as the observed readings are."
 #| fig-width: 6
 #| fig-height: 3.2
 #| cache: false
 #| code-fold: show
-# Simulate 100 datasets and censor them at the detection limit (0.1),
-# as the observed zeros are
+# Simulate 100 datasets and censor them at each reading's limits, as the
+# observed readings are (rows of leaf_std are the rows of the fit)
 set.seed(123)
 leaf_fit  <- get_brmsfit(wf_leaf)
-leaf_yrep <- pmax(brms::posterior_predict(leaf_fit, ndraws = 100), 0.1)
+leaf_yrep <- brms::posterior_predict(leaf_fit, ndraws = 100)
+leaf_lo   <- matrix(snowgum_psii$lower_limit, nrow(leaf_yrep), ncol(leaf_yrep), byrow = TRUE)
+leaf_low  <- leaf_yrep < leaf_lo                       # simulated below the lower limit
+leaf_yrep[leaf_low] <- leaf_lo[leaf_low]
+leaf_yrep[leaf_yrep >= 0.99] <- 0.99
 bayesplot::ppc_dens_overlay(leaf_fit$data$survival, leaf_yrep) +
   ggplot2::labs(x = "Retained PSII function")
 ```
 
-The chains converged. `r diag_txt(leaf_fit_diag)` among `r format(brms::ndraws(leaf_fit), big.mark = ",")` post-warmup draws (@tbl-leaf-diagnostics). Once censored in the same way as the data, the simulated readings match the observed distribution (@fig-leaf-ppc). Of the simulated readings, `r sprintf("%.1f", 100 * mean(leaf_yrep == 0.1))`% fall below the detection limit, against `r sprintf("%.1f", 100 * mean(leaf_fit$data$censored == "left"))`% of observed readings. Readings near full function are slightly more concentrated than predicted.
+The chains converged (@tbl-leaf-diagnostics). After censoring, the simulated readings closely matched the observed distribution (@fig-leaf-ppc). `r sprintf("%.1f", 100 * mean(leaf_low))`% of simulated readings and `r sprintf("%.1f", 100 * mean(leaf_fit$data$censored == "left"))`% of observed readings fell below their lower detection limits. Observed readings clustered slightly more tightly near full PSII function than the model predicted.
 
 ## Per-condition thermal limits {#sec-leaf-extract}
 
@@ -2747,7 +2761,7 @@ leaf_z_dark      <- .lg("Dark",  "z");     leaf_z_light     <- .lg("Light", "z")
 }
 leaf_dct <- .leaf_con("CTmax"); leaf_dz <- .leaf_con("z")
 # Light minus Dark in retained PSII function itself: population-level fitted values (no plant,
-# run or array effects), averaged over the tested temperature-by-duration combinations.
+# run or half-array effects), averaged over the tested temperature-by-duration combinations.
 .leaf_fit   <- get_brmsfit(wf_leaf)
 .leaf_cells <- unique(.leaf_fit$data[, c("logd", "temp_c")])
 .leaf_nd    <- rbind(cbind(.leaf_cells, recovery = "Dark"), cbind(.leaf_cells, recovery = "Light"))
@@ -2762,12 +2776,14 @@ leaf_n_cells <- nrow(.leaf_cells)
 # The text says light lowered retained function overall, while neither thermal-limit contrast is resolved
 stopifnot("light lowers retained function overall" = leaf_dfn[["hi"]] < 0,
           "CTmax and z contrasts include zero" = leaf_dct[2] < 0 && leaf_dct[3] > 0 && leaf_dz[2] < 0 && leaf_dz[3] > 0)
-.fmt_con <- function(v) sprintf("%.1f [%.1f, %.1f] °C (pMCMC %s)", v[1], v[2], v[3],
-                                if (v["p"] < 0.001) "< .001" else
-                                  paste("=", sub("^0", "", sprintf("%.2f", v["p"]))))
+# Median [95% interval] °C (pMCMC), with `d` decimals
+.fmt_con <- function(v, d = 1) sprintf(paste0("%.", d, "f [%.", d, "f, %.", d, "f] °C (pMCMC %s)"),
+                                       v[1], v[2], v[3],
+                                       if (v["p"] < 0.001) "< .001" else
+                                         paste("=", sub("^0", "", sprintf("%.2f", v["p"]))))
 leaf_sd <- posterior::summarise_draws(posterior::as_draws_df(get_brmsfit(wf_leaf)),
                                       stats::median)
-leaf_sd_array <- leaf_sd[[2]][leaf_sd$variable == "sd_array__CTmaxdev_Intercept"]
+leaf_sd_array <- leaf_sd[[2]][leaf_sd$variable == "sd_half_array__CTmaxdev_Intercept"]
 leaf_sd_run   <- leaf_sd[[2]][leaf_sd$variable == "sd_run__CTmaxdev_Intercept"]
 ```
 
@@ -2776,8 +2792,8 @@ leaf_sd_run   <- leaf_sd[[2]][leaf_sd$variable == "sd_run__CTmaxdev_Intercept"]
 #| echo: false
 #| cache: false
 # For comparison: the same censored model with the plant random effect alone,
-# i.e. treating the six leaf sections on an array as independent replicates of
-# the recovery treatment.
+# i.e. treating the six leaf sections on a half-array as independent replicates
+# of the recovery treatment.
 wf_leaf_plant <- fit_4pl(
   leaf_std,
   ctmax  = ~ 0 + recovery + (1 | plant),
@@ -2796,9 +2812,132 @@ leaf_tls_plant <- tls(wf_leaf_plant, by = "recovery", lethal = FALSE)
 .d <- .d[is.finite(.d)]
 leaf_dct_plant <- c(med = stats::median(.d), stats::quantile(.d, c(.025, .975), names = FALSE),
                     p = 2 * min(mean(.d > 0), mean(.d < 0)))
+# How much narrower the 95% interval is than with half-arrays in the model (%)
+leaf_plant_narrower <- round(100 * (1 - diff(leaf_dct_plant[2:3]) / diff(leaf_dct[2:3])))
+# The text says the two models give nearly the same estimate, and that the plant-only
+# interval is narrower and only just excludes zero
+stopifnot("plant-only CTmax contrast no longer close to the main model's" =
+            abs(leaf_dct_plant[["med"]] - leaf_dct[["med"]]) < 0.1,
+          "plant-only CTmax interval no longer narrower" = leaf_plant_narrower > 0,
+          "plant-only CTmax interval no longer just below zero" =
+            leaf_dct_plant[3] < 0 && leaf_dct_plant[3] > -0.1)
 ```
 
-The point estimates of $CT_{max_{1hr}}$ follow the direction @arnold_psii_2026 report, `r round(leaf_ctmax_light, 1)` °C after 90 min of post-heat light against `r round(leaf_ctmax_dark, 1)` °C after dark recovery; $z$ is `r round(leaf_z_light, 1)` °C and `r round(leaf_z_dark, 1)` °C. Both are lower under light (Light − Dark: `r .fmt_con(leaf_dct)` for $CT_{max_{1hr}}$ and `r .fmt_con(leaf_dz)` for $z$), but both intervals include zero. Arrays vary considerably (posterior median standard deviation of their $CT_{max}$ intercepts `r round(leaf_sd_array, 1)` °C, against `r round(leaf_sd_run, 1)` °C for heat runs), and each array carries only one recovery condition, so with arrays as the replicates these data do not resolve a light effect on either the tolerance limit or the sensitivity. Light did lower retained function overall. Averaged over the `r leaf_n_cells` tested temperature-by-duration combinations, the fitted Light − Dark difference in the proportion of function retained was `r sprintf("%.2f [%.2f, %.2f]", leaf_dfn[["med"]], leaf_dfn[["lo"]], leaf_dfn[["hi"]])` (pMCMC `r if (leaf_dfn[["p"]] < 0.001) "< .001" else paste("=", sub("^0", "", sprintf("%.3f", leaf_dfn[["p"]])))`), with arrays, runs and plants still in the model. So the data show that light reduces retained function, as @arnold_psii_2026 report, but not that these changes affect $CT_{max_{1hr}}$ or $z$. Treating the six leaf sections on an array as independent replicates instead (the plant random effect alone) gives a Light − Dark difference in $CT_{max_{1hr}}$ of `r .fmt_con(leaf_dct_plant)`, an apparently clear light penalty: its precision comes from counting sections rather than arrays. The hierarchical model makes the unit of replication explicit. 
+Leaves retained less PSII function after 90 min of light than after dark recovery. Across the `r leaf_n_cells` temperature–duration combinations, we estimated a mean Light − Dark difference of `r sprintf("%.2f [%.2f, %.2f]", leaf_dfn[["med"]], leaf_dfn[["lo"]], leaf_dfn[["hi"]])` (pMCMC `r if (leaf_dfn[["p"]] < 0.001) "< .001" else paste("=", sub("^0", "", sprintf("%.3f", leaf_dfn[["p"]])))`) after accounting for variation among trees, heat runs and half-arrays.
+
+Consistent with @arnold_psii_2026, our estimate of $CT_{max_{1hr}}$ was lower under light (`r round(leaf_ctmax_light, 1)` °C) than in darkness (`r round(leaf_ctmax_dark, 1)` °C). The corresponding estimates of $z$ followed the same pattern (`r round(leaf_z_light, 1)` °C and `r round(leaf_z_dark, 1)` °C, respectively). The Light − Dark contrasts were `r .fmt_con(leaf_dct, 2)` for $CT_{max_{1hr}}$ and `r .fmt_con(leaf_dz)` for $z$. Both 95% credible intervals included zero, so neither effect was clear.
+
+The posterior median standard deviations of the $CT_{max}$ intercepts were `r round(leaf_sd_run, 1)` °C among heat runs and `r round(leaf_sd_array, 1)` °C among half-arrays. Both halves shared the same heat run, so run effects largely cancelled in the contrast. Half-array effects did not because each half received only one treatment.
+
+The model with only a tree random effect treated the six sections on each half-array as independent treatment replicates. This barely changed the $CT_{max_{1hr}}$ contrast (`r .fmt_con(leaf_dct_plant, 2)`) but narrowed its interval by `r leaf_plant_narrower`%. The interval then just excluded zero, overstating the evidence for a light effect.
+
+## Sensitivity of the light contrasts {#sec-leaf-sensitivity}
+
+We tested how assumptions about curve shape affected the light–dark contrasts. The main model estimates an intercept and a temperature slope for each shape parameter (`low`, `up` and `k`) in each treatment. We dropped the slopes in two simpler models. One allowed the asymptotes and steepness to differ between treatments. The other held them constant across treatments. We kept the random effects and sampler settings unchanged.
+
+```{r leaf-sensitivity-fits}
+#| cache: false
+#| code-fold: show
+# Same model and sampler settings as the main fit, changing only low, up and k
+leaf_refit <- function(data, file, ...) {
+  fit_4pl(data,
+          ctmax  = ~ 0 + recovery + (1 | plant) + (1 | run) + (1 | half_array),
+          z      = ~ 0 + recovery,
+          family = brms::Beta(link = "identity"),
+          t_ref  = 60, iter = 10000, warmup = 5000, seed = 123,
+          control = list(adapt_delta = 0.999, max_treedepth = 15),
+          file_refit = "on_change", file = file.path(models_dir, file), ...)
+}
+# Asymptotes and steepness by recovery treatment only, and shared by both
+wf_leaf_shape_rec <- leaf_refit(leaf_std, "fit_leaf_recovery_4pl_shape_recovery",
+                                low = ~ 0 + recovery, up = ~ 0 + recovery, k = ~ 0 + recovery)
+wf_leaf_shape_one <- leaf_refit(leaf_std, "fit_leaf_recovery_4pl_shape_shared",
+                                low = ~ 1, up = ~ 1, k = ~ 1)
+```
+
+```{r tbl-leaf-sensitivity}
+#| label: tbl-leaf-sensitivity
+#| cache.extra: !expr tools::md5sum(file.path(models_dir, paste0(c("fit_leaf_recovery_4pl_cens_run_array", "fit_leaf_recovery_4pl_shape_recovery", "fit_leaf_recovery_4pl_shape_shared"), ".rds")))
+#| tbl-cap: "Snow gum. Light − Dark contrasts under three versions of the terms for the lower and upper asymptotes and the steepness (low, up and k), posterior medians with 95% credible intervals. Every fit keeps the data, limits and random effects of the main model (tree, heat run and half-array on $CT_{max}$). The main model gives each of low, up and k an intercept and a temperature slope for each recovery treatment. ELPD differences are from PSIS-LOO, relative to the best fit. Pareto k > 0.7 counts the readings for which PSIS-LOO is unreliable."
+# Light - Dark contrasts of CTmax_1hr, z and retained function for one fit,
+# computed as for the main model (see the leaf-facts chunk)
+leaf_contrasts <- function(wf) {
+  tl  <- tls(wf, by = "recovery", lethal = FALSE)
+  dif <- function(q) {
+    w <- tl$draws[tl$draws$quantity == q, ]
+    d <- w$value[w$recovery == "Light"][order(w$.draw[w$recovery == "Light"])] -
+         w$value[w$recovery == "Dark"][order(w$.draw[w$recovery == "Dark"])]
+    d[is.finite(d)]
+  }
+  f     <- get_brmsfit(wf)
+  cells <- unique(f$data[, c("logd", "temp_c")])
+  nd    <- rbind(cbind(cells, recovery = "Dark"), cbind(cells, recovery = "Light"))
+  nd$recovery <- factor(nd$recovery, levels = levels(f$data$recovery))
+  ep <- brms::posterior_epred(f, newdata = nd, re_formula = NA)
+  list(CTmax = dif("CTmax"), z = dif("z"),
+       fn = rowMeans(ep[, nrow(cells) + seq_len(nrow(cells)), drop = FALSE] -
+                     ep[, seq_len(nrow(cells)), drop = FALSE]))
+}
+fmt_ci <- function(x, d) sprintf(paste0("%.", d, "f [%.", d, "f, %.", d, "f]"),
+                                 stats::median(x), stats::quantile(x, .025), stats::quantile(x, .975))
+fmt_p  <- function(x) {
+  p <- 2 * min(mean(x > 0), mean(x < 0))
+  if (p < 0.001) "< .001" else sub("^0", "", sprintf("%.3f", p))
+}
+leaf_sens_fits <- list(
+  "Main model"                     = wf_leaf,
+  "low, up and k by recovery only" = wf_leaf_shape_rec,
+  "low, up and k shared (~ 1)"     = wf_leaf_shape_one)
+leaf_sens_con <- lapply(leaf_sens_fits, leaf_contrasts)
+leaf_sens_loo <- lapply(leaf_sens_fits, function(x) brms::loo(get_brmsfit(x)))
+# loo_compare() orders the fits from best; older loo versions name them in the row names
+leaf_sens_cmp <- as.data.frame(loo::loo_compare(leaf_sens_loo))
+if (is.null(leaf_sens_cmp$model)) leaf_sens_cmp$model <- rownames(leaf_sens_cmp)
+leaf_sens_tab <- tibble::tibble(
+  Fit                   = names(leaf_sens_fits),
+  `CTmax_1hr (°C)`      = sapply(leaf_sens_con, function(x) fmt_ci(x$CTmax, 2)),
+  `CTmax pMCMC`         = sapply(leaf_sens_con, function(x) fmt_p(x$CTmax)),
+  `z (°C)`              = sapply(leaf_sens_con, function(x) fmt_ci(x$z, 2)),
+  `z pMCMC`             = sapply(leaf_sens_con, function(x) fmt_p(x$z)),
+  `Retained function`   = sapply(leaf_sens_con, function(x) fmt_ci(x$fn, 3)),
+  `ELPD difference (SE)` = sapply(names(leaf_sens_fits), function(m) {
+    r <- leaf_sens_cmp[leaf_sens_cmp$model == m, ]
+    if (r$elpd_diff == 0) "0 (best)" else sprintf("%.1f (%.1f)", r$elpd_diff, r$se_diff)
+  }),
+  `Pareto k > 0.7`      = sapply(leaf_sens_loo, function(l) sum(l$diagnostics$pareto_k > 0.7)))
+tinytable::tt(leaf_sens_tab, escape = TRUE)
+```
+
+```{r leaf-sensitivity-facts}
+#| echo: false
+#| cache: false
+# Values quoted in the text below. The three fits are in the order of leaf_sens_fits
+# (main, shape terms by recovery, shared shape terms).
+.ci_excl0 <- function(x) stats::quantile(x, .975) < 0 || stats::quantile(x, .025) > 0
+# Largest R-hat of the shared-shape fit, and the R-hat of its two thermal-limit contrasts
+# across chains (tls() returns draws in chain order)
+leaf_sens_rhat_fit <- diagnose_tdt_fit(wf_leaf_shape_one)$rhat_max
+.nc <- brms::nchains(get_brmsfit(wf_leaf_shape_one))
+leaf_sens_rhat_con <- max(sapply(leaf_sens_con[[3]][c("CTmax", "z")], function(x) {
+  stopifnot("contrast draws do not split into chains" = length(x) %% .nc == 0)
+  posterior::rhat(matrix(x, ncol = .nc))
+}))
+.behind <- leaf_sens_cmp[leaf_sens_cmp$model != "Main model", ]
+# The text says light lowered retained function in every fit, that only the shared-shape
+# CTmax contrast excludes zero, that the main model predicts clearly better than both
+# simpler fits, and that the shared-shape fit misses R-hat 1.01 while its contrasts do not
+stopifnot(
+  "retained function no longer lower under light in every fit" =
+    all(sapply(leaf_sens_con, function(x) stats::quantile(x$fn, .975) < 0)),
+  "CTmax contrasts no longer exclude zero for the shared-shape fit only" =
+    identical(unname(sapply(leaf_sens_con, function(x) .ci_excl0(x$CTmax))), c(FALSE, FALSE, TRUE)),
+  "main model no longer clearly best" = leaf_sens_cmp$model[1] == "Main model" &&
+    all(-.behind$elpd_diff > 4 & -.behind$elpd_diff > 2 * .behind$se_diff),
+  "shared-shape fit now meets R-hat 1.01" = leaf_sens_rhat_fit >= 1.01,
+  "shared-shape contrasts no longer converged" = leaf_sens_rhat_con < 1.01)
+```
+
+Light lowered retained function in all three fits (@tbl-leaf-sensitivity). The $CT_{max_{1hr}}$ contrast excluded zero only when the shape terms were shared.  The main model predicted better than both simpler fits. Whether light lowers $CT_{max_{1hr}}$ therefore depends on how the shape is modelled, and under the best-supported model light does not clearly do so.
 
 ## Retained PSII function curves with observed overlay {#sec-leaf-survival-curves}
 
@@ -2806,7 +2945,7 @@ The point estimates of $CT_{max_{1hr}}$ follow the direction @arnold_psii_2026 r
 
 ```{r leaf-survival-curves}
 #| label: fig-leaf-survival-curves
-#| fig-cap: "Fitted retained-PSII-function surfaces for snow gum under dark and light post-heat recovery (population-level posterior median and 95% credible band, with the plant, run and array effects at zero), with the observed per-section proportions overlaid (zero readings drawn at 0)."
+#| fig-cap: "Fitted retained-PSII-function surfaces for snow gum under dark and light post-heat recovery (population-level posterior median and 95% credible band, with the plant, run and half-array effects at zero), with the observed per-section proportions overlaid (zero readings drawn at 0)."
 #| fig-width: 8
 #| fig-height: 5
 #| echo: true
@@ -2823,11 +2962,11 @@ plot_survival_curves(psc_leaf, observed = leaf_std, log_time = TRUE,
 
 ## Model fit: Bayesian $R^2$ {#sec-leaf-r2}
 
-Loss of PSII function is described by a single joint 4PL (Beta likelihood), so there is one model to report (@tbl-r2-leaf). `bayes_R2_tls()` wraps `brms::bayes_R2()` to return a tidy posterior mean with its 95% credible interval for $R^2$. The model has group effects for heat runs, plants and arrays, so we report two values [@nakagawa_rsquared_2013]. The conditional $R^2$ includes the group effects, and the marginal $R^2$ leaves them out and uses the fixed effects only (`re_formula = NA`).
+Loss of PSII function is described by a single joint 4PL (Beta likelihood), so there is one model to report (@tbl-r2-leaf). `bayes_R2_tls()` wraps `brms::bayes_R2()` to return a tidy posterior mean with its 95% credible interval for $R^2$. The model has group effects for heat runs, plants and half-arrays, so we report two values [@nakagawa_rsquared_2013]. The conditional $R^2$ includes the group effects, and the marginal $R^2$ leaves them out and uses the fixed effects only (`re_formula = NA`).
 
 ```{r leaf-r2}
 #| label: tbl-r2-leaf
-#| tbl-cap: "Bayesian $R^2$ for the snow gum leaf PSII 4PL fit, from `bayes_R2_tls()` (a tidy wrapper around `brms::bayes_R2()`), with the group effects (conditional) and without them (marginal, fixed effects only). Posterior mean with 95% credible interval. brms scores the censored readings at their limit (0.1), so with censored zeros these values are only a rough guide."
+#| tbl-cap: "Bayesian $R^2$ for the snow gum leaf PSII 4PL fit, from `bayes_R2_tls()` (a tidy wrapper around `brms::bayes_R2()`), with the group effects (conditional) and without them (marginal, fixed effects only). Posterior mean with 95% credible interval. brms scores the censored readings at their limits, so with censored readings these values are only a rough guide."
 #| echo: true
 #| code-fold: show
 
@@ -4207,7 +4346,7 @@ tinytable::tt(r2_groups, escape = TRUE)
 
 # **Comparisons with other dose-response models** {#sec-curve-comparison}
 
-As indicated above (@sec-alt-kernels) and in the main manuscript, other dose-response models could be fit to the data. Each of these curves can be parameterised to estimate $CT_{max}$ and $z$ directly. `bayesTLS` can also fit these, and WAIC or LOO can be used to compare fits. We base our conclusions on PSIS-LOO, which is more robust than WAIC [@vehtari_loo_2017]. We demonstrate below how a model comparison can be made for each case study. Each alternative model uses the same data, model structure and sampler settings as the case-study fit. Only the dose-response curve changes, together with the default prior mean of $\log k$, which is shifted for each curve so that all four curves have the same prior on their slope at the midpoint (@sec-alt-kernels) (just to make the comparison fair). When comparing models with LOO or WAIC, differences in expected log predictive density (ELPD) smaller than about 4 units mean two models predict about equally well [@sivula2025]. We treat one model as better supported only if its ELPD is more than 4 units higher than another's and the difference is more than twice its standard error (SE); this is our own, conservative convention. With fewer than 100 observations, as in the fly data, the SE is likely to be underestimated [@sivula2025; @vehtari_loo_2026], so small differences there need extra caution. In all four case studies, the log-logistic predicts about as well as the best-supported curve, although the snow gum comparison is less reliable than the others. As noted in the manuscript, the log-logistic is also widely used in dose-response analysis [@ritz_ecotox_2010], was a better or equally supported model for heat knockdown times in most of the *Drosophila* species tested by @bullard2026, and its midpoint links directly to TDT theory.
+As indicated above (@sec-alt-kernels) and in the main manuscript, other dose-response models could be fit to the data. Each of these curves can be parameterised to estimate $CT_{max}$ and $z$ directly. `bayesTLS` can also fit these, and WAIC or LOO can be used to compare fits. We base our conclusions on PSIS-LOO, which is more robust than WAIC [@vehtari_loo_2017]. We demonstrate below how a model comparison can be made for each case study. Each alternative model uses the same data, model structure and sampler settings as the case-study fit. Only the dose-response curve changes, together with the default prior mean of $\log k$, which is shifted for each curve so that all four curves have the same prior on their slope at the midpoint (@sec-alt-kernels) (just to make the comparison fair). When comparing models with LOO or WAIC, differences in expected log predictive density (ELPD) smaller than about 4 units mean two models predict about equally well [@sivula2025]. We treat one model as better supported only if its ELPD is more than 4 units higher than another's and the difference is more than twice its standard error (SE); this is our own, conservative convention. With fewer than 100 observations, as in the fly data, the SE is likely to be underestimated [@sivula2025; @vehtari_loo_2026], so small differences there need extra caution. In all four case studies, the log-logistic predicts about as well as the best-supported curve. As noted in the manuscript, the log-logistic is also widely used in dose-response analysis [@ritz_ecotox_2010], was a better or equally supported model for heat knockdown times in most of the *Drosophila* species tested by @bullard2026, and its midpoint links directly to TDT theory.
 
 ```{r curve-helpers}
 #| code-fold: true
@@ -4293,7 +4432,7 @@ wf_leaf_ll <- wf_leaf   # the case-study fit itself
 
 # Fit Weibull 1 & 2
 wf_leaf_w1 <- fit_weibull(leaf_std, type = 1,
-                          ctmax  = ~ 0 + recovery + (1 | plant) + (1 | run) + (1 | array),
+                          ctmax  = ~ 0 + recovery + (1 | plant) + (1 | run) + (1 | half_array),
                           z      = ~ 0 + recovery,
                           family = brms::Beta(link = "identity"),
                           t_ref  = 60, iter = 10000, warmup = 5000, seed = 123,
@@ -4303,7 +4442,7 @@ wf_leaf_w1 <- fit_weibull(leaf_std, type = 1,
                                            "fit_leaf_recovery_4pl_cens_run_array_weibull1"))
 
 wf_leaf_w2 <- fit_weibull(leaf_std, type = 2,
-                          ctmax  = ~ 0 + recovery + (1 | plant) + (1 | run) + (1 | array),
+                          ctmax  = ~ 0 + recovery + (1 | plant) + (1 | run) + (1 | half_array),
                           z      = ~ 0 + recovery,
                           family = brms::Beta(link = "identity"),
                           t_ref  = 60, iter = 10000, warmup = 5000, seed = 123,
@@ -4314,7 +4453,7 @@ wf_leaf_w2 <- fit_weibull(leaf_std, type = 2,
 
 # Fit lognormal
 wf_leaf_ln <- fit_lognormal(leaf_std,
-                            ctmax  = ~ 0 + recovery + (1 | plant) + (1 | run) + (1 | array),
+                            ctmax  = ~ 0 + recovery + (1 | plant) + (1 | run) + (1 | half_array),
                             z      = ~ 0 + recovery,
                             family = brms::Beta(link = "identity"),
                             t_ref  = 60, iter = 10000, warmup = 5000, seed = 123,
@@ -4347,14 +4486,29 @@ leaf_k07 <- sapply(leaf_loo, function(l) sum(l$diagnostics$pareto_k > 0.7))
 leaf_k1  <- sapply(leaf_loo, function(l) sum(l$diagnostics$pareto_k > 1))
 leaf_pw  <- sapply(leaf_waic, function(w) sum(w$pointwise[, "p_waic"] > 0.4))
 leaf_n   <- nrow(leaf_waic[[1]]$pointwise)
-# curves more than 4 units and more than 2 SE behind the best
-leaf_far <- with(leaf_cmp, model[-elpd_diff > 4 & -elpd_diff > 2 * se_diff])
-# minutes taken by the slowest chain of each fit
-leaf_min <- sapply(leaf_fits, function(x)
-  max(rowSums(rstan::get_elapsed_time(get_brmsfit(x)$fit)))) / 60
+# Largest R-hat and smallest bulk and tail effective sample sizes across the four fits
+leaf_rhat <- max(sapply(leaf_diag, function(d) d$rhat_max))
+leaf_ess  <- c(bulk = min(sapply(leaf_diag, function(d) d$ess_bulk_min)),
+               tail = min(sapply(leaf_diag, function(d) d$ess_tail_min)))
+# The text below (and the introduction to this section) says that the log-logistic is
+# close behind a different best curve, that no curve is more than 4 units behind the
+# best, that every fit sampled cleanly, and that only one reading in each Weibull fit
+# has Pareto k > 0.7 (none above 1)
+stopifnot(
+  "the log-logistic is now the best snow gum curve" = leaf_cmp$model[1] != "Log-logistic",
+  "a snow gum curve is now more than 4 ELPD units behind the best" = all(-leaf_cmp$elpd_diff < 4),
+  "a snow gum curve fit has divergent transitions" =
+    all(sapply(leaf_diag, function(d) d$divergences) == 0),
+  "a snow gum curve fit has an R-hat of 1.01 or more" = leaf_rhat < 1.01,
+  "a snow gum curve fit has a bulk or tail ESS of 400 or less" = all(leaf_ess > 400),
+  "Pareto k > 0.7 counts are no longer 0, 0, 1 and 1" =
+    identical(unname(leaf_k07[c("Log-logistic", "Log-normal", "Weibull type 1", "Weibull type 2")]),
+              c(0L, 0L, 1L, 1L)),
+  "a snow gum reading now has Pareto k above 1" = all(leaf_k1 == 0),
+  "WAIC is no longer unreliable for any snow gum reading" = max(leaf_pw) > 0)
 ```
 
-For the snow gum, the log-logistic is `r sprintf("%.1f (SE %.1f)", -leaf_ll$elpd_diff, leaf_ll$se_diff)` behind the best-supported curve, `r leaf_cmp$model[1]` (@tbl-leaf-curves), but this comparison is less reliable than the others. Every fit has `r min(leaf_k07)` to `r max(leaf_k07)` observations with Pareto k > 0.7, for which PSIS-LOO is unreliable (`r min(leaf_k1)` to `r max(leaf_k1)` of them above 1), and WAIC is unreliable for up to `r max(leaf_pw)` of the `r leaf_n` readings (p_waic > 0.4). The two Weibull fits also did not sample cleanly. The Weibull type 2 fit has `r leaf_diag[["Weibull type 2"]]$divergences` divergent transitions, and the Weibull type 1 fit a maximum R-hat of `r sprintf("%.3f", leaf_diag[["Weibull type 1"]]$rhat_max)` and smallest bulk and tail effective sample sizes of `r format(leaf_diag[["Weibull type 1"]]$ess_bulk_min, big.mark = ",")` and `r format(leaf_diag[["Weibull type 1"]]$ess_tail_min, big.mark = ",")`. Readings on one array also share temperature, duration, recovery treatment and array effect, so standard errors that treat readings as independent may be too small, and we did not refit the high-k observations, because each snow gum fit took `r sprintf("%.0f to %.0f", min(leaf_min), max(leaf_min))` minutes. The `r knitr::combine_words(sub("^Log", "log", leaf_far))` curves fall more than 4 units and more than twice their SE behind the best, but given these problems we would not read much into the ranking.
+For the snow gum, the log-logistic is slightly `r sprintf("%.1f (SE %.1f)", -leaf_ll$elpd_diff, leaf_ll$se_diff)` behind the best-supported curve, `r leaf_cmp$model[1]` (@tbl-leaf-curves), but all four curves predict about equally well. All four fits converged well. None has divergent transitions, the largest R-hat is `r sprintf("%.3f", leaf_rhat)`, and the smallest bulk and tail effective sample sizes are `r format(round(leaf_ess[["bulk"]]), big.mark = ",")` and `r format(round(leaf_ess[["tail"]]), big.mark = ",")`. PSIS-LOO is reliable for every reading in the log-logistic and log-normal fits. It is unreliable for one reading in each Weibull fit (Pareto k > 0.7), and no reading has k above 1. 
 
 
 ## Aphid model comparisons
@@ -4475,7 +4629,7 @@ There is also little difference among the dose-response models for vinegar fly m
 
 ## Comparing 4PL fits to simplified models (2PL) {#sec-2pl-compare}
 
-Our log-logistic model has more parameters than log-logistic models that, for example, fix the upper and lower asymptotes (the two-parameter log-logistic, 2PL). We prefer the 4PL because it should estimate absolute thresholds more accurately, but at times its extra parameters may not be supported. `bayesTLS` makes it easy to simplify the model, because `fix_asymptotes = TRUE` fixes both asymptotes at 0 and 1 (in practice at 0.001 and 0.999, the edges of the package's range). We therefore refitted the zebrafish, cereal aphid and vinegar-fly mortality models as 2PLs, keeping their data, other formulas and sampler settings, and compared each 2PL with its 4PL by LOO and WAIC. Fixing the asymptotes also drops any terms on them, including the oxygen-specific lower asymptote of the zebrafish model and the temperature slopes on both asymptotes of the fly models. For demonstration purposes, we used the separate-sex models for the vinegar fly case study (@sec-lethal-dros), as in @sec-curve-comparison, not the joint sex model behind the sex contrasts.
+Our log-logistic model has more parameters than log-logistic models that, for example, fix the upper and lower asymptotes (the two-parameter log-logistic, 2PL). We prefer the 4PL because it should estimate absolute thresholds more accurately, but at times its extra parameters may not be supported. `bayesTLS` makes it easy to simplify the model, because `fix_asymptotes = TRUE` fixes both asymptotes at 0 and 1 (in practice at 0.001 and 0.999, the edges of the package's range). We therefore refitted the zebrafish, cereal aphid and vinegar-fly mortality models, and the snow gum model, as 2PLs, keeping their data, other formulas and sampler settings, and compared each 2PL with its 4PL by LOO and WAIC. Fixing the asymptotes also drops any terms on them, including the oxygen-specific lower asymptote of the zebrafish model, the temperature slopes on both asymptotes of the fly models, and the recovery-specific asymptotes and their temperature slopes in the snow gum model. For demonstration purposes, we used the separate-sex models for the vinegar fly case study (@sec-lethal-dros), as in @sec-curve-comparison, not the joint sex model behind the sex contrasts.
 
 ```{r}
 #| label: asym-fits
@@ -4505,6 +4659,15 @@ wf_dros_M_2pl <- fit_4pl(std_mort_M, fix_asymptotes = TRUE,
                          chains = 4, iter = 8000, warmup = 4000, cores = 4, seed = 123,
                          control = list(adapt_delta = 0.99, max_treedepth = 12),
                          file = file.path(models_dir, "fit_dsuzukii_mortality_4pl_M_fixed01"))
+
+wf_leaf_2pl <- fit_4pl(leaf_std,
+                       ctmax  = ~ 0 + recovery + (1 | plant) + (1 | run) + (1 | half_array),
+                       z      = ~ 0 + recovery,
+                       family = brms::Beta(link = "identity"), fix_asymptotes = TRUE,
+                       t_ref  = 60, iter = 10000, warmup = 5000, seed = 123,
+                       control = list(adapt_delta = 0.999, max_treedepth = 15),
+                       file_refit = "on_change",
+                       file = file.path(models_dir, "fit_leaf_recovery_4pl_cens_run_array_fixed01"))
 ```
 
 ```{r}
@@ -4516,7 +4679,8 @@ asym_fits <- list(
   "Zebrafish"            = list("4PL" = wf_zf,          "2PL" = wf_zf_2pl),
   "Cereal aphids"        = list("4PL" = wf_aphid,       "2PL" = wf_aphid_2pl),
   "Vinegar fly, females" = list("4PL" = wf_dros_mort_F, "2PL" = wf_dros_F_2pl),
-  "Vinegar fly, males"   = list("4PL" = wf_dros_mort_M, "2PL" = wf_dros_M_2pl))
+  "Vinegar fly, males"   = list("4PL" = wf_dros_mort_M, "2PL" = wf_dros_M_2pl),
+  "Snow gum"             = list("4PL" = wf_leaf,        "2PL" = wf_leaf_2pl))
 asym_loo  <- lapply(asym_fits, lapply, function(x) brms::loo(get_brmsfit(x)))
 asym_waic <- lapply(asym_fits, lapply, function(x) brms::waic(get_brmsfit(x)))
 asym_cmp  <- lapply(asym_loo, curve_compare)
@@ -4562,13 +4726,21 @@ zf_asym_waic <- with(curve_compare(asym_waic[["Zebrafish"]]),
                      sprintf("%.1f (SE %.1f)", -elpd_diff[model == "4PL"], se_diff[model == "4PL"]))
 # The text says the 2PL is ahead for the zebrafish but by less than about 4 LOO units
 stopifnot(with(asym_cmp[["Zebrafish"]], model[1] == "2PL" && -elpd_diff[model == "4PL"] < 4))
-leaf_up <- tdt_parameter_table(wf_leaf, by = "recovery")
-leaf_up <- sprintf("%.2f", range(leaf_up$median[grepl("^up", leaf_up$parameter)]))
-leaf_up <- if (leaf_up[1] == leaf_up[2]) paste(leaf_up[1], "in both recovery treatments") else
-  paste(leaf_up[1], "to", leaf_up[2], "in the two recovery treatments")
+# For the snow gum the 2PL is better supported, so quote how far the 4PL is behind. The
+# text says the 2PL leads by more than 4 LOO units and by more than twice the SE of the
+# difference, also without readings for which PSIS-LOO is unreliable (Pareto k > 0.7)
+leaf_asym_loo <- with(asym_cmp[["Snow gum"]], sprintf("%.1f (SE %.1f)", -elpd_diff[model == "4PL"], se_diff[model == "4PL"]))
+leaf_asym_k_ok <- with(asym_loo[["Snow gum"]], `4PL`$diagnostics$pareto_k <= 0.7 & `2PL`$diagnostics$pareto_k <= 0.7)
+leaf_asym_pw   <- with(asym_loo[["Snow gum"]], `2PL`$pointwise[, "elpd_loo"] - `4PL`$pointwise[, "elpd_loo"])[leaf_asym_k_ok]
+stopifnot(
+  "snow gum 2PL no longer better supported than its 4PL" = with(asym_cmp[["Snow gum"]],
+    model[1] == "2PL" && -elpd_diff[model == "4PL"] > 4 && -elpd_diff[model == "4PL"] > 2 * se_diff[model == "4PL"]),
+  "snow gum 2PL lead now rests on readings with Pareto k > 0.7" = sum(leaf_asym_pw) > 4 &&
+    sum(leaf_asym_pw) > 2 * sqrt(length(leaf_asym_pw) * stats::var(leaf_asym_pw)))
 ```
 
-Fixing the asymptotes lowered the expected log predictive density for the cereal aphids, by `r asym_gap[["Cereal aphids"]]`, and for female and male vinegar flies, by `r asym_gap[["Vinegar fly, females"]]` and `r asym_gap[["Vinegar fly, males"]]` (@tbl-asym-compare). Estimating the asymptotes is clearly better supported for both fly sexes. It is also favoured for the cereal aphids, but by less than twice its SE, so not clearly. For the zebrafish, the two models predict about equally well (@sec-curve-comparison). With tank effects in the model, the fitted asymptotes are close to 0 and 1 (lower asymptote `r sprintf("%.2f", zf_low)` under normoxia, upper asymptote `r sprintf("%.2f", zf_up)`), so fixing them costs nothing. Under the 2PL, `r asym_k` zebrafish observations have Pareto k > 0.7. Of these, `r asym_k_ctrl` are `r zf_temps[1]` °C controls in which every larva survived, whose likelihood barely changes across posterior draws, so they do not make the comparison unreliable. The other `r asym_k - asym_k_ctrl` are exposures at higher temperatures. Under the 4PL, `r asym_k4[["Zebrafish"]]` zebrafish observations and `r asym_k4[["Vinegar fly, males"]]` male vinegar-fly observation`r if (asym_k4[["Vinegar fly, males"]] != 1) "s" else ""` have Pareto k > 0.7`r if (sum(asym_k4[setdiff(names(asym_k4), c("Zebrafish", "Vinegar fly, males"))]) == 0) ", and the other 4PLs have none" else ""`. We did not refit the snow gum model, which took `r fit_time(wf_leaf)` to fit, because its data already place the upper asymptote below 1. At the coolest assay temperature (`r min(snowgum_psii$Temp)` °C), mean retained PSII function (post- relative to pre-exposure $F_v/F_m$) was only `r sprintf("%.2f", mean(snowgum_psii$fvfm_prop[snowgum_psii$Temp == min(snowgum_psii$Temp)], na.rm = TRUE))`, and the fitted upper asymptote at the mean assay temperature was `r leaf_up`.
+Fixing the asymptotes lowered the expected log predictive density for the cereal aphids, by `r asym_gap[["Cereal aphids"]]`, and for female and male vinegar flies, by `r asym_gap[["Vinegar fly, females"]]` and `r asym_gap[["Vinegar fly, males"]]` (@tbl-asym-compare). Estimating the asymptotes is clearly better supported for both fly sexes. It is also favoured for the cereal aphids, but by less than twice its SE, so not clearly. For the zebrafish, the two models predict about equally well (@sec-curve-comparison). With tank effects in the model, the fitted asymptotes are close to 0 and 1 (lower asymptote `r sprintf("%.2f", zf_low)` under normoxia, upper asymptote `r sprintf("%.2f", zf_up)`), so fixing them costs nothing. Under the 2PL, `r asym_k` zebrafish observations have Pareto k > 0.7. Of these, `r asym_k_ctrl` are `r zf_temps[1]` °C controls in which every larva survived, whose likelihood barely changes across posterior draws, so they do not make the comparison unreliable. The other `r asym_k - asym_k_ctrl` are exposures at higher temperatures. Under the 4PL, `r asym_k4[["Zebrafish"]]` zebrafish observations and `r asym_k4[["Vinegar fly, males"]]` male vinegar-fly observation`r if (asym_k4[["Vinegar fly, males"]] != 1) "s" else ""` have Pareto k > 0.7`r if (sum(asym_k4[setdiff(names(asym_k4), c("Zebrafish", "Vinegar fly, males"))]) == 0) ", and the other 4PLs have none" else ""`. For the snow gum, fixing the asymptotes raised the expected log predictive density, by `r leaf_asym_loo`, so the 2PL is better supported in this particular dataset.
+
 
 # **Prior sensitivity** {#sec-prior-sensitivity}
 
