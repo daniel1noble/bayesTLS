@@ -389,15 +389,15 @@ A key benefit of the joint model is that uncertainty in all estimated quantities
 A particularly powerful aspect of TDT/TLS models are their ability to translate dynamic temperature time series from nature to predict heat injury (HI) accumulation and thus population survival probability [@jorgensen_unifying_2021; @orsted_suzukii_2024; @li2023; @orsted_finding_2022; @rezende_drosophila_mortality_2020]. Heat injury accumulates as the time spent at a given temperature divided by the median lethal time at that temperature, integrated across the temperature trajectory $T(i)$ as follows:
 
 $$
-HI(t) \;=\; 100 \int_0^t 10^{\,\big(T(i)\,-\,CT_{max_{1hr}}\big)/z} \,di,
+HI(t) \;=\; \frac{100}{t_\text{ref}} \int_0^t 10^{\,\big(T(i)\,-\,CT_{max_{1hr}}\big)/z} \,di,
 $$ {#eq-hi}
 
-where time $i$ is in hours, $z$ describes thermal sensitivity and $CT_{max_{1hr}}$ is the static temperature at which 50% of the population reaches the assayed endpoint after one hour of exposure. Larger $z$ values indicate that a larger temperature increase is needed to reduce tolerance time by a factor of 10, so they correspond to lower sensitivity of tolerance time to warming. When $HI(t) = 100\%$, the cumulative dose equals one $t_{50}$ at the 1-hour reference, predicting 50% mortality (or 50% loss of the assayed sublethal endpoint, e.g.\ fertility; @orsted_suzukii_2024). Injury is predicted to accumulate only when $T(i)$ exceeds a critical temperature $T_{crit}$ below which damage is repaired as fast as it accrues [@jorgensen_unifying_2021; @orsted_finding_2022].
+where $z$ describes thermal sensitivity, $CT_{max_{1hr}}$ is the static temperature at which 50% of the population reaches the assayed endpoint after one hour of exposure, and $t_\text{ref}$ is that exposure time. Time $i$ and $t_\text{ref}$ must be in the same unit (e.g., hours, with $t_\text{ref} = 1$ h, or minutes, with $t_\text{ref} = 60$ min). The units then cancel, so $HI(t)$ is a percentage of one $t_{50}$ dose. Larger $z$ values indicate that a larger temperature increase is needed to reduce tolerance time by a factor of 10, so they correspond to lower sensitivity of tolerance time to warming. When $HI(t) = 100\%$, the cumulative dose equals one $t_{50}$ at the 1-hour reference, predicting 50% mortality (or 50% loss of the assayed sublethal endpoint, e.g.\ fertility; @orsted_suzukii_2024). Injury is predicted to accumulate only when $T(i)$ exceeds a critical temperature $T_{crit}$ below which damage is repaired as fast as it accrues [@jorgensen_unifying_2021; @orsted_finding_2022].
 
 Predicting population-level survival over time [@rezende_landscapes_2014; @rezende_drosophila_mortality_2020] links directly to population dynamical models, which use survival, growth and fecundity as vital rates [@noble2026]. To predict survival, we calculate the *effective exposure time*, the time at $CT_{max_{1hr}}$ that would cause the same injury as the temperatures experienced so far. Each hour at temperature $T(i)$ counts as $10^{(T(i) - CT_{max_{1hr}})/z}$ hours at $CT_{max_{1hr}}$, so higher temperatures contribute more effective exposure time and cooler temperatures contribute less:
 
 $$
-\tau_{\text{eff}}(t) \;=\; \int_0^t 10^{\,(T(i) - CT_{max_{1hr}})/z}\,di \;=\; \frac{HI(t)}{100},
+\tau_{\text{eff}}(t) \;=\; \int_0^t 10^{\,(T(i) - CT_{max_{1hr}})/z}\,di \;=\; t_\text{ref}\,\frac{HI(t)}{100},
 $$ {#eq-tau-eff}
 
 We then substitute $\tau_{\text{eff}}(t)$ for exposure time in the dose-response curve at $CT_{max_{1hr}}$ (@eq-4pl-direct with $T = CT_{max_{1hr}}$), which gives the predicted population-level survival fraction at every time point in the temperature series:
