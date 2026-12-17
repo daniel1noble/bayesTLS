@@ -189,3 +189,5 @@ scripts/export_submission_figures.R
 _output/cover_letter.docx
 .gitignore
 scripts/make_cover_letter.sh
+_output/submission_Rev1_EcologyLetters.pdf
+_output/EcologyLetters_Revision1_FinalSubmission.pdf
