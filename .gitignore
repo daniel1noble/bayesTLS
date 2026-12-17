@@ -186,3 +186,6 @@ scripts/ms_word_count.py
 _output/~$pp.track.docx
 output/package_checks/freqtls_bayestls_comparison.csv
 scripts/export_submission_figures.R
+_output/cover_letter.docx
+.gitignore
+scripts/make_cover_letter.sh
